@@ -1,0 +1,2416 @@
+/* NOAH Daily — app.js
+ * 첫 실행 온보딩, 5개 탭(홈·캘린더·캐릭터·기록·통계) 화면, 설정/상점/업적 모달,
+ * 이벤트 바인딩, 인앱 알림 및 브라우저 Notification 연동, PWA 설치 안내.
+ */
+(function () {
+  'use strict';
+
+  var ND = window.ND = window.ND || {};
+  var L = ND.Logic;
+  var A = ND.Art;
+  var St = ND.Storage;
+  var Sound = ND.Sound;
+
+  var state = null;
+  var deferredPrompt = null;
+  var bootAt = Date.now();
+  var notifiedThisSession = {};
+
+  var ui = {
+    tab: 'home',
+    onboardStep: 0,
+    onboardChar: 'rabbit',
+    onboardName: '',
+    onboardTask: '',
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
+    calSelected: L.todayKey(),
+    charTab: 'room',
+    roomSlot: 'bed',
+    shopGroup: 'wear',
+    shopCat: 'hat',
+    recordsFilter: 'all',
+    sortMode: 'time',
+    hideDone: false,
+    modal: null,
+    form: null,
+    draft: null,
+    pose: 'idle',
+    poseUntil: 0,
+    greetingDone: false,
+    pendingImport: null
+  };
+
+  /* ── 작은 도구들 ─────────────────────────────────────── */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s) { return A.escape(s); }
+  function icon(name, cls) {
+    return '<svg class="ic ' + (cls || '') + '" aria-hidden="true" focusable="false"><use href="#i-' + name + '"/></svg>';
+  }
+  function num(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  /* 받침에 따라 조사를 고릅니다: josa('몽글','과','와') → '과' */
+  function josa(word, withJong, withoutJong) {
+    var str = String(word || '');
+    if (!str.length) return withoutJong;
+    var code = str.charCodeAt(str.length - 1);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      return ((code - 0xAC00) % 28 === 0) ? withoutJong : withJong;
+    }
+    return withJong;
+  }
+  function pct(v) { return Math.round((v || 0) * 100); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function toast(msg, opts) {
+    opts = opts || {};
+    var root = $('#toast-root');
+    if (!root) return;
+    var el = document.createElement('div');
+    el.className = 'toast toast--' + (opts.tone || 'default');
+    el.innerHTML = (opts.icon ? '<span class="toast__icon">' + opts.icon + '</span>' : '') +
+      '<span class="toast__text">' + esc(msg) + '</span>';
+    if (opts.onClick) {
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', function () { opts.onClick(); });
+    }
+    root.appendChild(el);
+    setTimeout(function () {
+      el.classList.add('is-out');
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+    }, opts.duration || 2600);
+  }
+
+  function burstConfetti(count) {
+    var root = $('#fx-root');
+    if (!root) return;
+    if (state && state.settings.animations === 'reduced') return;
+    var colors = ['#E8927C', '#F7D774', '#8FC7A4', '#9A8CD8', '#6BA3DA', '#F2A0A8'];
+    var n = count || 26;
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement('i');
+      d.className = 'confetti';
+      d.style.left = (Math.random() * 100).toFixed(1) + '%';
+      d.style.background = colors[i % colors.length];
+      d.style.animationDuration = (1.8 + Math.random() * 1.6).toFixed(2) + 's';
+      d.style.animationDelay = (Math.random() * 0.5).toFixed(2) + 's';
+      d.style.width = (6 + Math.random() * 6).toFixed(0) + 'px';
+      d.style.height = (10 + Math.random() * 8).toFixed(0) + 'px';
+      root.appendChild(d);
+      setTimeout(function (node) {
+        return function () { if (node.parentNode) node.parentNode.removeChild(node); };
+      }(d), 4200);
+    }
+  }
+
+  /* ── 테마 ────────────────────────────────────────────── */
+  function resolvedMode() {
+    var m = state.settings.mode;
+    if (m === 'system') {
+      try {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      } catch (e) { return 'light'; }
+    }
+    return m === 'dark' ? 'dark' : 'light';
+  }
+
+  function applyTheme() {
+    var html = document.documentElement;
+    var mode = resolvedMode();
+    html.setAttribute('data-mode', mode);
+    html.setAttribute('data-accent', state.settings.accent || 'peach');
+    html.setAttribute('data-anim', state.settings.animations === 'reduced' ? 'reduced' : 'full');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', mode === 'dark' ? '#1D1A1B' : '#FFFBF7');
+    if (Sound) Sound.setEnabled(state.settings.sound);
+  }
+
+  /* ── 저장 ────────────────────────────────────────────── */
+  function save() {
+    if (!state) return;
+    var res = St.save(state);
+    if (!res.ok) toast(res.error || '저장에 실패했어요.', { tone: 'danger', icon: '⚠️' });
+    else if (res.memory && !ui.warnedMemory) {
+      ui.warnedMemory = true;
+      toast('이 브라우저에서는 임시 저장만 됩니다. 설정에서 백업을 내려받아 주세요.', { tone: 'warn', icon: '💾', duration: 4200 });
+    }
+  }
+
+  function commit(opts) {
+    save();
+    render(opts);
+  }
+
+  /* ── 포즈/표정 ───────────────────────────────────────── */
+  function setPose(name, ms) {
+    ui.pose = name;
+    ui.poseUntil = Date.now() + (ms || 1800);
+  }
+  function currentPose() {
+    if (ui.poseUntil && Date.now() < ui.poseUntil) return ui.pose;
+    if (ui.pose !== 'idle') { ui.pose = 'idle'; ui.poseUntil = 0; }
+    return 'idle';
+  }
+  function expressionFor(pose, mood, allDone) {
+    if (pose === 'levelup') return 'levelup';
+    if (pose === 'celebrate' || pose === 'done') return 'joy';
+    if (pose === 'greet') return 'happy';
+    if (pose === 'comfort') return 'comfort';
+    if (pose === 'rest') return 'sleep';
+    if (mood && mood <= 2) return 'comfort';
+    if (mood === 3) return 'calm';
+    if (mood >= 4) return 'happy';
+    if (allDone) return 'happy';
+    return 'open';
+  }
+
+  /* ── 공통 HTML 조각 ──────────────────────────────────── */
+  function topbar(eyebrow, title, actions) {
+    return '<header class="topbar">' +
+      '<div><p class="topbar__eyebrow">' + esc(eyebrow) + '</p><h1 class="topbar__title">' + esc(title) + '</h1></div>' +
+      '<div class="topbar__actions">' + (actions || '') + '</div></header>';
+  }
+
+  function moodEmoji(v) {
+    var m = ND.moodByValue(v);
+    return m ? m.emoji : '·';
+  }
+
+  function priorityTag(p) {
+    var pr = ND.priorityById(p);
+    if (pr.id === 'normal') return '';
+    return '<span class="tag tag--' + pr.id + '">' + esc(pr.label) + '</span>';
+  }
+
+  function taskRowHtml(task) {
+    var cat = ND.categoryById(task.category);
+    var pr = ND.priorityById(task.priority);
+    var meta = ['<span class="dot" style="background:' + pr.color + '"></span>',
+      '<span>' + cat.icon + ' ' + esc(cat.label) + '</span>'];
+    var extra = priorityTag(task.priority);
+    if (task.time) extra += '<span class="tag tag--time">' + icon('clock', 'ic--sm') + L.formatTime(task.time) + '</span>';
+    if (task.repeat) extra += '<span class="tag tag--repeat">' + icon('repeat', 'ic--sm') + esc(L.repeatLabel(task.repeat)) + '</span>';
+    if (task.memo) extra += '<span class="tag">' + icon('note', 'ic--sm') + '메모</span>';
+    return '<div class="task-row' + (task.done ? ' is-done' : '') + '" data-id="' + esc(task.id) + '">' +
+      '<button class="task-check" type="button" data-act="task-toggle" data-id="' + esc(task.id) + '" aria-pressed="' + (task.done ? 'true' : 'false') + '" aria-label="' + esc(task.title) + ' 완료 표시">' + icon('check') + '</button>' +
+      '<button class="task-main" type="button" data-act="task-edit" data-id="' + esc(task.id) + '">' +
+      '<span class="task-title">' + esc(task.title) + '</span>' +
+      '<span class="task-meta">' + meta.join('') + extra + '</span>' +
+      '</button></div>';
+  }
+
+  function taskEmptyHtml(compact) {
+    return '<div class="empty">' +
+      '<span class="empty__icon">🌱</span>' +
+      '<span class="empty__title">오늘의 할 일이 비어 있어요</span>' +
+      '<span class="empty__desc">작은 것 하나부터 적어 볼까요?<br>' + (compact ? '' : '완료하면 경험치와 별 포인트를 받아요.') + '</span>' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="task-new">첫 할 일 추가</button>' +
+      '</div>';
+  }
+
+  function habitListHtml(habits, dateKey) {
+    if (!habits.length) return '';
+    return '<div class="habit-list">' + habits.map(function (h) {
+      var streak = L.habitStreak(state, h.habit, dateKey);
+      return '<button class="habit-chip' + (h.done ? ' is-done' : '') + '" type="button" data-act="habit-toggle" data-id="' + esc(h.habit.id) + '" aria-pressed="' + (h.done ? 'true' : 'false') + '">' +
+        '<span class="habit-chip__check">' + icon('check') + '</span>' +
+        '<span>' + esc(h.habit.title) + '</span>' +
+        (streak > 1 ? '<span class="habit-chip__streak">🔥 ' + streak + '</span>' : '') +
+        '</button>';
+    }).join('') + '</div>';
+  }
+
+  function moodRowHtml(current, dateKey, size) {
+    return '<div class="mood-row">' + ND.MOODS.map(function (m) {
+      return '<button class="mood-btn' + (current === m.value ? ' is-active' : '') + '" type="button" data-act="mood-set" data-value="' + m.value + '" data-key="' + esc(dateKey) + '" aria-pressed="' + (current === m.value ? 'true' : 'false') + '">' +
+        '<span>' + m.emoji + '</span><small>' + m.short + '</small></button>';
+    }).join('') + '</div>';
+  }
+
+  /* ── 홈 ──────────────────────────────────────────────── */
+  function viewHome() {
+    var t = L.todayKey();
+    var ch = ND.characterById(state.profile.characterId);
+    var lv = ND.levelInfo(state.progress.xp);
+    var day = L.dayInfo(state, t);
+    var goal = L.dailyGoalStatus(state, t);
+    var tasks = L.sortTasks(day.tasks, ui.sortMode);
+    var visibleTasks = ui.hideDone ? tasks.filter(function (x) { return !x.done; }) : tasks;
+    var log = day.log;
+    var pose = currentPose();
+    var allDone = tasks.length > 0 && day.doneCount === tasks.length;
+    var expression = expressionFor(pose, log ? log.mood : null, allDone);
+    var line = L.characterLine(state, this_line_kind(day, pose));
+    var next = L.nextReminder(state, t);
+    var important = L.importantToday(state, t);
+    var name = state.profile.characterName || ch.defaultName;
+    var greeting = (state.profile.nickname ? state.profile.nickname + '님, ' : '') + hourGreeting();
+
+    var html = '';
+    html += topbar((L.parseKey(t).getMonth() + 1) + '월 ' + L.parseKey(t).getDate() + '일 ' + ND.WEEKDAYS_FULL[L.weekdayOf(t)],
+      greeting,
+      '<button class="icon-btn" type="button" data-act="achievements-open" aria-label="업적">' + icon('trophy') + '</button>' +
+      '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
+
+    /* 캐릭터 카드 */
+    html += '<section class="hero">' +
+      '<p class="hero__bubble" aria-live="polite">' + esc(line) + '</p>' +
+      '<div class="hero__stage">' + A.portraitSvg(ch.id, {
+        expression: expression,
+        pose: pose === 'idle' ? 'idle' : pose,
+        equipped: state.inventory.equipped,
+        reduced: state.settings.animations === 'reduced',
+        flat: true
+      }) + '</div>' +
+      '<div class="hero__info">' +
+      '<div class="hero__row">' +
+      '<div class="hero__name">' + esc(name) + '<span class="badge">Lv.' + lv.level + '</span></div>' +
+      '<span class="hero__points">' + icon('star', 'ic--sm ic--fill') + num(state.progress.points) + '</span>' +
+      '</div>' +
+      '<div class="xp"><div class="xp__bar"><i style="width:' + Math.round(lv.ratio * 100) + '%"></i></div>' +
+      '<div class="xp__labels"><span>' + num(lv.total) + ' XP</span><span>' + (lv.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(lv.remain) + ' XP') + '</span></div></div>' +
+      '</div></section>';
+
+    /* 오늘 진행 */
+    html += '<section class="section"><div class="card progress-card">' +
+      '<div class="progress-card__top">' +
+      '<div class="progress-card__value">' + day.doneCount + '<small>/' + tasks.length + ' 완료</small></div>' +
+      '<span class="pill pill--brand">' + (tasks.length ? pct(day.doneCount / tasks.length) + '%' : '0%') + '</span>' +
+      '</div>' +
+      '<div class="bar"><i style="width:' + (tasks.length ? Math.round(day.doneCount / tasks.length * 100) : 0) + '%"></i></div>' +
+      '<div class="goal-row">' +
+      (goal.complete
+        ? '<span class="pill pill--good">' + icon('sparkle', 'ic--sm') + '일일 목표 달성!</span>'
+        : '<span class="pill">일일 목표까지 ' + Math.max(0, goal.total - goal.done) + '개</span>') +
+      (day.habits.length ? '<span class="pill">습관 ' + day.habitDone + '/' + day.habits.length + '</span>' : '') +
+      (important.length ? '<button class="pill pill--brand" type="button" data-act="scroll-important">' + icon('flag', 'ic--sm') + '중요 ' + important.length + '개</button>' : '') +
+      (next ? '<span class="pill pill--xp">' + icon('bell', 'ic--sm') + esc(next.time) + ' ' + esc(next.title) + '</span>' : '') +
+      '</div></div></section>';
+
+    /* 오늘의 할 일 */
+    html += '<section class="section">' +
+      '<div class="section-head"><h2>오늘의 할 일</h2><div class="section-head__right">' +
+      '<button class="tool-btn" type="button" data-act="sort-toggle" aria-label="정렬 바꾸기">' + (ui.sortMode === 'priority' ? '중요도순' : '시간순') + '</button>' +
+      '<button class="tool-btn" type="button" data-act="done-toggle">' + (ui.hideDone ? '완료 보기' : '완료 숨기기') + '</button>' +
+      '<span class="muted">' + day.doneCount + '/' + tasks.length + '</span></div></div>' +
+      '<form class="quick-add" data-form="quick-add">' +
+      '<input class="input" type="text" name="title" data-field="quickTitle" placeholder="할 일을 적어 보세요" aria-label="할 일 빠른 추가" autocomplete="off" enterkeyhint="done">' +
+      '<button class="quick-add__btn" type="submit" aria-label="할 일 추가">' + icon('plus') + '</button>' +
+      '</form>' +
+      '<div class="task-list">' + (visibleTasks.length ? visibleTasks.map(taskRowHtml).join('') : (tasks.length ? '<div class="empty" style="padding:18px"><span class="empty__title">완료한 할 일 ' + tasks.length + '개를 숨겼어요</span><button class="btn btn--ghost btn--sm" type="button" data-act="done-toggle">완료한 할 일 보기</button></div>' : taskEmptyHtml())) + '</div>' +
+      '</section>';
+
+    /* 중요 일정 */
+    if (important.length) {
+      html += '<section class="section" id="important-section"><div class="section-head"><h2>중요한 일정</h2><span class="muted">' + important.length + '개 남음</span></div>' +
+        '<div class="task-list">' + important.slice(0, 3).map(taskRowHtml).join('') + '</div></section>';
+    }
+
+    /* 습관 */
+    if (day.habits.length) {
+      html += '<section class="section"><div class="section-head"><h2>오늘의 습관</h2>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="habit-manage">습관 관리</button></div>' +
+        habitListHtml(day.habits, t) + '</section>';
+    } else {
+      html += '<section class="section"><div class="section-head"><h2>오늘의 습관</h2></div>' +
+        '<div class="empty" style="padding:18px"><span class="empty__title">매일 이어갈 습관을 만들어 보세요</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="habit-new">습관 추가</button></div></section>';
+    }
+
+    /* 기분 + 일기 */
+    html += '<section class="section"><div class="section-head"><h2>오늘의 기분</h2><span class="muted">선택 사항</span></div>' +
+      '<div class="card mood-card">' + moodRowHtml(log ? log.mood : null, t) + '</div></section>';
+
+    html += '<section class="section"><div class="card note-card">' +
+      '<div class="note-card__head"><div><div class="strong">한 줄 일기</div><div class="muted" style="font-size:11.5px">' + esc(L.humanDate(t)) + '</div></div>' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + t + '">' + (log && log.note ? '수정' : '쓰기') + '</button></div>' +
+      '<p class="note-card__text' + (log && log.note ? '' : ' is-empty') + '">' + (log && log.note ? esc(log.note) : '오늘 하루를 한 줄로 남겨 보세요.') + '</p>' +
+      '</div></section>';
+
+    return html;
+  }
+
+  function this_line_kind(day, pose) {
+    if (pose === 'levelup') return 'levelup';
+    if (pose === 'celebrate' || pose === 'done') return 'done';
+    if (pose === 'comfort') return 'comfort';
+    if (!day.tasks.length && !day.habits.length) return 'empty';
+    if (day.tasks.length && day.doneCount === day.tasks.length) return 'done';
+    return 'greet';
+  }
+
+  function hourGreeting() {
+    var h = new Date().getHours();
+    if (h < 5) return '늦은 밤이에요';
+    if (h < 11) return '좋은 아침이에요';
+    if (h < 15) return '점심 잘 보내셨어요';
+    if (h < 19) return '오후도 화이팅';
+    return '수고했어요';
+  }
+
+  /* ── 캘린더 ──────────────────────────────────────────── */
+  function viewCalendar() {
+    var y = ui.calYear, m = ui.calMonth;
+    var weeks = L.monthMatrix(state, y, m);
+    var order = state.settings.weekStart === 0 ? [0, 1, 2, 3, 4, 5, 6] : ND.WEEKDAYS_MON_FIRST;
+    var sel = ui.calSelected;
+    var day = L.dayInfo(state, sel);
+
+    var html = topbar('한 달의 흐름', '캘린더',
+      '<button class="icon-btn" type="button" data-act="cal-today" aria-label="오늘로 이동">' + icon('flag') + '</button>' +
+      '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
+
+    html += '<div class="cal-head">' +
+      '<div class="cal-title">' + y + '년 ' + (m + 1) + '월</div>' +
+      '<div class="cal-nav">' +
+      '<button class="icon-btn" type="button" data-act="cal-prev" aria-label="이전 달">' + icon('left') + '</button>' +
+      '<button class="icon-btn" type="button" data-act="cal-next" aria-label="다음 달">' + icon('right') + '</button>' +
+      '</div></div>';
+
+    html += '<div class="cal"><div class="cal-weekdays">' + order.map(function (d) {
+      var cls = d === 0 ? ' is-sun' : (d === 6 ? ' is-sat' : '');
+      return '<span class="' + cls.trim() + '">' + ND.WEEKDAYS[d] + '</span>';
+    }).join('') + '</div><div class="cal-grid">';
+
+    weeks.forEach(function (week) {
+      week.forEach(function (cell) {
+        var info = L.calendarDots(state, cell.key);
+        var wk = L.weekdayOf(cell.key);
+        var cls = ['cal-cell'];
+        if (!cell.inMonth) cls.push('is-out');
+        if (wk === 0) cls.push('is-sun');
+        if (wk === 6) cls.push('is-sat');
+        if (cell.key === L.todayKey()) cls.push('is-today');
+        if (cell.key === sel) cls.push('is-selected');
+        var dots = '<span class="cal-cell__dots">';
+        var shown = Math.min(3, info.tasks);
+        for (var di = 0; di < shown; di++) {
+          dots += '<i class="' + (di < info.done ? 'is-done' : '') + '"></i>';
+        }
+        if (info.tasks > 3) dots += '<i class="is-more">+</i>';
+        if (info.mood) dots += '<i class="is-mood" style="background:' + ND.moodByValue(info.mood).color + '"></i>';
+        dots += '</span>';
+        html += '<button class="' + cls.join(' ') + ' " type="button" data-act="cal-select" data-key="' + cell.key + '" aria-label="' + esc(L.humanDate(cell.key)) + '">' +
+          '<span class="cal-cell__day">' + cell.day + '</span>' + dots +
+          '</button>';
+      });
+    });
+    html += '</div></div>';
+
+    /* 선택한 날 상세 */
+    html += '<div class="day-panel">' +
+      '<div class="day-panel__head"><div><div class="day-panel__date">' + esc(L.humanDate(sel)) + (day.isToday ? ' · 오늘' : '') + '</div>' +
+      '<div class="day-panel__sub">' + (day.tasks.length ? '할 일 ' + day.doneCount + '/' + day.tasks.length + ' 완료' : '할 일 없음') +
+      (day.habits.length ? ' · 습관 ' + day.habitDone + '/' + day.habits.length : '') + '</div></div>' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="task-new" data-date="' + sel + '">' + icon('plus', 'ic--sm') + '할 일</button></div>';
+
+    html += '<div class="task-list">' + (day.tasks.length ? day.tasks.map(taskRowHtml).join('') : '<div class="empty" style="padding:18px"><span class="empty__title">이 날은 비어 있어요</span><span class="empty__desc">일정을 추가해 보세요.</span></div>') + '</div>';
+
+    if (day.habits.length) html += habitListHtml(day.habits, sel);
+
+    /* 기분/일기 */
+    var mood = day.log ? day.log.mood : null;
+    html += '<div class="card mood-card">' +
+      '<div class="row row--between"><div class="strong text-sm">기분 · 한 줄 일기</div>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="diary-open" data-key="' + sel + '">' + (day.log ? '수정' : '기록') + '</button></div>' +
+      moodRowHtml(mood, sel) +
+      (day.log && day.log.note ? '<p class="note-card__text">' + esc(day.log.note) + '</p>' : '<p class="note-card__text is-empty">아직 기록이 없어요.</p>') +
+      '</div>';
+    html += '</div>';
+
+    return html;
+  }
+
+  /* ── 캐릭터 ──────────────────────────────────────────── */
+  function viewCharacter() {
+    var ch = ND.characterById(state.profile.characterId);
+    var lv = ND.levelInfo(state.progress.xp);
+    var t = L.todayKey();
+    var log = L.getLog(state, t);
+    var day = L.dayInfo(state, t);
+    var allDone = day.tasks.length > 0 && day.doneCount === day.tasks.length;
+    var pose = currentPose();
+    var expression = expressionFor(pose, log ? log.mood : null, allDone);
+    var name = state.profile.characterName || ch.defaultName;
+    var themeItem = L.currentThemeItem(state);
+
+    var html = topbar('나의 작은 친구', '캐릭터',
+      '<button class="icon-btn" type="button" data-act="shop-open" aria-label="상점">' + icon('bag') + '</button>' +
+      '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
+
+    html += '<div class="room-card">' +
+      '<div class="room-stage">' +
+      A.roomSvg(state, { pose: pose, expression: expression, reduced: state.settings.animations === 'reduced' }) +
+      '<span class="room-stage__badge">' + esc(ch.species) + ' · ' + esc(name) + '</span>' +
+      '</div>' +
+      '<div class="char-meta">' +
+      '<div class="hero__row"><div><div class="hero__name">' + esc(name) + '<span class="badge">Lv.' + lv.level + '</span></div>' +
+      '<div class="muted text-sm">' + esc(ch.personality) + ' · ' + esc(ch.emotion) + '</div></div>' +
+      '<span class="hero__points">' + icon('star', 'ic--sm ic--fill') + num(state.progress.points) + '</span></div>' +
+      '<div class="xp"><div class="xp__bar"><i style="width:' + Math.round(lv.ratio * 100) + '%"></i></div>' +
+      '<div class="xp__labels"><span>' + num(lv.total) + ' XP</span><span>' + (lv.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(lv.remain)) + '</span></div></div>' +
+      '<div class="btn-row">' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="char-pick-open">캐릭터 변경</button>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="shop-open">상점 열기</button>' +
+      '</div></div></div>';
+
+    /* 탭: 방 꾸미기 / 옷장 */
+    html += '<div class="section"><div class="seg" role="tablist">' +
+      '<button class="seg__btn' + (ui.charTab === 'room' ? ' is-active' : '') + '" type="button" data-act="char-tab" data-tab="room" role="tab" aria-selected="' + (ui.charTab === 'room') + '">' + icon('home', 'ic--sm') + '방 꾸미기</button>' +
+      '<button class="seg__btn' + (ui.charTab === 'wear' ? ' is-active' : '') + '" type="button" data-act="char-tab" data-tab="wear" role="tab" aria-selected="' + (ui.charTab === 'wear') + '">' + icon('sparkle', 'ic--sm') + '옷장</button>' +
+      '</div></div>';
+
+    if (ui.charTab === 'room') {
+      html += '<section class="section">';
+      html += '<div class="slot-strip">' + ND.ROOM_SLOTS.map(function (slot) {
+        var current = state.inventory.room[slot.id];
+        var item = current ? ND.itemById(current) : null;
+        return '<button class="slot-chip' + (ui.roomSlot === slot.id ? ' is-active' : '') + '" type="button" data-act="slot-select" data-slot="' + slot.id + '">' +
+          slot.icon + ' ' + esc(item ? item.name : slot.label) + '</button>';
+      }).join('') + '</div>';
+
+      html += roomSlotPanel();
+      html += '<div class="row row--between mt-12"><span class="muted text-sm">바꾼 꾸미기는 자동 저장돼요.</span>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="room-reset">기본 배치로</button></div>';
+      html += '</section>';
+    } else {
+      html += '<section class="section">' + wardrobeHtml() +
+        '<div class="row mt-12"><button class="btn btn--soft btn--block" type="button" data-act="shop-open">상점에서 새 옷 보기</button></div>' +
+        '</section>';
+    }
+
+    /* 테마 */
+    var ownedThemes = ND.SHOP.filter(function (it) { return it.cat === 'theme' && L.owns(state, it.id); });
+    html += '<section class="section"><div class="section-head"><h2>앱 테마</h2><span class="muted">' + esc(themeItem ? themeItem.name : '웜 피치') + '</span></div>' +
+      '<div class="card card--pad"><div class="swatch-row">' + ownedThemes.map(function (it) {
+        var pal = ND.PALETTES[it.themeId];
+        return '<button class="swatch' + (state.settings.accent === it.themeId ? ' is-active' : '') + '" type="button" data-act="theme-set" data-id="' + it.id + '" style="background:' + pal.light.brand + '" aria-label="' + esc(it.name) + ' 테마" title="' + esc(it.name) + '"></button>';
+      }).join('') + '<button class="swatch" type="button" data-act="shop-open" style="background:var(--surface-3);color:var(--text-mute);font-size:12px" aria-label="테마 상점">+' + '</button></div></div></section>';
+
+    return html;
+  }
+
+  function roomSlotPanel() {
+    var slot = ui.roomSlot;
+    var slotDef = null;
+    ND.ROOM_SLOTS.forEach(function (s) { if (s.id === slot) slotDef = s; });
+    var items = ND.itemsBySlot(slot).filter(function (it) { return L.owns(state, it.id); });
+    var current = state.inventory.room[slot];
+    var optional = ['decorA', 'decorB', 'light', 'chair', 'desk', 'bed'].indexOf(slot) >= 0;
+
+    var html = '<div class="carousel">';
+    if (optional) {
+      html += '<button class="item-card' + (!current ? ' is-on' : '') + '" type="button" data-act="room-clear" data-slot="' + slot + '">' +
+        '<span class="item-card__art" style="font-size:26px;color:var(--text-mute)">—</span>' +
+        '<span class="item-card__name">비우기</span><span class="item-card__state">' + (!current ? '사용 중' : '놓지 않음') + '</span></button>';
+    }
+    html += items.map(function (it) {
+      var on = current === it.id;
+      return '<button class="item-card' + (on ? ' is-on' : '') + '" type="button" data-act="room-set" data-id="' + it.id + '">' +
+        '<span class="item-card__art">' + A.itemPreview(it, state) + '</span>' +
+        '<span class="item-card__name">' + esc(it.name) + '</span>' +
+        '<span class="item-card__state">' + (on ? '사용 중' : '눌러서 적용') + '</span></button>';
+    }).join('');
+    html += '</div>';
+    return html;
+  }
+
+  function wardrobeHtml() {
+    var slots = [
+      { id: 'hat', label: '모자', icon: '🎩' },
+      { id: 'glasses', label: '안경', icon: '👓' },
+      { id: 'top', label: '상의', icon: '🧥' },
+      { id: 'accessory', label: '액세서리', icon: '🎀' }
+    ];
+    return slots.map(function (slot) {
+      var owned = ND.itemsBySlot(slot.id).filter(function (it) { return L.owns(state, it.id); });
+      var current = state.inventory.equipped[slot.id];
+      var chips = '<button class="mini-item' + (!current ? ' is-on' : ' is-off') + '" type="button" data-act="wear-clear" data-slot="' + slot.id + '">벗기</button>' +
+        (owned.length ? owned.map(function (it) {
+          var on = current === it.id;
+          return '<button class="mini-item' + (on ? ' is-on' : '') + '" type="button" data-act="wear-set" data-id="' + it.id + '">' +
+            '<span class="mini-item__swatch" style="background:' + (it.tint || 'var(--surface-3)') + '"></span>' + esc(it.name) + '</button>';
+        }).join('') : '<span class="mini-item is-off">아직 없는 옷이에요</span>');
+      return '<div class="wardrobe-row"><div class="wardrobe-row__head">' +
+        '<span class="wardrobe-row__title">' + slot.icon + ' ' + slot.label + '</span>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="shop-open" data-cat="' + slot.id + '">상점</button></div>' +
+        '<div class="chip-list">' + chips + '</div></div>';
+    }).join('');
+  }
+
+  /* ── 기록 ────────────────────────────────────────────── */
+  function viewRecords() {
+    var filters = [
+      { id: 'all', label: '전체' },
+      { id: 'mood', label: '기분' },
+      { id: 'diary', label: '일기' },
+      { id: 'tasks', label: '할 일' }
+    ];
+    var today = L.todayKey();
+    var dates = [];
+    for (var i = 0; i < 45; i++) {
+      var k = L.addDays(today, -i);
+      var info = L.dayInfo(state, k);
+      if (info.hasContent) dates.push(k);
+    }
+    var filtered = dates.filter(function (k) {
+      if (ui.recordsFilter === 'mood') return state.logs[k] && state.logs[k].mood;
+      if (ui.recordsFilter === 'diary') return state.logs[k] && state.logs[k].note;
+      if (ui.recordsFilter === 'tasks') return L.dayInfo(state, k).doneCount > 0;
+      return true;
+    });
+
+    var html = topbar('마음과 하루의 기록', '기록',
+      '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
+
+    html += '<div class="filter-row">' + filters.map(function (f) {
+      return '<button class="opt' + (ui.recordsFilter === f.id ? ' is-active' : '') + '" type="button" data-act="records-filter" data-filter="' + f.id + '">' + f.label + '</button>';
+    }).join('') + '</div>';
+
+    /* 기분 추이 */
+    var series = L.moodSeries(state, 14);
+    var logged = series.filter(function (d) { return d.mood; }).length;
+    html += '<section class="section"><div class="card mood-chart">' +
+      '<div class="row row--between"><div class="strong">최근 2주 기분</div><span class="muted text-sm">' + logged + '일 기록</span></div>' +
+      moodChartSvg(series) +
+      '<div class="mood-chart__axis"><span>' + esc(L.humanDate(series[0].key)) + '</span><span>오늘</span></div>' +
+      '</div></section>';
+
+    html += '<section class="section"><div class="section-head"><h2>하루 기록</h2>' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + today + '">오늘 기록</button></div>';
+
+    if (!filtered.length) {
+      html += '<div class="empty"><span class="empty__icon">🫧</span><span class="empty__title">아직 기록이 없어요</span><span class="empty__desc">기분과 한 줄 일기를 남기면<br>여기에 차곡차곡 쌓여요.</span></div>';
+    } else {
+      html += '<div class="timeline">';
+      filtered.slice(0, 30).forEach(function (k) {
+        var info = L.dayInfo(state, k);
+        var log = info.log;
+        var mood = log && log.mood ? ND.moodByValue(log.mood) : null;
+        html += '<button class="record-card" type="button" data-act="diary-open" data-key="' + k + '">' +
+          '<span class="record-card__mood" style="background:' + (mood ? mood.color + '33' : 'var(--surface-2)') + '">' + (mood ? mood.emoji : '📝') + '</span>' +
+          '<span class="record-card__body">' +
+          '<span class="record-card__date">' + esc(recordDateLabel(k)) + '</span>' +
+          (log && log.note ? '<span class="record-card__note">' + esc(log.note) + '</span>' : '<span class="record-card__empty">일기 없음</span>') +
+          '<span class="record-card__meta">' + (info.tasks.length ? '할 일 ' + info.doneCount + '/' + info.tasks.length : '할 일 없음') +
+          (info.habits.length ? ' · 습관 ' + info.habitDone + '/' + info.habits.length : '') + '</span>' +
+          '</span>' +
+          '<span class="muted">' + icon('right') + '</span>' +
+          '</button>';
+      });
+      html += '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+
+  function shortDate(key) {
+    var d = L.parseKey(key);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 달성';
+  }
+
+  function recordDateLabel(key) {
+    var rel = L.relativeDay(key);
+    var human = L.humanDate(key);
+    return rel === human ? human : rel + ' · ' + human;
+  }
+
+  function moodChartSvg(series) {
+    var w = 300, h = 88, padX = 8, padY = 10;
+    var step = (w - padX * 2) / Math.max(1, series.length - 1);
+    var points = [];
+    var dots = '';
+    var bands = '';
+    for (var b = 1; b <= 5; b++) {
+      var y = padY + ((5 - b) / 4) * (h - padY * 2);
+      bands += '<line x1="0" y1="' + y.toFixed(1) + '" x2="' + w + '" y2="' + y.toFixed(1) + '" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 5"/>';
+    }
+    series.forEach(function (d, i) {
+      if (!d.mood) return;
+      var x = padX + i * step;
+      var y = padY + ((5 - d.mood) / 4) * (h - padY * 2);
+      points.push([x, y]);
+      var mood = ND.moodByValue(d.mood);
+      dots += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2" fill="' + mood.color + '" stroke="var(--surface)" stroke-width="1.6"/>';
+    });
+    var path = points.map(function (p, i) {
+      return (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+    }).join(' ');
+    var area = points.length > 1
+      ? path + ' L' + points[points.length - 1][0].toFixed(1) + ' ' + (h - padY) + ' L' + points[0][0].toFixed(1) + ' ' + (h - padY) + ' Z'
+      : '';
+    return '<svg class="mood-chart__svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="최근 2주 기분 추이">' +
+      bands +
+      (area ? '<path d="' + area + '" fill="var(--brand-soft)" opacity="0.65"/>' : '') +
+      (points.length > 1 ? '<path d="' + path + '" fill="none" stroke="var(--brand-strong)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>' : '') +
+      dots +
+      (points.length ? '' : '<text x="' + (w / 2) + '" y="' + (h / 2) + '" text-anchor="middle" font-size="12" fill="var(--text-mute)">기분을 기록하면 여기에 보여요</text>') +
+      '</svg>';
+  }
+
+  /* ── 통계 ────────────────────────────────────────────── */
+  function viewStats() {
+    var o = L.overview(state);
+    var lv = o.level;
+    var bars = L.weekBars(state);
+    var achievedCount = Object.keys(state.achievements).length;
+
+    var html = topbar('성장과 성취', '통계',
+      '<button class="icon-btn" type="button" data-act="achievements-open" aria-label="업적">' + icon('trophy') + '</button>' +
+      '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
+
+    html += '<section class="level-card">' +
+      '<div class="level-card__top">' +
+      '<div class="level-orb">Lv.' + lv.level + '</div>' +
+      '<div><div class="level-card__name">' + esc(state.profile.characterName || '나의 캐릭터') + josa(state.profile.characterName || '나의 캐릭터', '과', '와') + ' 함께 Lv.' + lv.level + '</div>' +
+      '<div class="level-card__sub">최고 레벨 ' + o.bestLevel + ' · 누적 ' + num(lv.total) + ' XP</div></div>' +
+      '</div>' +
+      '<div class="xp"><div class="xp__bar"><i style="width:' + Math.round(lv.ratio * 100) + '%"></i></div>' +
+      '<div class="xp__labels"><span>' + (lv.maxed ? '최고 레벨에 도달했어요' : '다음 레벨까지 ' + num(lv.remain) + ' XP') + '</span><span>' + Math.round(lv.ratio * 100) + '%</span></div></div>' +
+      '<div class="goal-row">' +
+      '<span class="pill pill--star">' + icon('star', 'ic--sm ic--fill') + '보유 ' + num(o.points) + '</span>' +
+      '<span class="pill">누적 별 ' + num(o.lifetimePoints) + '</span>' +
+      '<span class="pill pill--good">' + (o.dayStreak > 0 ? '🔥 ' + o.dayStreak + '일 연속' : '오늘부터 시작') + '</span>' +
+      '</div></section>';
+
+    html += '<div class="stat-grid">' +
+      statCard('오늘 완료', o.today.done + '<small>/' + o.today.total + '</small>', '완료율 ' + pct(o.today.rate) + '%') +
+      statCard('주간 완료율', pct(o.week.rate) + '<small>%</small>', o.week.done + '/' + o.week.total + ' 완료') +
+      statCard('월간 완료율', pct(o.month.rate) + '<small>%</small>', o.month.done + '/' + o.month.total + ' 완료') +
+      statCard('누적 완료', num(o.completed) + '<small>개</small>', '습관 완료 ' + num(o.habitCompleted) + '회') +
+      statCard('습관 달성률', pct(o.habitWeek.rate) + '<small>%</small>', '이번 주 ' + o.habitWeek.done + '/' + o.habitWeek.scheduled) +
+      statCard('이번 달 습관', pct(o.habitMonth.rate) + '<small>%</small>', o.habitMonth.done + '/' + o.habitMonth.scheduled) +
+      '</div>';
+
+    /* 주간 그래프 */
+    html += '<section class="section"><div class="section-head"><h2>최근 7일</h2><span class="muted">완료 / 전체</span></div>' +
+      '<div class="card"><div class="bars">' + bars.map(function (b) {
+        var rate = b.total ? b.done / b.total : 0;
+        var height = b.total ? (b.done ? Math.max(8, Math.round(rate * 100)) : 0) : 0;
+        return '<div class="bar-col' + (b.key === L.todayKey() ? ' is-today' : '') + '">' +
+          '<span class="bar-col__val">' + (b.total ? b.done + '/' + b.total : '·') + '</span>' +
+          '<div class="bar-col__track' + (b.total ? '' : ' is-empty') + '"><div class="bar-col__fill" style="height:' + height + '%"></div></div>' +
+          '<span class="bar-col__label">' + b.weekday + '</span></div>';
+      }).join('') + '</div></div></section>';
+
+    /* 기분 추이 */
+    var moodSeries = L.moodSeries(state, 14);
+    var moodDays = moodSeries.filter(function (d) { return d.mood; }).length;
+    html += '<section class="section"><div class="section-head"><h2>기분 추이</h2><span class="muted">' + moodDays + '일 기록</span></div>' +
+      '<div class="card mood-chart">' + moodChartSvg(moodSeries) +
+      '<div class="mood-chart__axis"><span>' + esc(L.humanDate(moodSeries[0].key)) + '</span><span>오늘</span></div></div></section>';
+
+    /* 습관별 통계 */
+    if (state.habits.length) {
+      html += '<section class="section"><div class="section-head"><h2>습관별 기록</h2><span class="muted">주간 / 월간</span></div><div class="stack">';
+      state.habits.forEach(function (h) {
+        var w = L.habitWeekStats(state, h, L.todayKey());
+        var m = L.habitMonthStats(state, h, L.todayKey());
+        var streak = L.habitStreak(state, h, L.todayKey());
+        html += '<div class="habit-stat">' +
+          '<div class="habit-stat__title">' + ND.categoryById(h.category).icon + ' ' + esc(h.title) + '</div>' +
+          '<div class="row" style="gap:6px"><span class="habit-stat__nums">' + (streak > 0 ? '🔥 ' + streak + '일 · ' : '') + '주 ' + pct(w.rate) + '% · 월 ' + pct(m.rate) + '%</span>' +
+          '<button class="btn btn--ghost btn--sm" type="button" data-act="habit-edit" data-id="' + h.id + '" aria-label="' + esc(h.title) + ' 수정">' + icon('pencil', 'ic--sm') + '</button></div>' +
+          '<div class="habit-stat__bar bar"><i style="width:' + Math.round(w.rate * 100) + '%"></i></div>' +
+          '</div>';
+      });
+      html += '</div></section>';
+    }
+
+    /* 업적 */
+    var list = L.achievementList(state);
+    html += '<section class="section"><div class="section-head"><h2>업적</h2>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="achievements-open">전체 보기</button></div>' +
+      '<div class="ach-grid">' + list.slice(0, 8).map(function (a) {
+        return '<div class="ach' + (a.unlocked ? '' : ' is-locked') + (a.unlocked && !a.seen ? ' is-new' : '') + '">' +
+          '<span class="ach__icon">' + a.def.icon + '</span>' +
+          '<span class="ach__name">' + esc(a.def.name) + '</span></div>';
+      }).join('') + '</div>' +
+      '<p class="muted text-sm mt-8">' + achievedCount + ' / ' + ND.ACHIEVEMENTS.length + ' 개 달성</p></section>';
+
+    /* 성장 기록 */
+    var created = state.createdAt ? state.createdAt.slice(0, 10) : L.todayKey();
+    html += '<section class="section"><div class="section-head"><h2>성장 기록</h2></div>' +
+      '<div class="card card--pad stack stack--sm">' +
+      '<div class="row row--between"><span class="text-sm text-soft">함께한 날</span><span class="strong">' + Math.max(1, L.diffDays(created, L.todayKey()) + 1) + '일째</span></div>' +
+      '<div class="row row--between"><span class="text-sm text-soft">최고 레벨</span><span class="strong">Lv.' + o.bestLevel + '</span></div>' +
+      '<div class="row row--between"><span class="text-sm text-soft">누적 경험치</span><span class="strong">' + num(lv.total) + ' XP</span></div>' +
+      '<div class="row row--between"><span class="text-sm text-soft">누적 별 포인트</span><span class="strong">' + num(o.lifetimePoints) + ' 개</span></div>' +
+      '<div class="row row--between"><span class="text-sm text-soft">구매한 아이템</span><span class="strong">' + Math.max(0, state.inventory.owned.length - ND.SHOP.filter(function (i) { return i.starter; }).length) + '개</span></div>' +
+      '</div></section>';
+
+    return html;
+  }
+
+  function statCard(label, value, sub) {
+    return '<div class="stat-card"><span class="stat-card__label">' + label + '</span>' +
+      '<span class="stat-card__value">' + value + '</span>' +
+      '<span class="stat-card__sub">' + sub + '</span></div>';
+  }
+
+  /* ── 화면 렌더 ───────────────────────────────────────── */
+  function render(opts) {
+    opts = opts || {};
+    if (!state) return;
+    var screen = $('#screen');
+    if (!screen) return;
+    var keep = opts.scroll === 'keep' ? window.scrollY : 0;
+
+    var html = '';
+    if (ui.tab === 'home') html = viewHome();
+    else if (ui.tab === 'calendar') html = viewCalendar();
+    else if (ui.tab === 'character') html = viewCharacter();
+    else if (ui.tab === 'records') html = viewRecords();
+    else html = viewStats();
+
+    screen.innerHTML = html;
+    screen.hidden = false;
+    var nav = $('#nav');
+    if (nav) {
+      nav.hidden = false;
+      $$('.nav-item', nav).forEach(function (b) {
+        var on = b.getAttribute('data-tab') === ui.tab;
+        b.classList.toggle('is-active', on);
+        if (on) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+    }
+
+    if (keep) window.scrollTo(0, keep);
+    else window.scrollTo({ top: 0, behavior: 'auto' });
+
+    if (ui.modal) renderModal();
+  }
+
+  function switchTab(tab) {
+    ui.tab = tab;
+    Sound.play('tap');
+    render();
+  }
+
+  /* ── 모달 ────────────────────────────────────────────── */
+  function openModal(type, data) {
+    ui.modal = { type: type, data: data || {} };
+    ui.returnTo = null;
+    ui.focusPending = true;
+    renderModal();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    if (ui.returnTo) {
+      ui.modal = ui.returnTo;
+      ui.returnTo = null;
+      ui.focusPending = false;
+      renderModal();
+      return;
+    }
+    ui.modal = null;
+    var root = $('#modal-root');
+    if (root) root.innerHTML = '';
+    document.body.style.overflow = '';
+  }
+
+  function modalShell(opts) {
+    return '<div class="modal-backdrop" data-act="modal-backdrop">' +
+      '<div class="modal' + (opts.center ? ' modal--center' : '') + '" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+      (opts.center ? '' : '<div class="modal-grab"></div>') +
+      '<div class="modal__head"><div>' +
+      '<div class="modal__title" id="modal-title">' + opts.title + '</div>' +
+      (opts.sub ? '<div class="modal__sub">' + opts.sub + '</div>' : '') +
+      '</div><button class="icon-btn" type="button" data-act="modal-close" aria-label="닫기">' + icon('close') + '</button></div>' +
+      '<div class="modal__body">' + opts.body + '</div>' +
+      (opts.foot ? '<div class="modal__foot">' + opts.foot + '</div>' : '') +
+      '</div></div>';
+  }
+
+  function renderModal() {
+    var root = $('#modal-root');
+    if (!root || !ui.modal) return;
+    var m = ui.modal;
+    var html = '';
+    if (m.type === 'task') html = modalTask();
+    else if (m.type === 'habit') html = modalHabit();
+    else if (m.type === 'diary') html = modalDiary();
+    else if (m.type === 'settings') html = modalSettings();
+    else if (m.type === 'shop') html = modalShop();
+    else if (m.type === 'achievements') html = modalAchievements();
+    else if (m.type === 'charpick') html = modalCharPick();
+    else if (m.type === 'confirm') html = modalConfirm();
+    else if (m.type === 'import') html = modalImport();
+    else if (m.type === 'reset') html = modalReset();
+    else if (m.type === 'info') html = modalInfo();
+    else if (m.type === 'privacy') html = modalPrivacy();
+    else if (m.type === 'profile') html = modalProfile();
+    else if (m.type === 'habits') html = modalHabits();
+
+    root.innerHTML = html;
+    var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
+    ui.focusPending = false;
+    if (focusEl) setTimeout(function () { try { focusEl.focus(); } catch (e) { } }, 60);
+  }
+
+  /* ── 할 일 편집 ──────────────────────────────────────── */
+  function blankTaskForm(dateKey) {
+    return {
+      id: null,
+      isOccurrence: false,
+      seriesId: null,
+      title: '',
+      date: dateKey || L.todayKey(),
+      time: '',
+      priority: 'normal',
+      category: 'etc',
+      memo: '',
+      notify: false,
+      scope: 'one',
+      repeatFreq: 'none',
+      repeatInterval: 1,
+      repeatDays: []
+    };
+  }
+
+  function openTaskEditor(taskId, dateKey) {
+    var form = blankTaskForm(dateKey);
+    if (taskId) {
+      var view = findTaskView(taskId);
+      if (view) {
+        form.id = view.id;
+        form.isOccurrence = !!view.isOccurrence;
+        form.seriesId = view.seriesId || null;
+        form.title = view.title;
+        form.date = view.date;
+        form.time = view.time || '';
+        form.priority = view.priority;
+        form.category = view.category;
+        form.memo = view.memo || '';
+        form.notify = !!view.notify;
+        if (view.repeat) {
+          form.repeatFreq = view.repeat.freq;
+          form.repeatInterval = view.repeat.interval || 1;
+          form.repeatDays = (view.repeat.days || []).slice();
+        }
+      }
+    }
+    ui.form = form;
+    ui.draft = { id: form.id, isOccurrence: form.isOccurrence, seriesId: form.seriesId };
+    openModal('task');
+  }
+
+  function findTaskView(id) {
+    if (!id) return null;
+    var list;
+    if (String(id).indexOf('|') > 0) {
+      var parts = String(id).split('|');
+      list = L.tasksForDate(state, parts[1]);
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    }
+    for (var j = 0; j < state.tasks.length; j++) {
+      var t = state.tasks[j];
+      if (t.id === id) {
+        return {
+          id: t.id, isOccurrence: false, title: t.title, date: t.date, time: t.time,
+          priority: t.priority, category: t.category, memo: t.memo, done: t.done,
+          notify: t.notify, repeat: t.repeat
+        };
+      }
+    }
+    return null;
+  }
+
+  function readTaskForm() {
+    var f = ui.form;
+    if (!f) return;
+    $$('#modal-root [data-field]').forEach(function (inp) {
+      var k = inp.getAttribute('data-field');
+      if (k.indexOf('repeat.') === 0) {
+        var rk = k.slice(7);
+        if (rk === 'interval') f.repeatInterval = clamp(Number(inp.value) || 1, 1, 30);
+        return;
+      }
+      f[k] = inp.value;
+    });
+  }
+
+  function modalTask() {
+    var f = ui.form;
+    var isOcc = !!(ui.draft && ui.draft.isOccurrence);
+    var body = '<div class="form-stack">';
+
+    if (isOcc) {
+      body += '<div class="field"><span class="field__label">수정 범위</span><div class="opt-row">' +
+        '<button class="opt' + (f.scope !== 'series' ? ' is-active' : '') + '" type="button" data-act="task-scope" data-scope="one">이 일정만</button>' +
+        '<button class="opt' + (f.scope === 'series' ? ' is-active' : '') + '" type="button" data-act="task-scope" data-scope="series">전체 반복</button>' +
+        '</div>' + (f.scope === 'series' ? '<span class="field__hint">반복 전체의 내용이 바뀌어요.</span>' : '') + '</div>';
+    }
+
+    body += '<div class="field"><label class="field__label" for="t-title">할 일</label>' +
+      '<input class="input" id="t-title" type="text" data-field="title" data-autofocus value="' + esc(f.title) + '" placeholder="예: 물 1L 마시기" maxlength="120" enterkeyhint="done"></div>';
+
+    body += '<div class="field__row">' +
+      '<div class="field"><label class="field__label" for="t-date">날짜</label><input class="input" id="t-date" type="date" data-field="date" value="' + esc(f.date) + '"></div>' +
+      '<div class="field"><label class="field__label" for="t-time">시간</label><input class="input" id="t-time" type="time" data-field="time" value="' + esc(f.time) + '"></div>' +
+      '</div>';
+
+    body += '<div class="field"><span class="field__label">중요도</span><div class="opt-row">' + ND.PRIORITIES.map(function (p) {
+      return '<button class="opt' + (f.priority === p.id ? ' is-active' : '') + '" type="button" data-act="task-priority" data-value="' + p.id + '">' + esc(p.label) + ' · +' + p.xp + 'XP</button>';
+    }).join('') + '</div></div>';
+
+    body += '<div class="field"><span class="field__label">카테고리</span><div class="opt-row">' + ND.CATEGORIES.map(function (c) {
+      return '<button class="opt' + (f.category === c.id ? ' is-active' : '') + '" type="button" data-act="task-category" data-value="' + c.id + '">' + c.icon + ' ' + esc(c.label) + '</button>';
+    }).join('') + '</div></div>';
+
+    body += '<div class="field"><span class="field__label">반복</span><div class="opt-row">' +
+      '<button class="opt' + (f.repeatFreq === 'none' ? ' is-active' : '') + '" type="button" data-act="task-repeat" data-value="none">반복 없음</button>' +
+      ND.REPEAT_TYPES.map(function (r) {
+        return '<button class="opt' + (f.repeatFreq === r.id ? ' is-active' : '') + '" type="button" data-act="task-repeat" data-value="' + r.id + '">' + r.label + '</button>';
+      }).join('') + '</div>';
+
+    if (f.repeatFreq === 'weekdays' || f.repeatFreq === 'weekly') {
+      body += '<div class="opt-row mt-8">' + [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+        return '<button class="opt opt--day' + (f.repeatDays.indexOf(d) >= 0 ? ' is-active' : '') + '" type="button" data-act="task-day" data-day="' + d + '">' + ND.WEEKDAYS[d] + '</button>';
+      }).join('') + '</div>';
+      if (f.repeatFreq === 'weekly' && !f.repeatDays.length) {
+        body += '<span class="field__hint">요일을 고르지 않으면 시작일의 요일과 같아요.</span>';
+      }
+    }
+    if (f.repeatFreq === 'custom') {
+      body += '<div class="row mt-8"><span class="field__hint">' +
+        '<input class="input" type="number" min="1" max="30" data-field="repeat.interval" value="' + f.repeatInterval + '" style="width:74px;display:inline-block;min-height:40px;margin-right:6px">일마다 반복</span></div>';
+    }
+    body += '</div>';
+
+    body += '<div class="field"><label class="field__label" for="t-memo">메모</label>' +
+      '<textarea class="textarea" id="t-memo" data-field="memo" placeholder="잊지 말아야 할 내용을 적어 두세요" maxlength="1000">' + esc(f.memo) + '</textarea></div>';
+
+    body += '<div class="setting-row" style="border:none;padding:2px"><div><div class="setting-row__label">시간에 알림 받기</div>' +
+      '<div class="setting-row__desc">앱이 열려 있을 때 지정 시간에 알려드려요.</div></div>' +
+      '<button class="switch' + (f.notify ? ' is-on' : '') + '" type="button" data-act="task-notify" role="switch" aria-checked="' + (!!f.notify) + '" aria-label="알림 사용"></button></div>';
+
+    body += '</div>';
+
+    body += '<div class="form-sep" style="margin-top:4px"></div>' +
+      '<div class="btn-row">' +
+      (f.id ? '<button class="btn btn--danger-ghost btn--sm" type="button" data-act="task-delete">이 일정 삭제</button>' : '') +
+      (f.seriesId ? '<button class="btn btn--danger-ghost btn--sm" type="button" data-act="task-series-delete">반복 전체 삭제</button>' : '') +
+      '</div>';
+
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--primary" type="button" data-act="task-save">저장</button>';
+
+    return modalShell({
+      title: f.id ? '할 일 수정' : '새 할 일',
+      sub: f.repeatFreq !== 'none' ? '반복 일정은 회차마다 따로 완료할 수 있어요' : '작은 실천 하나를 적어 보세요',
+      body: body,
+      foot: foot
+    });
+  }
+
+  /* ── 습관 편집 ───────────────────────────────────────── */
+  function modalHabit() {
+    var f = ui.form;
+    var body = '<div class="form-stack">' +
+      '<div class="field"><label class="field__label" for="h-title">습관 이름</label>' +
+      '<input class="input" id="h-title" type="text" data-field="title" data-autofocus value="' + esc(f.title) + '" placeholder="예: 하루 20분 운동" maxlength="80"></div>' +
+      '<div class="field"><span class="field__label">목표 요일</span><div class="opt-row">' +
+      [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+        return '<button class="opt opt--day' + (f.days.indexOf(d) >= 0 ? ' is-active' : '') + '" type="button" data-act="habit-day" data-day="' + d + '">' + ND.WEEKDAYS[d] + '</button>';
+      }).join('') + '</div>' +
+      '<span class="field__hint">고른 요일에만 달성률이 계산돼요.</span></div>' +
+      '<div class="field"><span class="field__label">카테고리</span><div class="opt-row">' + ND.CATEGORIES.map(function (c) {
+        return '<button class="opt' + (f.category === c.id ? ' is-active' : '') + '" type="button" data-act="habit-category" data-value="' + c.id + '">' + c.icon + ' ' + esc(c.label) + '</button>';
+      }).join('') + '</div></div>' +
+      '<p class="field__hint">습관 완료도 회차별로 한 번만 보상이 지급돼요.</p>' +
+      '</div>';
+    var foot = (f.id ? '<button class="btn btn--danger-ghost" type="button" data-act="habit-delete">삭제</button>' : '') +
+      '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--primary" type="button" data-act="habit-save">저장</button>';
+    return modalShell({ title: f.id ? '습관 수정' : '새 습관', body: body, foot: foot });
+  }
+
+  function readHabitForm() {
+    var f = ui.form;
+    $$('#modal-root [data-field]').forEach(function (inp) { f[inp.getAttribute('data-field')] = inp.value; });
+  }
+
+  function modalHabits() {
+    var t = L.todayKey();
+    var body = '<div class="stack">';
+    if (!state.habits.length) {
+      body += '<div class="empty"><span class="empty__icon">🌿</span><span class="empty__title">아직 습관이 없어요</span>' +
+        '<span class="empty__desc">매일 이어가고 싶은 작은 행동을 등록해 보세요.</span></div>';
+    } else {
+      state.habits.forEach(function (h) {
+        var streak = L.habitStreak(state, h, t);
+        var week = L.habitWeekStats(state, h, t);
+        body += '<div class="habit-stat">' +
+          '<div class="habit-stat__title">' + ND.categoryById(h.category).icon + ' ' + esc(h.title) + '</div>' +
+          '<div class="row" style="gap:6px">' +
+          '<button class="btn btn--ghost btn--sm" type="button" data-act="habit-edit" data-id="' + h.id + '" aria-label="' + esc(h.title) + ' 수정">' + icon('pencil', 'ic--sm') + '</button>' +
+          '<button class="btn btn--danger-ghost btn--sm" type="button" data-act="habit-delete" data-id="' + h.id + '" aria-label="' + esc(h.title) + ' 삭제">' + icon('trash', 'ic--sm') + '</button>' +
+          '</div>' +
+          '<div class="habit-stat__bar bar"><i style="width:' + Math.round(week.rate * 100) + '%"></i></div>' +
+          '<div class="row row--between" style="grid-column:1/-1"><span class="habit-stat__nums">' +
+          h.days.map(function (d) { return ND.WEEKDAYS[d]; }).join('·') + '요일</span>' +
+          '<span class="habit-stat__nums">' + (streak > 0 ? '🔥 ' + streak + '일 연속 · ' : '') + '주 ' + pct(week.rate) + '%</span></div>' +
+          '</div>';
+      });
+    }
+    body += '</div>';
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+      '<button class="btn btn--primary" type="button" data-act="habit-new">새 습관</button>';
+    return modalShell({ title: '습관 관리', sub: '고른 요일에만 달성률이 계산돼요', body: body, foot: foot });
+  }
+
+  /* ── 기분/일기 ───────────────────────────────────────── */
+  function modalDiary() {
+    var key = ui.modal.data.key || L.todayKey();
+    var log = state.logs[key] || null;
+    var body = '<div class="form-stack">' +
+      '<div class="field"><span class="field__label">' + esc(L.longDate(key)) + '의 기분</span>' +
+      moodRowHtml(log ? log.mood : null, key) + '</div>' +
+      '<div class="field"><label class="field__label" for="d-note">한 줄 일기</label>' +
+      '<textarea class="textarea" id="d-note" data-field="note" placeholder="오늘 하루는 어땠나요? (선택)" maxlength="500">' + esc(log ? log.note : '') + '</textarea>' +
+      '<span class="field__hint">기분과 일기는 남기지 않아도 괜찮아요.</span></div>' +
+      '</div>';
+    var foot = '<button class="btn btn--danger-ghost" type="button" data-act="diary-clear">기록 삭제</button>' +
+      '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+      '<button class="btn btn--primary" type="button" data-act="diary-save">저장</button>';
+    return modalShell({ title: '기분과 한 줄 일기', sub: esc(L.relativeDay(key)), body: body, foot: foot });
+  }
+
+  /* ── 설정 ────────────────────────────────────────────── */
+  function modalSettings() {
+    var perm = notifPermission();
+    var permText = perm === 'granted' ? '허용됨' : perm === 'denied' ? '차단됨 (브라우저 설정에서 허용)' : perm === 'unsupported' ? '이 브라우저는 지원하지 않아요' : '아직 허용하지 않음';
+    var ownedThemes = ND.SHOP.filter(function (it) { return it.cat === 'theme' && L.owns(state, it.id); });
+    var storageKB = St.sizeKB();
+    var installBtn = deferredPrompt
+      ? '<button class="btn btn--soft btn--sm" type="button" data-act="install-app">설치</button>'
+      : '<button class="btn btn--ghost btn--sm" type="button" data-act="install-help">방법 보기</button>';
+
+    var body = '<div class="setting-group">' +
+      '<div class="setting-group__title">모양</div>' +
+      '<div class="field"><span class="field__label">화면 모드</span><div class="seg">' +
+      [['light', '라이트', 'sun'], ['dark', '다크', 'moon'], ['system', '시스템', 'monitor']].map(function (m) {
+        return '<button class="seg__btn' + (state.settings.mode === m[0] ? ' is-active' : '') + '" type="button" data-act="set-mode" data-value="' + m[0] + '">' + icon(m[2], 'ic--sm') + m[1] + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="field mt-12"><span class="field__label">컬러 테마</span><div class="swatch-row">' + ownedThemes.map(function (it) {
+        var pal = ND.PALETTES[it.themeId];
+        return '<button class="swatch' + (state.settings.accent === it.themeId ? ' is-active' : '') + '" type="button" data-act="theme-set" data-id="' + it.id + '" style="background:' + pal.light.brand + '" aria-label="' + esc(it.name) + '"></button>';
+      }).join('') + '<button class="swatch" type="button" data-act="shop-open" style="background:var(--surface-3);color:var(--text-mute);font-weight:800" aria-label="테마 상점">+</button></div></div>' +
+      '<div class="field mt-12"><span class="field__label">애니메이션</span><div class="seg">' +
+      '<button class="seg__btn' + (state.settings.animations !== 'reduced' ? ' is-active' : '') + '" type="button" data-act="set-anim" data-value="full">전체</button>' +
+      '<button class="seg__btn' + (state.settings.animations === 'reduced' ? ' is-active' : '') + '" type="button" data-act="set-anim" data-value="reduced">감소</button>' +
+      '</div><span class="field__hint">기기가 불편하면 애니메이션을 줄일 수 있어요.</span></div>' +
+      '</div>';
+
+    body += '<div class="setting-group"><div class="setting-group__title">알림과 소리</div>' +
+      '<div class="setting-row"><div><div class="setting-row__label">효과음</div><div class="setting-row__desc">완료·레벨업·구매 소리</div></div>' +
+      '<button class="switch' + (state.settings.sound ? ' is-on' : '') + '" type="button" data-act="toggle-sound" role="switch" aria-checked="' + state.settings.sound + '" aria-label="효과음"></button></div>' +
+      '<div class="setting-row"><div><div class="setting-row__label">시간 알림</div><div class="setting-row__desc">' + esc(permText) + '</div></div>' +
+      '<button class="switch' + (state.settings.notifications ? ' is-on' : '') + '" type="button" data-act="toggle-notify" role="switch" aria-checked="' + state.settings.notifications + '" aria-label="시간 알림"></button></div>' +
+      '<p class="field__hint mt-8">웹 앱은 앱이 열려 있을 때만 정시 알림을 확인해요. 홈 화면에 추가하면 더 편하게 쓸 수 있어요.</p>' +
+      '<div class="btn-row mt-8"><button class="btn btn--ghost btn--sm" type="button" data-act="notify-test">알림 미리보기</button>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="notify-refresh">권한 확인</button></div>' +
+      '</div>';
+
+    body += '<div class="setting-group"><div class="setting-group__title">캐릭터</div>' +
+      '<div class="setting-row setting-row--tap" data-act="char-pick-open"><div><div class="setting-row__label">캐릭터 변경</div>' +
+      '<div class="setting-row__desc">' + esc(ND.characterById(state.profile.characterId).species) + ' · ' + esc(state.profile.characterName) + '</div></div>' + icon('right') + '</div>' +
+      '<div class="setting-row setting-row--tap" data-act="profile-open"><div><div class="setting-row__label">이름 바꾸기</div>' +
+      '<div class="setting-row__desc">' + (state.profile.nickname ? '호칭: ' + esc(state.profile.nickname) : '호칭을 정하면 인사말이 바뀌어요') + '</div></div>' + icon('right') + '</div>' +
+      '</div>';
+
+    body += '<div class="setting-group"><div class="setting-group__title">데이터</div>' +
+      '<div class="setting-row setting-row--tap" data-act="data-export"><div><div class="setting-row__label">백업 내보내기</div>' +
+      '<div class="setting-row__desc">JSON 파일로 저장 (할 일·습관·기록·꾸미기 포함)</div></div>' + icon('download') + '</div>' +
+      '<div class="setting-row setting-row--tap" data-act="data-import"><div><div class="setting-row__label">백업 불러오기</div>' +
+      '<div class="setting-row__desc">복원 전에 데이터를 검사하고 기존 데이터를 보관해요</div></div>' + icon('upload') + '</div>' +
+      '<div class="setting-row"><div><div class="setting-row__label">저장 공간</div><div class="setting-row__desc">약 ' + storageKB + 'KB 사용 중 · ' + (St.memoryOnly ? '임시 저장 모드' : '이 기기에 저장됨') + '</div></div></div>' +
+      '<div class="setting-row setting-row--tap" data-act="data-reset"><div><div class="setting-row__label" style="color:var(--danger)">기록 초기화</div>' +
+      '<div class="setting-row__desc">삭제 범위를 직접 고를 수 있어요</div></div>' + icon('trash') + '</div>' +
+      '</div>';
+
+    body += '<div class="setting-group"><div class="setting-group__title">앱</div>' +
+      '<div class="setting-row"><div><div class="setting-row__label">홈 화면에 추가</div><div class="setting-row__desc">앱처럼 전체 화면으로 열 수 있어요</div></div>' + installBtn + '</div>' +
+      '<div class="setting-row setting-row--tap" data-act="info-open"><div><div class="setting-row__label">앱 정보</div>' +
+      '<div class="setting-row__desc">버전 ' + ND.APP.version + ' · 오프라인 사용 가능</div></div>' + icon('info') + '</div>' +
+      '<div class="setting-row setting-row--tap" data-act="privacy-open"><div><div class="setting-row__label">개인정보 안내</div>' +
+      '<div class="setting-row__desc">기록은 이 기기 안에만 저장돼요</div></div>' + icon('lock') + '</div>' +
+      '</div>';
+
+    return modalShell({ title: '설정', body: body });
+  }
+
+  /* ── 상점 ────────────────────────────────────────────── */
+  function modalShop() {
+    var group = ui.shopGroup;
+    var cats = ND.SHOP_CATS.filter(function (c) {
+      var g = null;
+      ND.SHOP_GROUPS.forEach(function (gg) { if (gg.id === group) g = gg; });
+      return g && g.cats.indexOf(c.id) >= 0;
+    });
+    if (!cats.some(function (c) { return c.id === ui.shopCat; })) ui.shopCat = cats.length ? cats[0].id : 'hat';
+    var items = ND.itemsByCat(ui.shopCat);
+    var lv = ND.levelInfo(state.progress.xp).level;
+
+    var body = '<div class="points-bar"><span>' + icon('star', 'ic--sm ic--fill') + ' 별 포인트 ' + num(state.progress.points) + '개</span>' +
+      '<span>Lv.' + lv + '</span></div>' +
+      '<div class="shop-tabs">' + ND.SHOP_GROUPS.map(function (g) {
+        return '<button class="seg__btn' + (group === g.id ? ' is-active' : '') + '" type="button" data-act="shop-group" data-value="' + g.id + '">' + g.label + '</button>';
+      }).join('') + '</div>' +
+      '<div class="shop-cats">' + cats.map(function (c) {
+        return '<button class="shop-cat' + (ui.shopCat === c.id ? ' is-active' : '') + '" type="button" data-act="shop-cat" data-value="' + c.id + '">' + c.label + '</button>';
+      }).join('') + '</div>';
+
+    body += '<div class="shop-grid">' + items.map(function (it) {
+      var st = shopItemState(it);
+      var stateText = st.equipped ? '사용 중' : st.owned ? '보유' : '구매 가능';
+      var action = '';
+      if (!st.owned && st.locked) {
+        action = '<button class="btn btn--ghost btn--sm" type="button" disabled>' + icon('lock', 'ic--sm') + 'Lv.' + it.unlockLevel + '</button>';
+      } else if (!st.owned) {
+        action = '<button class="btn btn--primary btn--sm" type="button" data-act="shop-buy" data-id="' + it.id + '">구매</button>';
+      } else if (it.cat === 'theme') {
+        action = st.equipped
+          ? '<button class="btn btn--soft btn--sm" type="button" disabled>사용 중</button>'
+          : '<button class="btn btn--soft btn--sm" type="button" data-act="theme-set" data-id="' + it.id + '">적용</button>';
+      } else if (['hat', 'glasses', 'top', 'accessory'].indexOf(it.cat) >= 0) {
+        action = st.equipped
+          ? '<button class="btn btn--soft btn--sm" type="button" data-act="wear-clear" data-slot="' + it.slot + '">해제</button>'
+          : '<button class="btn btn--soft btn--sm" type="button" data-act="wear-set" data-id="' + it.id + '">입기</button>';
+      } else {
+        action = st.equipped
+          ? '<button class="btn btn--soft btn--sm" type="button" data-act="room-clear" data-slot="' + it.slot + '">비우기</button>'
+          : '<button class="btn btn--soft btn--sm" type="button" data-act="room-set" data-id="' + it.id + '">놓기</button>';
+      }
+      return '<div class="shop-item' + (st.owned ? ' is-owned' : '') + (st.locked && !st.owned ? ' is-locked' : '') + '">' +
+        '<div class="shop-item__art">' + A.itemPreview(it, state) + '</div>' +
+        '<div class="shop-item__name">' + esc(it.name) + '</div>' +
+        '<div class="shop-item__desc">' + esc(it.desc || '') + '</div>' +
+        '<div class="shop-item__foot">' +
+        (st.owned ? '<span class="pill">' + stateText + '</span>' : '<span class="shop-price">' + icon('star', 'ic--sm ic--fill') + num(it.price) + '</span>') +
+        action + '</div></div>';
+    }).join('') + '</div>';
+
+    return modalShell({
+      title: '상점',
+      sub: '별 포인트로 꾸미기 아이템을 구매해요',
+      body: body
+    });
+  }
+
+  function shopItemState(item) {
+    var owned = L.owns(state, item.id);
+    var lv = ND.levelInfo(state.progress.xp).level;
+    var equipped = false;
+    if (item.cat === 'theme') equipped = state.settings.accent === item.themeId;
+    else if (['hat', 'glasses', 'top', 'accessory'].indexOf(item.cat) >= 0) equipped = state.inventory.equipped[item.slot] === item.id;
+    else equipped = state.inventory.room[item.slot] === item.id;
+    return { owned: owned, locked: item.unlockLevel > lv, equipped: equipped };
+  }
+
+  /* ── 업적 ────────────────────────────────────────────── */
+  function modalAchievements() {
+    var list = L.achievementList(state);
+    var done = list.filter(function (a) { return a.unlocked; }).length;
+    var body = '<p class="muted text-sm" style="margin-bottom:10px">' + done + ' / ' + list.length + ' 개 달성</p>' +
+      '<div class="ach-list">' + list.map(function (a) {
+        return '<div class="ach-row' + (a.unlocked ? '' : ' is-locked') + '">' +
+          '<span class="ach-row__icon">' + a.def.icon + '</span>' +
+          '<div><div class="ach-row__name">' + esc(a.def.name) + '</div>' +
+          '<div class="ach-row__desc">' + esc(a.def.desc) + '</div></div>' +
+          '<span class="ach-row__state">' + (a.unlocked ? (a.at ? shortDate(L.keyOf(new Date(a.at))) : '달성') : '미달성') + '</span>' +
+          '</div>';
+      }).join('') + '</div>';
+    L.markAchievementsSeen(state);
+    save();
+    return modalShell({ title: '업적', sub: '조건을 채우면 자동으로 달성돼요', body: body });
+  }
+
+  /* ── 캐릭터 선택 ─────────────────────────────────────── */
+  function modalCharPick() {
+    var sel = ui.onboardChar || state.profile.characterId;
+    var nameVal = ui.onboardName !== '' ? ui.onboardName : (state.profile.characterName || ND.characterById(sel).defaultName);
+    var body = '<div class="pick-grid">' + ND.CHARACTERS.map(function (ch) {
+      var on = sel === ch.id;
+      return '<button class="pick-card' + (on ? ' is-active' : '') + '" type="button" data-act="char-pick" data-id="' + ch.id + '">' +
+        '<span class="pick-card__art">' + A.portraitSvg(ch.id, { expression: 'happy', pose: 'idle' }) + '</span>' +
+        '<span class="pick-card__name">' + esc(ch.species) + '</span>' +
+        '<span class="pick-card__meta">' + esc(ch.personality) + '</span></button>';
+    }).join('') + '</div>' +
+      '<div class="field mt-16"><label class="field__label" for="c-name">이름</label>' +
+      '<input class="input" id="c-name" type="text" data-field="charName" data-autofocus value="' + esc(nameVal) + '" maxlength="16" placeholder="' + esc(ND.characterById(sel).defaultName) + '">' +
+      '<span class="field__hint">이름은 언제든 바꿀 수 있어요.</span></div>' +
+      '<p class="field__hint mt-8">캐릭터를 바꿔도 레벨·경험치·구매 내역은 그대로 이어져요.</p>';
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--primary" type="button" data-act="char-pick-confirm">' + (state.onboarded ? '변경' : '시작하기') + '</button>';
+    return modalShell({ title: '캐릭터 선택', sub: '함께 지낼 친구를 골라 주세요', body: body, foot: foot });
+  }
+
+  /* ── 확인 ────────────────────────────────────────────── */
+  function askConfirm(opts) {
+    ui.returnTo = ui.modal;
+    ui.modal = { type: 'confirm', data: opts };
+    ui.focusPending = false;
+    renderModal();
+    document.body.style.overflow = 'hidden';
+  }
+
+  function modalConfirm() {
+    var d = ui.modal.data;
+    var body = '<p class="text-sm text-soft" style="line-height:1.65">' + esc(d.desc || '') + '</p>' +
+      (d.list ? '<ul style="margin-top:10px;display:grid;gap:6px">' + d.list.map(function (l) {
+        return '<li class="text-sm text-mute">· ' + esc(l) + '</li>';
+      }).join('') + '</ul>' : '');
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn ' + (d.danger ? 'btn--danger' : 'btn--primary') + '" type="button" data-act="confirm-ok">' + esc(d.okLabel || '확인') + '</button>';
+    return modalShell({ title: esc(d.title || '확인'), body: body, foot: foot, center: true });
+  }
+
+  /* ── 백업/복원 ───────────────────────────────────────── */
+  function modalImport() {
+    var res = ui.pendingImport;
+    var body = '';
+    if (!res) {
+      body = '<p class="text-sm text-soft">NOAH Daily에서 내보낸 JSON 파일을 선택해 주세요.</p>' +
+        '<button class="btn btn--soft btn--block mt-12" type="button" data-act="data-import-pick">파일 선택</button>';
+    } else if (!res.ok) {
+      body = '<div class="prose"><p style="color:var(--danger);font-weight:800">이 파일은 복원할 수 없어요.</p>' +
+        '<ul>' + res.errors.map(function (er) { return '<li>' + esc(er) + '</li>'; }).join('') + '</ul>' +
+        '<p>기존 데이터는 그대로 두었어요.</p></div>' +
+        '<button class="btn btn--ghost btn--block mt-8" type="button" data-act="data-import-pick">다른 파일 선택</button>';
+    } else {
+      var s = res.summary;
+      body = '<p class="text-sm text-soft">아래 데이터를 이 기기로 복원할게요.</p>' +
+        '<div class="card card--pad mt-12 stack stack--sm">' +
+        '<div class="row row--between"><span class="text-sm text-mute">할 일</span><span class="strong">' + s.tasks + '개</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">반복 회차 기록</span><span class="strong">' + s.occurrences + '개</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">습관</span><span class="strong">' + s.habits + '개</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">기분·일기</span><span class="strong">' + s.logs + '일</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">레벨 / 별</span><span class="strong">Lv.' + s.level + ' · ' + s.points + '</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">아이템</span><span class="strong">' + s.owned + '개</span></div>' +
+        '</div>' +
+        (res.warnings && res.warnings.length ? '<div class="prose mt-12"><p class="text-sm" style="color:var(--warn)">참고</p><ul>' +
+          res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
+        '<p class="field__hint mt-12">복원 직전의 데이터는 백업본으로 보관돼요. 문제가 생기면 되돌릴 수 있어요.</p>';
+    }
+    var foot = res && res.ok
+      ? '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button><button class="btn btn--primary" type="button" data-act="import-apply">복원</button>'
+      : '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>';
+    return modalShell({ title: '백업 불러오기', body: body, foot: foot });
+  }
+
+  function modalReset() {
+    var opt = ui.resetOption || 'records';
+    var body = '<div class="form-stack">' +
+      '<button class="radio-card' + (opt === 'records' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="records">' +
+      '<span class="radio-card__dot"></span><span><span class="radio-card__label">기록만 초기화</span>' +
+      '<span class="radio-card__desc">할 일·습관·기분/일기를 지우고 레벨·별·아이템은 유지해요.</span></span></button>' +
+      '<button class="radio-card' + (opt === 'progress' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="progress">' +
+      '<span class="radio-card__dot"></span><span><span class="radio-card__label">성장만 초기화</span>' +
+      '<span class="radio-card__desc">레벨·경험치·별 포인트·업적을 지우고 기록은 남겨요.</span></span></button>' +
+      '<button class="radio-card' + (opt === 'all' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="all">' +
+      '<span class="radio-card__dot"></span><span><span class="radio-card__label">전체 초기화</span>' +
+      '<span class="radio-card__desc">모든 데이터를 지우고 처음 상태로 돌아가요.</span></span></button>' +
+      '<p class="field__hint">삭제 전 데이터는 되돌림용으로 잠시 보관되며, 새 기록을 저장하면 사라져요.</p>' +
+      '</div>';
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--danger" type="button" data-act="reset-apply">삭제하기</button>';
+    return modalShell({ title: '기록 초기화', sub: '지울 범위를 골라 주세요', body: body, foot: foot });
+  }
+
+  /* ── 정보 ────────────────────────────────────────────── */
+  function modalInfo() {
+    var body = '<div class="prose">' +
+      '<p><strong>NOAH Daily ' + ND.APP.version + '</strong><br>캐릭터와 함께 성장하는 일상 관리 앱</p>' +
+      '<p>할 일·습관·기분·한 줄 일기를 한 곳에서 관리하고, 실천할 때마다 경험치와 별 포인트를 받아 캐릭터와 방을 꾸밀 수 있어요.</p>' +
+      '<ul>' +
+      '<li>인터넷 없이도 핵심 기능을 쓸 수 있어요 (오프라인 저장).</li>' +
+      '<li>데이터는 이 기기의 브라우저 저장소에만 보관돼요.</li>' +
+      '<li>웹 앱이라 안드로이드 홈 화면 위젯과 앱을 꺼둔 상태의 정시 알림은 지원하지 않아요.</li>' +
+      '<li>설정 → 백업 내보내기로 JSON 파일을 보관해 두면 기기를 바꿔도 복원할 수 있어요.</li>' +
+      '</ul>' +
+      '<p class="text-mute">만든 사람: 기헌님의 기획 「NOAH Daily」를 바탕으로 제작</p>' +
+      '</div>';
+    return modalShell({ title: '앱 정보', body: body });
+  }
+
+  function modalPrivacy() {
+    var body = '<div class="prose">' +
+      '<p>NOAH Daily는 계정도, 서버도 없이 동작해요.</p>' +
+      '<ul>' +
+      '<li>할 일·습관·기분·일기·구매 내역은 모두 이 브라우저의 로컬 저장소에만 저장돼요.</li>' +
+      '<li>어떤 내용도 외부로 전송되지 않아요.</li>' +
+      '<li>브라우저 데이터를 지우면 기록도 함께 사라지니, 가끔 백업 파일을 내려받아 두세요.</li>' +
+      '<li>백업 파일에는 일기 같은 개인 기록이 들어 있어요. 다른 사람과 공유하지 마세요.</li>' +
+      '<li>시간 알림을 켜면 브라우저 알림 권한을 요청해요. 알림은 이 기기에서만 표시돼요.</li>' +
+      '</ul>' +
+      '<p class="text-mute">기록 초기화는 삭제 범위를 직접 고른 뒤 확인을 거쳐 실행돼요.</p>' +
+      '</div>';
+    return modalShell({ title: '개인정보 안내', body: body });
+  }
+
+  function modalProfile() {
+    var body = '<div class="form-stack">' +
+      '<div class="field"><label class="field__label" for="p-nick">호칭</label>' +
+      '<input class="input" id="p-nick" type="text" data-field="nickname" data-autofocus value="' + esc(state.profile.nickname || '') + '" maxlength="24" placeholder="예: 기헌">' +
+      '<span class="field__hint">홈 인사말에 사용돼요. 비워두면 인사말만 표시돼요.</span></div>' +
+      '<div class="field"><label class="field__label" for="p-char">캐릭터 이름</label>' +
+      '<input class="input" id="p-char" type="text" data-field="characterName" value="' + esc(state.profile.characterName || '') + '" maxlength="16"></div>' +
+      '</div>';
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--primary" type="button" data-act="profile-save">저장</button>';
+    return modalShell({ title: '이름 바꾸기', body: body, foot: foot, center: true });
+  }
+
+  /* ── 레벨업 연출 ─────────────────────────────────────── */
+  function showLevelUp(info) {
+    var root = $('#fx-root');
+    if (!root) return;
+    var ch = ND.characterById(state.profile.characterId);
+    var lv = ND.levelInfo(state.progress.xp);
+    var level = info && info.level ? info.level : lv.level;
+    var div = document.createElement('div');
+    div.className = 'levelup';
+    div.setAttribute('data-act', 'levelup-close');
+    div.innerHTML = '<div class="levelup__card">' +
+      '<div class="levelup__art">' + A.portraitSvg(ch.id, { expression: 'levelup', pose: 'levelup', flat: true }) + '</div>' +
+      '<div class="levelup__label">LEVEL UP</div>' +
+      '<div class="levelup__level">Lv.' + level + '</div>' +
+      '<div class="levelup__desc">' + esc(state.profile.characterName || ch.species) + josa(state.profile.characterName || ch.species, '과', '와') + ' 함께 한 뼘 자랐어요<br>별 포인트 ' + ND.REWARDS.levelUpPoints + '개를 받았어요</div>' +
+      '</div>';
+    root.appendChild(div);
+    Sound.play('levelup');
+    burstConfetti(34);
+    setTimeout(function () {
+      if (div.parentNode) div.parentNode.removeChild(div);
+    }, 4200);
+  }
+
+  /* ── 동작(액션) ──────────────────────────────────────── */
+  var ACTIONS = {
+    tab: function (el) { switchTab(el.getAttribute('data-tab')); },
+    'modal-close': function () { closeModal(); },
+    'modal-backdrop': function () { },
+    'confirm-ok': function () {
+      var d = ui.modal && ui.modal.data;
+      ui.returnTo = null;
+      if (d && d.action) {
+        d.action();
+        if (ui.modal && ui.modal.type === 'confirm') closeModal();
+      } else {
+        closeModal();
+      }
+    },
+    'sort-toggle': function () {
+      ui.sortMode = ui.sortMode === 'priority' ? 'time' : 'priority';
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'done-toggle': function () {
+      ui.hideDone = !ui.hideDone;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'scroll-important': function () {
+      var el = document.getElementById('important-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+
+    /* 할 일 */
+    'task-new': function (el) {
+      var date = el.getAttribute('data-date');
+      openTaskEditor(null, date || L.todayKey());
+    },
+    'task-edit': function (el) { openTaskEditor(el.getAttribute('data-id')); },
+    'task-toggle': function (el) {
+      var id = el.getAttribute('data-id');
+      var view = findTaskView(id);
+      if (!view) return;
+      var res = L.toggleTask(state, view);
+      if (res.ok && res.done) {
+        setPose('done', 1900);
+        Sound.play('complete');
+        if (res.award) {
+          toast('+' + res.award.xp + ' XP · 별 ' + res.award.points + '개', { tone: 'good', icon: '✨' });
+        } else if (res.already) {
+          toast('이미 보상을 받은 할 일이에요 (중복 지급 없음)', { icon: 'ℹ️' });
+        }
+        if (res.daily) {
+          setTimeout(function () {
+            toast('일일 목표 달성! +' + res.daily.xp + ' XP · 별 ' + res.daily.points + '개', { tone: 'good', icon: '🎉', duration: 3200 });
+          }, 700);
+        }
+        if (res.weekly) {
+          setTimeout(function () {
+            toast('주간 목표 달성! +' + res.weekly.xp + ' XP · 별 ' + res.weekly.points + '개', { tone: 'good', icon: '🏅', duration: 3200 });
+          }, 1200);
+        }
+        handleAchievements(res.achievements);
+        commit({ scroll: 'keep' });
+        if (res.levelUp) setTimeout(function () { showLevelUp(res.levelUp); }, 260);
+      } else if (res.ok) {
+        Sound.play('tap');
+        setPose('idle', 0);
+        commit({ scroll: 'keep' });
+      }
+    },
+    'task-save': function () {
+      readTaskForm();
+      var f = ui.form;
+      var res = L.saveTask(state, {
+        id: f.id,
+        title: f.title,
+        date: f.date,
+        time: f.time,
+        priority: f.priority,
+        category: f.category,
+        memo: f.memo,
+        notify: f.notify,
+        repeat: f.repeatFreq === 'none' ? null : { freq: f.repeatFreq, interval: f.repeatInterval, days: f.repeatDays },
+        scope: f.scope
+      });
+      if (!res.ok) {
+        toast(res.errors[0] || '저장하지 못했어요.', { tone: 'danger', icon: '⚠️' });
+        return;
+      }
+      Sound.play('open');
+      closeModal();
+      if (res.date && res.date !== L.todayKey()) {
+        var d = L.parseKey(res.date);
+        ui.calYear = d.getFullYear();
+        ui.calMonth = d.getMonth();
+        ui.calSelected = res.date;
+      }
+      toast('저장했어요', { tone: 'good', icon: '✅' });
+      commit();
+    },
+    'task-delete': function () {
+      var f = ui.form;
+      var target = f.id;
+      var isOcc = f.isOccurrence;
+      readTaskForm();
+      askConfirm({
+        title: '할 일을 삭제할까요?',
+        desc: isOcc ? '이 날짜의 반복 일정만 삭제돼요. 이미 받은 경험치와 별 포인트는 그대로 남아요.' : '삭제해도 이미 받은 경험치와 별 포인트는 유지돼요.',
+        okLabel: '삭제',
+        danger: true,
+        action: function () {
+          L.deleteTask(state, target);
+          closeModal();
+          Sound.play('delete');
+          toast('삭제했어요', { icon: '🗑️' });
+          commit();
+        }
+      });
+    },
+    'task-series-delete': function () {
+      var f = ui.form;
+      var seriesId = f.seriesId || f.id;
+      readTaskForm();
+      askConfirm({
+        title: '반복 일정 전체를 삭제할까요?',
+        desc: '앞으로의 반복 회차와 지난 회차 기록이 함께 사라져요. 이미 받은 보상은 유지돼요.',
+        okLabel: '전체 삭제',
+        danger: true,
+        action: function () {
+          L.deleteSeries(state, seriesId);
+          closeModal();
+          Sound.play('delete');
+          toast('반복 일정을 삭제했어요', { icon: '🗑️' });
+          commit();
+        }
+      });
+    },
+    'task-priority': function (el) {
+      readTaskForm();
+      ui.form.priority = el.getAttribute('data-value');
+      Sound.play('tap');
+      renderModal();
+    },
+    'task-category': function (el) {
+      readTaskForm();
+      ui.form.category = el.getAttribute('data-value');
+      Sound.play('tap');
+      renderModal();
+    },
+    'task-repeat': function (el) {
+      readTaskForm();
+      ui.form.repeatFreq = el.getAttribute('data-value');
+      if (ui.form.repeatFreq === 'none') ui.form.repeatDays = [];
+      Sound.play('tap');
+      renderModal();
+    },
+    'task-day': function (el) {
+      readTaskForm();
+      var d = Number(el.getAttribute('data-day'));
+      var idx = ui.form.repeatDays.indexOf(d);
+      if (idx >= 0) ui.form.repeatDays.splice(idx, 1);
+      else ui.form.repeatDays.push(d);
+      Sound.play('tap');
+      renderModal();
+    },
+    'task-notify': function () {
+      readTaskForm();
+      ui.form.notify = !ui.form.notify;
+      renderModal();
+    },
+    'task-scope': function (el) {
+      readTaskForm();
+      ui.form.scope = el.getAttribute('data-scope');
+      renderModal();
+    },
+
+    /* 습관 */
+    'habit-manage': function () { openModal('habits'); },
+    'habit-new': function () {
+      ui.form = { id: null, title: '', days: [1, 2, 3, 4, 5], category: 'health' };
+      openModal('habit');
+    },
+    'habit-edit': function (el) {
+      var id = el.getAttribute('data-id');
+      var h = null;
+      state.habits.forEach(function (x) { if (x.id === id) h = x; });
+      if (!h) return;
+      ui.form = { id: h.id, title: h.title, days: h.days.slice(), category: h.category };
+      openModal('habit');
+    },
+    'habit-day': function (el) {
+      var d = Number(el.getAttribute('data-day'));
+      var i = ui.form.days.indexOf(d);
+      if (i >= 0) ui.form.days.splice(i, 1);
+      else ui.form.days.push(d);
+      Sound.play('tap');
+      renderModal();
+    },
+    'habit-category': function (el) {
+      ui.form.category = el.getAttribute('data-value');
+      renderModal();
+    },
+    'habit-save': function () {
+      readHabitForm();
+      var res = L.saveHabit(state, ui.form);
+      if (!res.ok) { toast(res.errors[0], { tone: 'danger', icon: '⚠️' }); return; }
+      closeModal();
+      Sound.play('open');
+      toast('습관을 저장했어요', { tone: 'good', icon: '🌿' });
+      commit();
+    },
+    'habit-delete': function (el) {
+      var id = ui.form && ui.form.id ? ui.form.id : el.getAttribute('data-id');
+      askConfirm({
+        title: '습관을 삭제할까요?',
+        desc: '이 습관의 완료 기록도 함께 사라져요. 받은 보상은 유지돼요.',
+        okLabel: '삭제', danger: true,
+        action: function () {
+          L.deleteHabit(state, id);
+          closeModal();
+          toast('습관을 삭제했어요', { icon: '🗑️' });
+          commit();
+        }
+      });
+    },
+    'habit-toggle': function (el) {
+      var id = el.getAttribute('data-id');
+      var key = (ui.tab === 'calendar') ? ui.calSelected : L.todayKey();
+      var res = L.toggleHabit(state, id, key);
+      if (res.ok && res.done) {
+        Sound.play('habit');
+        if (res.award) toast('+' + res.award.xp + ' XP · 별 ' + res.award.points + '개', { tone: 'good', icon: '🌿' });
+        else if (res.already) toast('이미 보상을 받은 습관이에요', { icon: 'ℹ️' });
+        setPose('done', 1500);
+        handleAchievements(res.achievements);
+        commit({ scroll: 'keep' });
+        if (res.levelUp) setTimeout(function () { showLevelUp(res.levelUp); }, 240);
+      } else if (res.ok) {
+        Sound.play('tap');
+        commit({ scroll: 'keep' });
+      }
+    },
+
+    /* 기분/일기 */
+    'mood-set': function (el) {
+      var v = Number(el.getAttribute('data-value'));
+      var key = el.getAttribute('data-key') || L.todayKey();
+      var cur = state.logs[key] && state.logs[key].mood;
+      L.setMood(state, key, cur === v ? null : v);
+      Sound.play('tap');
+      if (cur !== v) setPose(v <= 2 ? 'comfort' : 'done', v <= 2 ? 2600 : 1400);
+      if (ui.modal && ui.modal.type === 'diary') renderModal();
+      commit({ scroll: 'keep' });
+    },
+    'diary-open': function (el) {
+      openModal('diary', { key: el.getAttribute('data-key') || L.todayKey() });
+    },
+    'diary-save': function () {
+      var key = ui.modal.data.key || L.todayKey();
+      var note = '';
+      var ta = $('#modal-root [data-field="note"]');
+      if (ta) note = ta.value;
+      var cur = state.logs[key];
+      if (note.trim() || (cur && cur.mood)) {
+        if (cur && cur.mood) L.setMood(state, key, cur.mood);
+        L.setNote(state, key, note);
+      } else {
+        L.clearLog(state, key);
+      }
+      var ach = L.evaluateAchievements(state);
+      closeModal();
+      Sound.play('open');
+      toast('기록했어요', { tone: 'good', icon: '🫧' });
+      handleAchievements(ach);
+      commit({ scroll: 'keep' });
+    },
+    'diary-clear': function () {
+      var key = ui.modal.data.key;
+      askConfirm({
+        title: '이 날의 기록을 지울까요?',
+        desc: '기분과 한 줄 일기가 함께 삭제돼요.',
+        okLabel: '삭제', danger: true,
+        action: function () {
+          L.clearLog(state, key);
+          closeModal();
+          toast('기록을 지웠어요', { icon: '🗑️' });
+          commit({ scroll: 'keep' });
+        }
+      });
+    },
+
+    /* 캘린더 */
+    'cal-prev': function () {
+      ui.calMonth--;
+      if (ui.calMonth < 0) { ui.calMonth = 11; ui.calYear--; }
+      Sound.play('tap');
+      render();
+    },
+    'cal-next': function () {
+      ui.calMonth++;
+      if (ui.calMonth > 11) { ui.calMonth = 0; ui.calYear++; }
+      Sound.play('tap');
+      render();
+    },
+    'cal-today': function () {
+      var d = new Date();
+      ui.calYear = d.getFullYear();
+      ui.calMonth = d.getMonth();
+      ui.calSelected = L.todayKey();
+      render();
+    },
+    'cal-select': function (el) {
+      var key = el.getAttribute('data-key');
+      ui.calSelected = key;
+      var d = L.parseKey(key);
+      ui.calYear = d.getFullYear();
+      ui.calMonth = d.getMonth();
+      Sound.play('tap');
+      render();
+    },
+    'records-filter': function (el) {
+      ui.recordsFilter = el.getAttribute('data-filter');
+      render();
+    },
+
+    /* 캐릭터 / 꾸미기 */
+    'char-tab': function (el) {
+      ui.charTab = el.getAttribute('data-tab');
+      Sound.play('tap');
+      render();
+    },
+    'slot-select': function (el) {
+      ui.roomSlot = el.getAttribute('data-slot');
+      Sound.play('tap');
+      render();
+    },
+    'room-set': function (el) {
+      var res = L.equipRoom(state, el.getAttribute('data-id'));
+      if (!res.ok) { toast(res.error, { tone: 'danger', icon: '⚠️' }); return; }
+      Sound.play('buy');
+      var it = ND.itemById(el.getAttribute('data-id'));
+      if (it) ui.roomSlot = it.slot;
+      commit({ scroll: 'keep' });
+      if (ui.modal && ui.modal.type === 'shop') renderModal();
+    },
+    'room-clear': function (el) {
+      var slot = el.getAttribute('data-slot');
+      L.clearRoomSlot(state, slot);
+      Sound.play('tap');
+      commit({ scroll: 'keep' });
+      if (ui.modal && ui.modal.type === 'shop') renderModal();
+    },
+    'room-reset': function () {
+      askConfirm({
+        title: '기본 배치로 돌아갈까요?',
+        desc: '방에 놓은 가구와 벽지·바닥이 처음 상태로 돌아가요. 구매한 아이템은 그대로 남아요.',
+        okLabel: '초기화',
+        action: function () {
+          L.resetRoom(state);
+          closeModal();
+          toast('기본 배치로 돌아갔어요', { icon: '🏠' });
+          commit();
+        }
+      });
+    },
+    'wear-set': function (el) {
+      var res = L.equip(state, el.getAttribute('data-id'));
+      if (!res.ok) { toast(res.error, { tone: 'danger', icon: '⚠️' }); return; }
+      Sound.play('buy');
+      commit({ scroll: 'keep' });
+      if (ui.modal && ui.modal.type === 'shop') renderModal();
+    },
+    'wear-clear': function (el) {
+      var slot = el.getAttribute('data-slot');
+      state.inventory.equipped[slot] = null;
+      Sound.play('tap');
+      commit({ scroll: 'keep' });
+      if (ui.modal && ui.modal.type === 'shop') renderModal();
+    },
+    'theme-set': function (el) {
+      var res = L.applyTheme(state, el.getAttribute('data-id'));
+      if (!res.ok) { toast(res.error, { tone: 'danger', icon: '⚠️' }); return; }
+      applyTheme();
+      Sound.play('buy');
+      toast('테마를 적용했어요', { tone: 'good', icon: '🎨' });
+      commit({ scroll: 'keep' });
+      if (ui.modal && (ui.modal.type === 'shop' || ui.modal.type === 'settings')) renderModal();
+    },
+
+    /* 캐릭터 선택 */
+    'char-pick-open': function () {
+      ui.onboardChar = state.profile.characterId;
+      ui.onboardName = state.profile.characterName || '';
+      openModal('charpick');
+    },
+    'char-pick': function (el) {
+      var id = el.getAttribute('data-id');
+      ui.onboardChar = id;
+      var input = $('#modal-root [data-field="charName"]');
+      if (input) ui.onboardName = input.value;
+      renderModal();
+      var nameInput = $('#modal-root [data-field="charName"]');
+      if (nameInput && !nameInput.value.trim()) nameInput.placeholder = ND.characterById(id).defaultName;
+    },
+    'char-pick-confirm': function () {
+      var input = $('#modal-root [data-field="charName"]');
+      var name = input ? input.value.trim() : '';
+      var id = ui.onboardChar || state.profile.characterId;
+      state.profile.characterId = ND.characterById(id).id;
+      state.profile.characterName = (name || ND.characterById(id).defaultName).slice(0, 16);
+      closeModal();
+      save();
+      setPose('greet', 2200);
+      Sound.play('complete');
+      if (state.onboarded) {
+        toast(state.profile.characterName + josa(state.profile.characterName, '과', '와') + ' 함께하게 되었어요', { tone: 'good', icon: '🐾' });
+        render();
+      } else {
+        ui.onboardStep = 3;
+        renderOnboarding();
+      }
+    },
+
+    /* 상점 */
+    'shop-open': function (el) {
+      var cat = el.getAttribute('data-cat');
+      if (cat) {
+        ui.shopCat = cat;
+        ui.shopGroup = 'wear';
+      }
+      openModal('shop');
+    },
+    'shop-group': function (el) {
+      ui.shopGroup = el.getAttribute('data-value');
+      var g = null;
+      ND.SHOP_GROUPS.forEach(function (x) { if (x.id === ui.shopGroup) g = x; });
+      if (g) ui.shopCat = g.cats[0];
+      Sound.play('tap');
+      renderModal();
+    },
+    'shop-cat': function (el) {
+      ui.shopCat = el.getAttribute('data-value');
+      Sound.play('tap');
+      renderModal();
+    },
+    'shop-buy': function (el) {
+      var id = el.getAttribute('data-id');
+      var item = ND.itemById(id);
+      if (!item) return;
+      if (state.progress.points < item.price) {
+        Sound.play('error');
+        toast('별 포인트가 ' + (item.price - state.progress.points) + '개 부족해요. 할 일을 완료해 모아 보세요!', { tone: 'warn', icon: '⭐' });
+        return;
+      }
+      askConfirm({
+        title: esc(item.name) + ' 구매',
+        desc: '별 포인트 ' + item.price + '개를 사용해요. 구매한 아이템은 영구 소유되고, 캐릭터를 바꿔도 그대로 남아요.',
+        okLabel: '구매하기',
+        action: function () {
+          var res = L.buyItem(state, id);
+          if (!res.ok) { toast(res.error, { tone: 'danger', icon: '⚠️' }); return; }
+          Sound.play('buy');
+          toast(item.name + ' 구매 완료!', { tone: 'good', icon: '🎁' });
+          handleAchievements(res.achievements);
+          save();
+          ui.modal = { type: 'shop', data: {} };
+          ui.returnTo = null;
+          ui.focusPending = false;
+          renderModal();
+        }
+      });
+    },
+
+    /* 업적 */
+    'achievements-open': function () { openModal('achievements'); },
+
+    /* 설정 */
+    'settings-open': function () { openModal('settings'); },
+    'set-mode': function (el) {
+      state.settings.mode = el.getAttribute('data-value');
+      applyTheme();
+      save();
+      Sound.play('tap');
+      renderModal();
+    },
+    'set-anim': function (el) {
+      state.settings.animations = el.getAttribute('data-value');
+      applyTheme();
+      save();
+      renderModal();
+    },
+    'toggle-sound': function () {
+      state.settings.sound = !state.settings.sound;
+      Sound.setEnabled(state.settings.sound);
+      if (state.settings.sound) Sound.play('tap');
+      save();
+      renderModal();
+    },
+    'toggle-notify': function () {
+      if (state.settings.notifications) {
+        state.settings.notifications = false;
+        save();
+        renderModal();
+        return;
+      }
+      requestNotifications();
+    },
+    'notify-test': function () {
+      if (!notifSupported()) {
+        toast('이 브라우저는 알림을 지원하지 않아요. 앱 안에서 알려드릴게요.', { tone: 'warn', icon: '🔔' });
+        return;
+      }
+      if (notifPermission() !== 'granted') {
+        requestNotifications();
+        return;
+      }
+      sendNotification('NOAH Daily', '이렇게 알려드려요. 지정한 시간에 할 일을 알려드릴게요.');
+      toast('알림을 보냈어요', { tone: 'good', icon: '🔔' });
+    },
+    'notify-refresh': function () {
+      renderModal();
+      toast('알림 권한: ' + notifPermission(), { icon: '🔔' });
+    },
+    'install-app': function () {
+      if (!deferredPrompt) {
+        toast('브라우저 메뉴에서 "홈 화면에 추가"를 골라 주세요.', { icon: '📲', duration: 4200 });
+        return;
+      }
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function (choice) {
+        if (choice && choice.outcome === 'accepted') toast('앱을 설치했어요!', { tone: 'good', icon: '📲' });
+        deferredPrompt = null;
+      });
+    },
+    'install-help': function () {
+      askConfirm({
+        title: '홈 화면에 추가하기',
+        desc: 'Android Chrome: 오른쪽 위 ⋮ 메뉴 → 홈 화면에 추가\niPhone Safari: 공유 버튼 → 홈 화면에 추가\n\n홈 화면 아이콘으로 열면 주소창 없이 앱처럼 쓸 수 있어요.',
+        okLabel: '확인'
+      });
+    },
+    'profile-open': function () { openModal('profile'); },
+    'profile-save': function () {
+      var nick = $('#modal-root [data-field="nickname"]');
+      var cname = $('#modal-root [data-field="characterName"]');
+      state.profile.nickname = nick ? nick.value.trim().slice(0, 24) : '';
+      if (cname && cname.value.trim()) state.profile.characterName = cname.value.trim().slice(0, 16);
+      closeModal();
+      toast('저장했어요', { tone: 'good', icon: '✅' });
+      commit({ scroll: 'keep' });
+    },
+
+    /* 데이터 */
+    'data-export': function () {
+      var out = St.exportJSON(state);
+      var ok = St.download(out.filename, out.text);
+      if (ok) toast('백업 파일을 내려받았어요', { tone: 'good', icon: '💾' });
+      else toast('다운로드를 시작하지 못했어요. 브라우저 설정을 확인해 주세요.', { tone: 'danger', icon: '⚠️' });
+    },
+    'data-import': function () {
+      ui.pendingImport = null;
+      ui.modal = { type: 'import', data: {} };
+      renderModal();
+      document.body.style.overflow = 'hidden';
+    },
+    'data-import-pick': function () {
+      var input = $('#import-file');
+      if (input) {
+        input.value = '';
+        input.click();
+      }
+    },
+    'import-apply': function () {
+      var res = ui.pendingImport;
+      if (!res || !res.ok) return;
+      St.snapshot(state);
+      var prev = JSON.parse(JSON.stringify(state));
+      var applied = St.applyRestore(res.state, prev);
+      if (!applied.ok) {
+        toast(applied.error || '복원하지 못했어요.', { tone: 'danger', icon: '⚠️' });
+        return;
+      }
+      state = res.state;
+      ui.pendingImport = null;
+      closeModal();
+      applyTheme();
+      toast('백업을 복원했어요', { tone: 'good', icon: '📥' });
+      setPose('celebrate', 2200);
+      render();
+    },
+    'data-reset': function () {
+      ui.resetOption = ui.resetOption || 'records';
+      openModal('reset');
+    },
+    'reset-option': function (el) {
+      ui.resetOption = el.getAttribute('data-value');
+      renderModal();
+    },
+    'reset-apply': function () {
+      var option = ui.resetOption || 'records';
+      St.snapshot(state);
+      if (option === 'records') {
+        L.resetRecords(state);
+        closeModal();
+        save();
+        toast('기록을 초기화했어요', { icon: '🧹' });
+        render();
+      } else if (option === 'progress') {
+        L.resetProgress(state);
+        closeModal();
+        save();
+        toast('성장 기록을 초기화했어요', { icon: '🧹' });
+        render();
+      } else {
+        state = ND.createState();
+        closeModal();
+        save();
+        ui.onboardStep = 0;
+        ui.onboardChar = 'rabbit';
+        ui.onboardName = '';
+        ui.onboardTask = '';
+        applyTheme();
+        renderOnboarding();
+        toast('처음 상태로 돌아갔어요', { icon: '🧹' });
+      }
+    },
+
+    /* 정보 */
+    'info-open': function () { openModal('info'); },
+    'privacy-open': function () { openModal('privacy'); },
+
+    /* 레벨업 닫기 */
+    'levelup-close': function (el) {
+      var overlay = el.closest('.levelup');
+      if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    },
+
+    /* 온보딩 */
+    'ob-next': function () {
+      if (ui.onboardStep === 2) {
+        var input = $('#ob-name');
+        if (input) ui.onboardName = input.value;
+      }
+      ui.onboardStep = Math.min(3, ui.onboardStep + 1);
+      Sound.play('tap');
+      renderOnboarding();
+    },
+    'ob-back': function () {
+      ui.onboardStep = Math.max(0, ui.onboardStep - 1);
+      renderOnboarding();
+    },
+    'ob-char': function (el) {
+      ui.onboardChar = el.getAttribute('data-id');
+      var n = $('#ob-name');
+      if (n) ui.onboardName = n.value;
+      Sound.play('tap');
+      renderOnboarding();
+    },
+    'ob-skip': function () {
+      ui.onboardStep = 2;
+      renderOnboarding();
+    },
+    'ob-finish': function () {
+      var t = $('#ob-task');
+      finishOnboarding(t ? t.value : '');
+    },
+    'ob-skip-task': function () {
+      finishOnboarding('');
+    }
+  };
+
+  function handleAchievements(list) {
+    if (!list || !list.length) return;
+    list.forEach(function (a, i) {
+      setTimeout(function () {
+        toast('업적 달성: ' + a.name + ' (+' + a.points + ' 별)', { tone: 'good', icon: a.icon, duration: 3200 });
+      }, 300 + i * 900);
+      Sound.play('buy');
+    });
+  }
+
+  /* ── 알림 ────────────────────────────────────────────── */
+  function notifSupported() {
+    return typeof window.Notification !== 'undefined';
+  }
+  function notifPermission() {
+    if (!notifSupported()) return 'unsupported';
+    return window.Notification.permission;
+  }
+  function requestNotifications() {
+    if (!notifSupported()) {
+      toast('이 브라우저에서는 알림을 쓸 수 없어요. 앱 안 알림으로 대신할게요.', { tone: 'warn', icon: '🔔' });
+      return;
+    }
+    window.Notification.requestPermission().then(function (perm) {
+      if (perm === 'granted') {
+        state.settings.notifications = true;
+        save();
+        toast('알림을 켰어요. 앱이 열려 있을 때 알려드릴게요.', { tone: 'good', icon: '🔔', duration: 3600 });
+        sendNotification('NOAH Daily', '알림이 준비됐어요. 지정한 시간에 할 일을 알려드릴게요.');
+      } else {
+        state.settings.notifications = false;
+        save();
+        toast('알림 권한이 허용되지 않았어요. 브라우저 설정에서 바꿀 수 있어요.', { tone: 'warn', icon: '🔕' });
+      }
+      renderModal();
+    }).catch(function () {
+      toast('알림 권한을 요청하지 못했어요.', { tone: 'danger' });
+    });
+  }
+
+  function sendNotification(title, body, taskId) {
+    try {
+      if (notifSupported() && notifPermission() === 'granted') {
+        var n = new window.Notification(title, { body: body, tag: 'noah-' + Date.now(), icon: 'icons/icon-192.png' });
+        n.onclick = function () {
+          window.focus();
+          n.close();
+          if (taskId) openTaskEditor(taskId);
+        };
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  function checkNotifications() {
+    if (!state) return;
+    var due = L.dueNotifications(state, new Date());
+    if (!due.length) return;
+    var active = document.activeElement;
+    var typing = active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA');
+    due.forEach(function (t) {
+      L.markNotified(state, t, L.todayKey());
+      if (notifiedThisSession[t.id]) return;
+      notifiedThisSession[t.id] = true;
+      var body = L.formatTime(t.time) + ' · ' + t.title;
+      if (state.settings.notifications) sendNotification('NOAH Daily', body, t.id);
+      toast('알림 · ' + t.title + ' (눌러서 열기)', {
+        tone: 'warn', icon: '⏰', duration: 6000,
+        onClick: function () { openTaskEditor(t.id); }
+      });
+      Sound.play('open');
+    });
+    save();
+    if (ui.tab === 'home' && !typing) render({ scroll: 'keep' });
+  }
+
+  /* ── 온보딩 ──────────────────────────────────────────── */
+  function renderOnboarding() {
+    var host = $('#onboarding');
+    if (!host) return;
+    host.hidden = false;
+    if ($('#screen')) $('#screen').hidden = true;
+    if ($('#nav')) $('#nav').hidden = true;
+
+    var step = ui.onboardStep;
+    var body = '';
+    var foot = '';
+
+    if (step === 0) {
+      body = '<div class="welcome">' +
+        '<svg class="welcome__logo" viewBox="0 0 120 120" aria-hidden="true">' +
+        '<circle cx="60" cy="60" r="56" fill="var(--brand-soft)"/>' +
+        '<ellipse cx="46" cy="44" rx="9" ry="17" fill="#FFF6EE" stroke="#EBD3C4" stroke-width="1.5"/>' +
+        '<ellipse cx="74" cy="44" rx="9" ry="17" fill="#FFF6EE" stroke="#EBD3C4" stroke-width="1.5"/>' +
+        '<ellipse cx="46" cy="46" rx="4.4" ry="11" fill="#F8C4C9"/>' +
+        '<ellipse cx="74" cy="46" rx="4.4" ry="11" fill="#F8C4C9"/>' +
+        '<ellipse cx="60" cy="64" rx="30" ry="27" fill="#FFF6EE" stroke="#EBD3C4" stroke-width="1.5"/>' +
+        '<ellipse cx="50" cy="63" rx="3.4" ry="4.2" fill="#7A5A4C"/><ellipse cx="70" cy="63" rx="3.4" ry="4.2" fill="#7A5A4C"/>' +
+        '<circle cx="51.4" cy="61.4" r="1.2" fill="#fff"/><circle cx="71.4" cy="61.4" r="1.2" fill="#fff"/>' +
+        '<ellipse cx="40" cy="70" rx="5" ry="3" fill="#F7B3B8" opacity=".7"/><ellipse cx="80" cy="70" rx="5" ry="3" fill="#F7B3B8" opacity=".7"/>' +
+        '<path d="M56 71q4 4 8 0" stroke="#7A5A4C" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+        '<path d="M60 74v3" stroke="#7A5A4C" stroke-width="1.6" stroke-linecap="round"/>' +
+        '</svg>' +
+        '<div class="welcome__name">NOAH Daily</div>' +
+        '<div class="welcome__sub">오늘의 작은 실천이\n나와 캐릭터를 함께 성장시킨다</div>' +
+        '<div class="welcome__note">회원가입 없이 바로 시작해요</div>' +
+        '</div>';
+      foot = '<button class="btn btn--primary btn--block" type="button" data-act="ob-next">시작하기</button>';
+    } else if (step === 1) {
+      body = '<div class="onboard__body">' +
+        '<div><div class="onboard__title">매일 쓰고 싶은<br>작은 습관 앱</div>' +
+        '<p class="onboard__desc">할 일과 습관을 가볍게 관리하고,\n실천할 때마다 캐릭터가 자라요.</p></div>' +
+        '<div class="stack">' + ND.ONBOARDING.intro.map(function (it) {
+          return '<div class="card card--pad row" style="align-items:flex-start;gap:12px">' +
+            '<span style="font-size:22px">' + it.icon + '</span>' +
+            '<div><div class="strong">' + esc(it.title) + '</div>' +
+            '<div class="text-sm text-mute" style="white-space:pre-line;line-height:1.55">' + esc(it.desc) + '</div></div></div>';
+        }).join('') + '</div></div>';
+      foot = '<button class="btn btn--primary btn--block" type="button" data-act="ob-next">다음</button>' +
+        '<button class="btn btn--ghost btn--block" type="button" data-act="ob-back">이전</button>';
+    } else if (step === 2) {
+      var sel = ui.onboardChar;
+      var nameVal = ui.onboardName || '';
+      body = '<div class="onboard__body" style="align-content:start">' +
+        '<div><div class="onboard__title">함께할 친구를<br>골라 주세요</div>' +
+        '<p class="onboard__desc">모두 같은 성장 데이터를 함께 써요.</p></div>' +
+        '<div class="pick-grid">' + ND.CHARACTERS.map(function (ch) {
+          return '<button class="pick-card' + (sel === ch.id ? ' is-active' : '') + '" type="button" data-act="ob-char" data-id="' + ch.id + '">' +
+            '<span class="pick-card__art">' + A.portraitSvg(ch.id, { expression: 'happy' }) + '</span>' +
+            '<span class="pick-card__name">' + esc(ch.species) + '</span>' +
+            '<span class="pick-card__meta">' + esc(ch.personality) + '</span></button>';
+        }).join('') + '</div>' +
+        '<div class="field"><label class="field__label" for="ob-name">이름 (선택)</label>' +
+        '<input class="input" id="ob-name" type="text" data-field="obName" value="' + esc(nameVal) + '" maxlength="16" placeholder="' + esc(ND.characterById(sel).defaultName) + '">' +
+        '</div></div>';
+      foot = '<button class="btn btn--primary btn--block" type="button" data-act="ob-next">이 친구로 시작</button>' +
+        '<button class="btn btn--ghost btn--block" type="button" data-act="ob-back">이전</button>';
+    } else {
+      body = '<div class="onboard__body" style="align-content:start">' +
+        '<div><div class="onboard__title">첫 번째 할 일을<br>정해 볼까요?</div>' +
+        '<p class="onboard__desc">완료하면 경험치와 별 포인트를 받아요.\n나중에 더 추가할 수 있어요.</p></div>' +
+        '<div class="field"><label class="field__label" for="ob-task">오늘의 할 일</label>' +
+        '<input class="input" id="ob-task" type="text" data-field="obTask" data-autofocus value="' + esc(ui.onboardTask) + '" maxlength="120" placeholder="예: 물 1L 마시기"></div>' +
+        '<div class="card card--pad stack stack--sm" style="background:var(--brand-tint);border-color:transparent">' +
+        '<div class="strong text-sm">' + esc(ui.onboardName || ND.characterById(ui.onboardChar).defaultName) + josa(ui.onboardName || ND.characterById(ui.onboardChar).defaultName, '이', '가') + ' 기다리고 있어요</div>' +
+        '<div class="text-sm text-soft">' + esc(ND.characterById(ui.onboardChar).lines.greet[0]) + '</div></div>' +
+        '</div>';
+      foot = '<button class="btn btn--primary btn--block" type="button" data-act="ob-finish">시작하기</button>' +
+        '<button class="btn btn--ghost btn--block" type="button" data-act="ob-skip-task">나중에 할게요</button>';
+    }
+
+    host.innerHTML = '<div class="onboard__top">' +
+      '<div class="dots">' + [0, 1, 2, 3].map(function (i) {
+        return '<i class="' + (step >= i ? 'is-on' : '') + '"></i>';
+      }).join('') + '</div>' +
+      (step > 0 && step < 3 ? '<button class="onboard__skip" type="button" data-act="ob-skip">건너뛰기</button>' : '<span></span>') +
+      '</div>' +
+      (step === 0 ? body : '<div style="flex:1">' + body + '</div>') +
+      '<div class="onboard__foot">' + foot + '</div>';
+  }
+
+  function finishOnboarding(taskTitle) {
+    state.onboarded = true;
+    state.profile.characterId = ND.characterById(ui.onboardChar).id;
+    state.profile.characterName = (ui.onboardName || '').trim() || ND.characterById(ui.onboardChar).defaultName;
+    state.progress.points += ND.REWARDS.welcomeStars;
+    state.progress.lifetimePoints += ND.REWARDS.welcomeStars;
+    state.ledger['welcome:' + L.todayKey()] = {
+      xp: 0, points: ND.REWARDS.welcomeStars, kind: 'welcome',
+      reason: '첫 만남 선물', date: L.todayKey(), at: new Date().toISOString()
+    };
+    if (taskTitle && taskTitle.trim()) {
+      L.saveTask(state, {
+        title: taskTitle.trim(), date: L.todayKey(), time: '', priority: 'normal',
+        category: 'self', memo: '', notify: false, repeat: null
+      });
+    }
+    state.meta.lastGreetDate = L.todayKey();
+    L.evaluateAchievements(state);
+    Sound.play('levelup');
+    save();
+    var host = $('#onboarding');
+    if (host) { host.hidden = true; host.innerHTML = ''; }
+    setPose('celebrate', 2600);
+    render();
+    setTimeout(function () {
+      toast('반가워요! 별 포인트 ' + ND.REWARDS.welcomeStars + '개를 선물로 드렸어요', { tone: 'good', icon: '🎁', duration: 4000 });
+    }, 400);
+  }
+
+  /* ── 이벤트 ──────────────────────────────────────────── */
+  function bindEvents() {
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!el) return;
+      var act = el.getAttribute('data-act');
+      if (act === 'modal-backdrop') {
+        if (e.target === el) closeModal();
+        return;
+      }
+      var fn = ACTIONS[act];
+      if (!fn) return;
+      e.preventDefault();
+      fn(el, e);
+    });
+
+    document.addEventListener('submit', function (e) {
+      var form = e.target.closest('[data-form]');
+      if (!form) return;
+      e.preventDefault();
+      var kind = form.getAttribute('data-form');
+      if (kind === 'quick-add') {
+        var input = form.querySelector('input[name="title"]');
+        var title = input ? input.value.trim() : '';
+        if (!title) { if (input) input.focus(); return; }
+        var date = ui.tab === 'calendar' ? ui.calSelected : L.todayKey();
+        var res = L.saveTask(state, { title: title, date: date, time: '', priority: 'normal', category: 'etc', memo: '', notify: false, repeat: null });
+        if (!res.ok) { toast(res.errors[0], { tone: 'danger' }); return; }
+        input.value = '';
+        Sound.play('open');
+        toast('할 일을 추가했어요', { tone: 'good', icon: '➕' });
+        commit({ scroll: 'keep' });
+        var again = $('.quick-add input');
+        if (again) again.focus();
+      }
+    });
+
+    document.addEventListener('input', function (e) {
+      var el = e.target;
+      if (!el || !el.getAttribute) return;
+      var field = el.getAttribute('data-field');
+      if (!field) return;
+      if (field === 'obName') ui.onboardName = el.value;
+      else if (field === 'obTask') ui.onboardTask = el.value;
+      else if (field === 'quickTitle') { /* submit 시 읽음 */ }
+    });
+
+    document.addEventListener('change', function (e) {
+      var input = e.target;
+      if (input && input.id === 'import-file') {
+        var file = input.files && input.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var res = St.parseBackup(String(reader.result || ''));
+          ui.pendingImport = res;
+          ui.modal = { type: 'import', data: {} };
+          renderModal();
+          document.body.style.overflow = 'hidden';
+          if (!res.ok) toast('파일을 확인해 주세요', { tone: 'danger', icon: '⚠️' });
+        };
+        reader.onerror = function () { toast('파일을 읽지 못했어요.', { tone: 'danger' }); };
+        reader.readAsText(file, 'utf-8');
+      }
+      if (input && input.getAttribute && input.getAttribute('data-field') === 'notify') {
+        /* noop */
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && ui.modal) closeModal();
+    });
+
+    /* 시스템 다크모드 변화 */
+    try {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      var handler = function () { if (state && state.settings.mode === 'system') applyTheme(); };
+      if (mq.addEventListener) mq.addEventListener('change', handler);
+      else if (mq.addListener) mq.addListener(handler);
+    } catch (err) { /* ignore */ }
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) checkNotifications();
+    });
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+  }
+
+  /* ── 시작 ────────────────────────────────────────────── */
+  function hideBoot() {
+    var boot = $('#boot');
+    if (boot) {
+      boot.classList.add('is-hidden');
+      setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 420);
+    }
+    var app = $('#app');
+    if (app) app.setAttribute('aria-busy', 'false');
+  }
+
+  function start() {
+    var loaded = St.load();
+    state = loaded.state || ND.createState();
+    if (loaded.recovered) {
+      setTimeout(function () {
+        toast('저장 데이터를 복구했어요. 필요한 내용은 백업으로 남겨 두세요.', { tone: 'warn', icon: '🛟', duration: 4600 });
+      }, 700);
+    } else if (loaded.error) {
+      setTimeout(function () {
+        toast(loaded.error, { tone: 'danger', icon: '⚠️', duration: 4600 });
+      }, 700);
+    }
+    applyTheme();
+
+    if (!state.onboarded) {
+      ui.onboardChar = state.profile.characterId || 'rabbit';
+      ui.onboardName = '';
+      ui.onboardStep = 0;
+      renderOnboarding();
+      hideBoot();
+    } else {
+      ui.calSelected = L.todayKey();
+      ui.calYear = new Date().getFullYear();
+      ui.calMonth = new Date().getMonth();
+      setPose('greet', 2400);
+      render();
+      hideBoot();
+      setTimeout(function () { render({ scroll: 'keep' }); }, 2500);
+    }
+
+    state.meta.lastOpenDate = L.todayKey();
+    save();
+    bindEvents();
+    setInterval(checkNotifications, 30000);
+    setTimeout(checkNotifications, 1200);
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('sw.js').catch(function () { /* 오프라인 캐시는 없어도 동작 */ });
+    }
+
+    ND.App = {
+      getState: function () { return state; },
+      setState: function (s) {
+        state = s;
+        applyTheme();
+        var host = $('#onboarding');
+        if (host) { host.hidden = true; host.innerHTML = ''; }
+        var nav = $('#nav');
+        if (nav) nav.hidden = false;
+        render();
+      },
+      render: render,
+      ui: ui,
+      actions: ACTIONS,
+      showLevelUp: showLevelUp,
+      toast: toast
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+})();
