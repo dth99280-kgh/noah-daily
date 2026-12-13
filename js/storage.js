@@ -268,6 +268,39 @@
         });
       }
 
+      /* goals (2027 목표) — 습관을 먼저 읽은 뒤에 연결합니다 */
+      var knownHabitIds = {};
+      state.habits.forEach(function (h) { knownHabitIds[h.id] = true; });
+      if (Array.isArray(raw.goals)) {
+        var goalIds = {};
+        raw.goals.slice(0, 40).forEach(function (g) {
+          if (!isObj(g) || !asStr(g.title).trim()) { warnings.push('형식이 맞지 않는 목표 1건을 건너뛰었어요.'); return; }
+          var gid = asStr(g.id) || ('goal_' + Math.random().toString(36).slice(2, 9));
+          if (goalIds[gid]) return;
+          goalIds[gid] = true;
+          var status = g.status === 'done' ? 'done' : 'active';
+          var mode = g.progressMode === 'manual' ? 'manual' : 'auto';
+          var habitIds = Array.isArray(g.habitIds) ? g.habitIds.filter(function (id) { return !!knownHabitIds[asStr(id)]; }) : [];
+          state.goals.push({
+            id: gid,
+            title: asStr(g.title).slice(0, 80),
+            category: ND.categoryById(asStr(g.category, 'self')).id,
+            reason: asStr(g.reason).slice(0, 300),
+            dueDate: dateKeyOk(g.dueDate) ? g.dueDate : (ND.GOAL_DEFAULT_DUE || '2027-12-31'),
+            habitIds: habitIds,
+            linkCategory: asBool(g.linkCategory, true),
+            progressMode: mode,
+            manual: Math.max(0, Math.min(100, Math.floor(asNum(g.manual, 0)))),
+            status: status,
+            doneAt: status === 'done' ? (asStr(g.doneAt) || now) : null,
+            createdAt: asStr(g.createdAt) || now,
+            updatedAt: asStr(g.updatedAt) || now
+          });
+        });
+      } else if (raw.goals !== undefined) {
+        warnings.push('목표 목록 형식이 맞지 않아 비웠어요.');
+      }
+
       /* habitLog */
       if (isObj(raw.habitLog)) {
         Object.keys(raw.habitLog).forEach(function (k) {
@@ -303,6 +336,7 @@
             points: Math.max(0, Math.floor(asNum(v.points, 0))),
             kind: asStr(v.kind, 'etc'),
             reason: asStr(v.reason, ''),
+            date: dateKeyOk(v.date) ? v.date : (dateKeyOk(asStr(v.at).slice(0, 10)) ? asStr(v.at).slice(0, 10) : now.slice(0, 10)),
             at: asStr(v.at) || now
           };
         });
@@ -347,6 +381,10 @@
           if (item && item.slot === slot && ownedSet[item.id]) state.inventory.room[slot] = item.id;
         });
       }
+      if (isObj(raw.inventory)) {
+        var rs = asStr(raw.inventory.roomSet);
+        state.inventory.roomSet = ND.roomSetById(rs) ? rs : null;
+      }
 
       /* meta */
       if (isObj(raw.meta)) {
@@ -357,6 +395,11 @@
         }
         state.meta.lastGreetDate = asStr(raw.meta.lastGreetDate);
         state.meta.lastOpenDate = asStr(raw.meta.lastOpenDate);
+        if (isObj(raw.meta.reviewSeen)) {
+          Object.keys(raw.meta.reviewSeen).slice(0, 10).forEach(function (k) {
+            state.meta.reviewSeen[k] = asStr(raw.meta.reviewSeen[k]);
+          });
+        }
         if (isObj(raw.meta.counters)) {
           state.meta.counters.purchases = Math.max(0, Math.floor(asNum(raw.meta.counters.purchases, 0)));
           state.meta.counters.roomsChanged = Math.max(0, Math.floor(asNum(raw.meta.counters.roomsChanged, 0)));
@@ -367,6 +410,7 @@
         tasks: state.tasks.length,
         occurrences: Object.keys(state.occurrences).length,
         habits: state.habits.length,
+        goals: state.goals.length,
         logs: Object.keys(state.logs).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
@@ -402,6 +446,7 @@
         summary: {
           tasks: state.tasks.length,
           habits: state.habits.length,
+          goals: (state.goals || []).length,
           logs: Object.keys(state.logs).length
         },
         data: state

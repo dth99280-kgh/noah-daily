@@ -1021,6 +1021,448 @@
       return null;
     },
 
+    /* ── 연말 시즌 · 결산 ─────────────────────────────── */
+    seasonState: function (key) {
+      var k = key || todayKey();
+      var d = parseKey(k);
+      var y = d.getFullYear();
+      var m = d.getMonth() + 1;
+      var ry = ND.SEASON.reviewYear;
+      var gy = ND.SEASON.goalYear;
+      if (y === ry && m === ND.SEASON.fromMonth) return { active: true, phase: 'december', reviewYear: ry, goalYear: gy, key: k };
+      if (y === ry + 1 && m === ND.SEASON.toMonth) return { active: true, phase: 'january', reviewYear: ry, goalYear: gy, key: k };
+      return { active: false, phase: 'off', reviewYear: ry, goalYear: gy, key: k };
+    },
+
+    /* 홈 카드용 가벼운 집계 (원장·기록만 훑습니다) */
+    yearQuickStats: function (state, year) {
+      var y = Number(year) || ND.SEASON.reviewYear;
+      var prefix = y + '-';
+      var tasks = 0, habit = 0, points = 0, xp = 0;
+      Object.keys(state.ledger).forEach(function (k) {
+        var e = state.ledger[k];
+        if (!e || !e.date || e.date.indexOf(prefix) !== 0) return;
+        if (e.kind === 'task') tasks++;
+        if (e.kind === 'habit') habit++;
+        points += e.points || 0;
+        xp += e.xp || 0;
+      });
+      var moodDays = 0, diaryDays = 0;
+      Object.keys(state.logs).forEach(function (k) {
+        if (k.indexOf(prefix) !== 0) return;
+        var rec = state.logs[k];
+        if (rec && rec.mood) moodDays++;
+        if (rec && rec.note && rec.note.trim()) diaryDays++;
+      });
+      return { year: y, tasks: tasks, habits: habit, points: points, xp: xp, moodDays: moodDays, diaryDays: diaryDays };
+    },
+
+    /* 2026 돌아보기: 저장된 기록에서 한 해를 계산합니다. */
+    yearReview: function (state, year) {
+      var y = Number(year) || ND.SEASON.reviewYear;
+      var from = y + '-01-01';
+      var to = y + '-12-31';
+      var today = todayKey();
+      var upto = to > today ? today : to;
+      var result = {
+        year: y, from: from, to: to, upto: upto, started: upto >= from,
+        hasData: false, hasEnough: false,
+        tasks: { total: 0, done: 0, rate: 0 },
+        activeDays: 0, bestDayStreak: 0, bestDayFrom: '', bestDayTo: '',
+        categories: [], topCategory: null,
+        habits: { count: 0, scheduled: 0, done: 0, rate: 0, bestStreak: 0, bestHabit: null },
+        moods: { total: 0, top: null, list: [], positiveRatio: 0 },
+        diaries: 0,
+        xp: { earned: 0, level: 1, bestLevel: 1, pointsEarned: 0 },
+        spent: { total: 0, wear: 0, room: 0, theme: 0 },
+        achievements: [], achievementCount: 0,
+        months: [], bestMonth: null,
+        weekdays: [], bestWeekday: null,
+        records: 0
+      };
+      if (!result.started) return result;
+
+      var tasks = Logic.tasksInRange(state, from, upto);
+      var doneTasks = tasks.filter(function (t) { return t.done; });
+      result.tasks.total = tasks.length;
+      result.tasks.done = doneTasks.length;
+      result.tasks.rate = tasks.length ? doneTasks.length / tasks.length : 0;
+
+      var months = [], weekdays = [], i;
+      for (i = 0; i < 12; i++) months.push({ month: i + 1, label: (i + 1) + '월', done: 0, active: 0 });
+      for (i = 0; i < 7; i++) weekdays.push({ wd: i, label: ND.WEEKDAYS[i], done: 0 });
+      var catMap = {};
+      var activeMap = {};
+      doneTasks.forEach(function (t) {
+        var d = parseKey(t.date);
+        months[d.getMonth()].done++;
+        weekdays[d.getDay()].done++;
+        activeMap[t.date] = true;
+        var c = t.category || 'etc';
+        catMap[c] = (catMap[c] || 0) + 1;
+      });
+      result.months = months;
+      result.weekdays = weekdays;
+
+      var cdefs = ND.CATEGORIES.map(function (c) {
+        var n = catMap[c.id] || 0;
+        return { id: c.id, label: c.label, icon: c.icon, count: n, ratio: doneTasks.length ? n / doneTasks.length : 0 };
+      }).filter(function (c) { return c.count > 0; });
+      cdefs.sort(function (a, b) { return b.count - a.count; });
+      result.categories = cdefs;
+      result.topCategory = cdefs.length ? cdefs[0] : null;
+
+      var bestM = null;
+      months.forEach(function (m) { if (m.done > 0 && (!bestM || m.done > bestM.done)) bestM = m; });
+      result.bestMonth = bestM;
+      var bestW = null;
+      weekdays.forEach(function (w) { if (w.done > 0 && (!bestW || w.done > bestW.done)) bestW = w; });
+      result.bestWeekday = bestW;
+
+      /* 습관: 달성률 · 최장 연속 */
+      var hs = { count: 0, scheduled: 0, done: 0, bestStreak: 0, bestHabit: null };
+      state.habits.forEach(function (h) {
+        hs.count++;
+        var st = Logic.habitRangeStats(state, h, from, upto);
+        hs.scheduled += st.scheduled;
+        hs.done += st.done;
+        var run = 0, best = 0, d = from, guard = 0;
+        var created = h.createdAt ? keyOf(new Date(h.createdAt)) : from;
+        if (created > d) d = created;
+        while (d <= upto && guard < 400) {
+          if (Logic.habitScheduled(h, d)) {
+            if (Logic.habitDone(state, h, d)) { run++; if (run > best) best = run; }
+            else run = 0;
+          }
+          d = addDays(d, 1);
+          guard++;
+        }
+        if (best > hs.bestStreak) { hs.bestStreak = best; hs.bestHabit = h.title; }
+        Object.keys(state.habitLog).forEach(function (k) {
+          if (k.indexOf(h.id + '|') !== 0) return;
+          var day = k.split('|')[1];
+          if (day >= from && day <= upto && state.habitLog[k].done) activeMap[day] = true;
+        });
+      });
+      hs.rate = hs.scheduled ? hs.done / hs.scheduled : 0;
+      result.habits = hs;
+
+      /* 기분 · 일기 */
+      var moodCounts = {};
+      var moodTotal = 0, positive = 0;
+      Object.keys(state.logs).forEach(function (k) {
+        if (k < from || k > upto) return;
+        var rec = state.logs[k];
+        if (!rec) return;
+        if (rec.mood) {
+          moodCounts[rec.mood] = (moodCounts[rec.mood] || 0) + 1;
+          moodTotal++;
+          if (rec.mood >= 4) positive++;
+          activeMap[k] = true;
+        }
+        if (rec.note && rec.note.trim()) {
+          result.diaries++;
+          activeMap[k] = true;
+        }
+      });
+      var moodList = ND.MOODS.map(function (m) {
+        var n = moodCounts[m.value] || 0;
+        return { value: m.value, label: m.label, short: m.short, emoji: m.emoji, color: m.color, count: n, ratio: moodTotal ? n / moodTotal : 0 };
+      });
+      var topMood = null;
+      moodList.forEach(function (m) { if (m.count > 0 && (!topMood || m.count > topMood.count)) topMood = m; });
+      result.moods = { total: moodTotal, top: topMood, list: moodList, positiveRatio: moodTotal ? positive / moodTotal : 0 };
+
+      /* 원장: 연도 안의 경험치·별 */
+      Object.keys(state.ledger).forEach(function (k) {
+        var e = state.ledger[k];
+        if (!e || !e.date || e.date < from || e.date > upto) return;
+        result.xp.earned += e.xp || 0;
+        result.xp.pointsEarned += e.points || 0;
+        if ((e.kind === 'task' || e.kind === 'habit') && e.date) activeMap[e.date] = true;
+      });
+      var lv = ND.levelInfo(state.progress.xp);
+      result.xp.level = lv.level;
+      result.xp.bestLevel = Math.max(state.progress.bestLevel || 1, lv.level);
+
+      /* 업적 */
+      Object.keys(state.achievements).forEach(function (id) {
+        var a = ND.achievementById(id);
+        var rec = state.achievements[id];
+        if (!a || !rec || !rec.at) return;
+        if (rec.at.slice(0, 10) >= from && rec.at.slice(0, 10) <= upto) {
+          result.achievements.push({ id: id, name: a.name, icon: a.icon, points: a.points, at: rec.at });
+          activeMap[rec.at.slice(0, 10)] = true;
+        }
+      });
+      result.achievementCount = result.achievements.length;
+
+      /* 구매(별 포인트 사용): 보유 아이템 가격 합계 */
+      state.inventory.owned.forEach(function (id) {
+        var it = ND.itemById(id);
+        if (!it || it.starter || !it.price) return;
+        result.spent.total += it.price;
+        if (['hat', 'glasses', 'top', 'accessory'].indexOf(it.cat) >= 0) result.spent.wear += it.price;
+        else if (it.cat === 'theme') result.spent.theme += it.price;
+        else result.spent.room += it.price;
+      });
+
+      months.forEach(function (m) {
+        var prefix = y + '-' + pad2(m.month) + '-';
+        m.active = 0;
+        Object.keys(activeMap).forEach(function (k) { if (k.indexOf(prefix) === 0) m.active++; });
+      });
+
+      /* 활동일 · 최장 연속 */
+      var days = Object.keys(activeMap).sort();
+      result.activeDays = days.length;
+      var streak = 0, bestStart = '', bestEnd = '', curStart = '', prev = null;
+      days.forEach(function (k) {
+        if (prev && diffDays(prev, k) === 1) {
+          streak++;
+        } else {
+          streak = 1;
+          curStart = k;
+        }
+        if (streak > result.bestDayStreak) {
+          result.bestDayStreak = streak;
+          bestStart = curStart;
+          bestEnd = k;
+        }
+        prev = k;
+      });
+      result.bestDayFrom = bestStart;
+      result.bestDayTo = bestEnd;
+
+      result.records = doneTasks.length + hs.done + result.diaries + moodTotal;
+      result.hasData = result.records > 0;
+      result.hasEnough = result.records >= 5;
+      return result;
+    },
+
+    /* 올해의 한 줄 (조건 → 문구 템플릿 8종) */
+    reviewLine: function (review, state) {
+      var y = review.year;
+      var name = (state && state.profile && state.profile.characterName) ? state.profile.characterName : '캐릭터';
+      if (!review.hasData) {
+        return { emoji: '🌱', text: y + '년은 아직 기록이 적어요. 남은 날들에 작은 실천 하나씩 남겨볼까요?' };
+      }
+      if (review.tasks.done >= 150) {
+        return { emoji: '🏆', text: review.tasks.done + '번의 완료! 정말 대단한 한 해였어요.' };
+      }
+      if (review.habits.scheduled >= 20 && review.habits.rate >= 0.75) {
+        return { emoji: '🔥', text: '습관 달성률 ' + Math.round(review.habits.rate * 100) + '%. 꾸준함이 빛난 한 해였어요.' };
+      }
+      if (review.diaries >= 30) {
+        return { emoji: '📖', text: '마음의 기록 ' + review.diaries + '일. 스스로를 잘 돌본 한 해였어요.' };
+      }
+      if (review.bestMonth && review.bestMonth.done >= 15) {
+        return { emoji: '📅', text: review.bestMonth.month + '월에 가장 많이 움직였어요. 그 기세를 기억해요.' };
+      }
+      if (review.moods.top && review.moods.total >= 10 && review.moods.top.value >= 4) {
+        return { emoji: '🫧', text: '기분 좋은 날이 ' + review.moods.top.count + '일. 따뜻한 한 해였네요.' };
+      }
+      if (review.tasks.done > 0) {
+        return { emoji: '✨', text: '작은 실천 ' + review.tasks.done + '개가 모여 ' + y + '년이 됐어요.' };
+      }
+      return { emoji: '🎄', text: '한 해의 마지막 페이지를 넘기면, 새해 첫 장이 기다려요.' };
+    },
+
+    reviewCharacterLine: function (state) {
+      var ch = ND.characterById(state.profile.characterId);
+      var pool = (ch.lines && ch.lines.review) || ch.lines.idle;
+      var seed = ND.SEASON.reviewYear + (state.progress.points || 0);
+      return pool[Math.abs(seed) % pool.length];
+    },
+
+    markReviewSeen: function (state, year) {
+      if (!state.meta.reviewSeen) state.meta.reviewSeen = {};
+      state.meta.reviewSeen[String(year)] = new Date().toISOString();
+      return true;
+    },
+
+    /* ── 2027 목표 ───────────────────────────────────── */
+    habitById: function (state, id) {
+      for (var i = 0; i < state.habits.length; i++) if (state.habits[i].id === id) return state.habits[i];
+      return null;
+    },
+
+    goalById: function (state, id) {
+      if (!Array.isArray(state.goals)) return null;
+      for (var i = 0; i < state.goals.length; i++) if (state.goals[i].id === id) return state.goals[i];
+      return null;
+    },
+
+    goalList: function (state) {
+      var list = Array.isArray(state.goals) ? state.goals.slice() : [];
+      list.sort(function (a, b) {
+        var ad = a.status === 'done' ? 1 : 0, bd = b.status === 'done' ? 1 : 0;
+        if (ad !== bd) return ad - bd;
+        return (a.createdAt || '') < (b.createdAt || '') ? -1 : 1;
+      });
+      return list;
+    },
+
+    saveGoal: function (state, data) {
+      var errors = [];
+      var title = String(data.title || '').trim();
+      if (!title) errors.push('목표를 한 문장으로 적어 주세요.');
+      if (title.length > 80) title = title.slice(0, 80);
+      if (!Array.isArray(state.goals)) state.goals = [];
+      var existing = data.id ? Logic.goalById(state, data.id) : null;
+      if (data.id && !existing) errors.push('목표를 찾지 못했어요.');
+      if (!data.id) {
+        var active = state.goals.filter(function (g) { return g.status !== 'done'; }).length;
+        if (active >= ND.GOAL_LIMIT) errors.push('목표는 최대 ' + ND.GOAL_LIMIT + '개까지 세울 수 있어요.');
+      }
+      if (errors.length) return { ok: false, errors: errors };
+
+      var now = new Date().toISOString();
+      var habitIds = (Array.isArray(data.habitIds) ? data.habitIds : []).filter(function (id) {
+        return !!Logic.habitById(state, id);
+      });
+      var fields = {
+        title: title,
+        category: ND.categoryById(data.category || 'self').id,
+        reason: String(data.reason || '').slice(0, 300),
+        dueDate: /^\d{4}-\d{2}-\d{2}$/.test(data.dueDate || '') ? data.dueDate : (ND.GOAL_DEFAULT_DUE || '2027-12-31'),
+        habitIds: habitIds,
+        linkCategory: data.linkCategory !== false,
+        progressMode: data.progressMode === 'manual' ? 'manual' : 'auto',
+        manual: Math.max(0, Math.min(100, Math.round(Number(data.manual) || 0))),
+        updatedAt: now
+      };
+      if (existing) {
+        Object.keys(fields).forEach(function (k) { existing[k] = fields[k]; });
+        return { ok: true, id: existing.id, goal: existing, created: false };
+      }
+      var goal = {
+        id: uid('goal'),
+        createdAt: now,
+        status: 'active',
+        doneAt: null
+      };
+      Object.keys(fields).forEach(function (k) { goal[k] = fields[k]; });
+      state.goals.push(goal);
+      return { ok: true, id: goal.id, goal: goal, created: true };
+    },
+
+    deleteGoal: function (state, id) {
+      if (!Array.isArray(state.goals)) return { ok: false };
+      var idx = -1;
+      for (var i = 0; i < state.goals.length; i++) if (state.goals[i].id === id) { idx = i; break; }
+      if (idx < 0) return { ok: false, error: '목표를 찾지 못했어요.' };
+      state.goals.splice(idx, 1);
+      return { ok: true };
+    },
+
+    toggleGoalDone: function (state, id) {
+      var g = Logic.goalById(state, id);
+      if (!g) return { ok: false, error: '목표를 찾지 못했어요.' };
+      var done = g.status !== 'done';
+      g.status = done ? 'done' : 'active';
+      g.doneAt = done ? new Date().toISOString() : null;
+      g.updatedAt = g.doneAt || new Date().toISOString();
+      return { ok: true, done: done, goal: g };
+    },
+
+    setGoalManual: function (state, id, value) {
+      var g = Logic.goalById(state, id);
+      if (!g) return { ok: false, error: '목표를 찾지 못했어요.' };
+      g.manual = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+      g.progressMode = 'manual';
+      g.updatedAt = new Date().toISOString();
+      return { ok: true, goal: g };
+    },
+
+    goalProgress: function (state, goal, today) {
+      var t = today || todayKey();
+      var start = goal.createdAt ? keyOf(new Date(goal.createdAt)) : t;
+      var end = (goal.dueDate && goal.dueDate < t) ? goal.dueDate : t;
+      if (end < start) end = start;
+      var habitDone = 0, habitScheduled = 0, linkedHabits = 0;
+      (goal.habitIds || []).forEach(function (hid) {
+        var h = Logic.habitById(state, hid);
+        if (!h) return;
+        linkedHabits++;
+        var s = Logic.habitRangeStats(state, h, start, end);
+        habitDone += s.done;
+        habitScheduled += s.scheduled;
+      });
+      var taskDone = 0, taskTotal = 0;
+      if (goal.linkCategory) {
+        var list = Logic.tasksInRange(state, start, end).filter(function (x) { return x.category === goal.category; });
+        taskTotal = list.length;
+        taskDone = list.filter(function (x) { return x.done; }).length;
+      }
+      var autoTotal = habitScheduled + taskTotal;
+      var autoDone = habitDone + taskDone;
+      var source = 'auto';
+      var ratio;
+      if (goal.status === 'done') {
+        ratio = 1; source = 'done';
+      } else if (goal.progressMode === 'manual') {
+        ratio = Math.max(0, Math.min(100, Number(goal.manual) || 0)) / 100; source = 'manual';
+      } else if (autoTotal > 0) {
+        ratio = autoDone / autoTotal;
+      } else {
+        ratio = 0; source = 'none';
+      }
+      return {
+        ratio: ratio, percent: Math.round(ratio * 100), source: source,
+        habitDone: habitDone, habitScheduled: habitScheduled, linkedHabits: linkedHabits,
+        taskDone: taskDone, taskTotal: taskTotal, autoTotal: autoTotal, autoDone: autoDone,
+        start: start, end: end
+      };
+    },
+
+    goalDetailText: function (progress) {
+      if (progress.source === 'done') return '완료한 목표예요';
+      if (progress.source === 'manual') return '직접 맞춘 진행률';
+      if (progress.source === 'none') return '연결된 습관·할 일 기록이 아직 없어요';
+      var parts = [];
+      if (progress.habitScheduled) parts.push('습관 ' + progress.habitDone + '/' + progress.habitScheduled);
+      if (progress.taskTotal) parts.push('할 일 ' + progress.taskDone + '/' + progress.taskTotal);
+      return parts.length ? parts.join(' · ') + ' 자동 계산' : '연결된 기록이 아직 없어요';
+    },
+
+    addHabitFromTemplate: function (state, templateId) {
+      var tpl = ND.habitTemplateById(templateId);
+      if (!tpl) return { ok: false, error: '추천 습관을 찾지 못했어요.' };
+      var dup = state.habits.some(function (h) { return h.title === tpl.title; });
+      if (dup) return { ok: false, duplicate: true, error: '이미 같은 습관이 있어요.' };
+      var res = Logic.saveHabit(state, { title: tpl.title, days: tpl.days.slice(), category: tpl.category });
+      if (!res.ok) return res;
+      return { ok: true, id: res.id, title: tpl.title, template: tpl };
+    },
+
+    /* ── 방 테마 세트 ─────────────────────────────────── */
+    roomSetStatus: function (state, setId) {
+      var set = ND.roomSetById(setId);
+      if (!set) return null;
+      var slots = Object.keys(set.items);
+      var missing = [], owned = 0, active = true;
+      slots.forEach(function (slot) {
+        var id = set.items[slot];
+        if (Logic.owns(state, id)) owned++;
+        else missing.push(id);
+        if (!state.inventory.room || state.inventory.room[slot] !== id) active = false;
+      });
+      return { set: set, slots: slots, owned: owned, total: slots.length, missing: missing, active: active };
+    },
+
+    applyRoomSet: function (state, setId) {
+      var status = Logic.roomSetStatus(state, setId);
+      if (!status) return { ok: false, error: '테마 세트를 찾지 못했어요.' };
+      if (status.missing.length) {
+        return { ok: false, code: 'missing', missing: status.missing, set: status.set };
+      }
+      status.slots.forEach(function (slot) { state.inventory.room[slot] = status.set.items[slot]; });
+      state.inventory.roomSet = status.set.id;
+      state.meta.counters.roomsChanged = (state.meta.counters.roomsChanged || 0) + 1;
+      return { ok: true, setId: status.set.id, applied: status.slots };
+    },
+
     /* ── 캐릭터 감정/대사 ──────────────────────────── */
     characterLine: function (state, kind) {
       var ch = ND.characterById(state.profile.characterId);

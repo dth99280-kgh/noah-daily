@@ -315,6 +315,44 @@
           '<path d="M66 124 Q100 116 134 124" fill="none" stroke="#B9C6D9" stroke-width="6"/>' +
           '<circle cx="126" cy="168" r="3" fill="#E8927C"/><circle cx="134" cy="160" r="2.2" fill="#F7D774"/>';
         break;
+      case 'santacoat':
+        s += '<path d="M60 130 Q66 116 100 116 Q134 116 140 130 L142 176 Q100 190 58 176 Z" fill="' + t + '"/>' +
+          '<path d="M60 130 Q66 116 100 116 Q134 116 140 130" fill="none" stroke="#FFF7EE" stroke-width="7" stroke-linecap="round"/>' +
+          '<rect x="92" y="118" width="16" height="64" fill="#FFF7EE" opacity="0.95"/>' +
+          '<rect x="60" y="156" width="80" height="9" fill="#4F4A45"/>' +
+          '<rect x="93" y="154" width="14" height="13" rx="2" fill="#F2C75C"/>' +
+          '<g fill="#FFF7EE"><circle cx="68" cy="134" r="2.4"/><circle cx="132" cy="134" r="2.4"/></g>' +
+          '<circle cx="100" cy="134" r="3" fill="#F2C75C"/>';
+        break;
+      case 'padding':
+        s += '<path d="M60 128 Q66 112 100 112 Q134 112 140 128 L142 178 Q100 192 58 178 Z" fill="' + t + '"/>' +
+          '<g stroke="' + dark + '" stroke-width="2" opacity="0.45">' +
+          '<path d="M64 138 Q100 132 136 138"/><path d="M62 150 Q100 144 138 150"/><path d="M61 162 Q100 156 139 162"/></g>' +
+          '<path d="M100 116 V186" stroke="' + dark + '" stroke-width="2.4" opacity="0.55"/>' +
+          '<rect x="96" y="120" width="8" height="6" rx="2" fill="#F2C75C"/>' +
+          '<path d="M62 126 Q100 118 138 126" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.55"/>';
+        break;
+      case 'swim':
+        s += '<path d="M70 130 Q78 118 100 118 Q122 118 130 130 L134 170 Q100 184 66 170 Z" fill="' + t + '"/>' +
+          '<g fill="#FFF7EE" opacity="0.85">' +
+          '<rect x="69" y="140" width="64" height="6"/><rect x="68" y="154" width="66" height="6"/><rect x="67" y="168" width="66" height="5"/></g>' +
+          '<path d="M78 122 L74 134 M122 122 L126 134" stroke="' + t + '" stroke-width="6" stroke-linecap="round"/>' +
+          '<path d="M100 126 v-8" stroke="' + t + '" stroke-width="4" stroke-linecap="round"/>' +
+          '<circle cx="100" cy="126" r="3" fill="#FFF7EE"/>';
+        break;
+      case 'apron':
+        s += '<path d="M64 128 Q72 118 100 118 Q128 118 136 128 L137 176 Q100 188 63 176 Z" fill="#FFF7EE"/>' +
+          '<path d="M74 140 Q100 134 126 140 L128 178 Q100 188 72 178 Z" fill="' + t + '"/>' +
+          '<path d="M78 140 Q76 126 82 120 M122 140 Q124 126 118 120" fill="none" stroke="' + dark + '" stroke-width="4" stroke-linecap="round"/>' +
+          '<rect x="88" y="156" width="24" height="14" rx="3" fill="' + shade(t, -10) + '"/>' +
+          '<path d="M100 120 V136" stroke="' + dark + '" stroke-width="1.6" opacity="0.4"/>';
+        break;
+      case 'cardigan':
+        s += '<path d="M62 130 Q68 116 100 116 Q132 116 138 130 L140 176 Q100 188 60 176 Z" fill="#F8F3EA"/>' +
+          '<path d="M62 130 Q68 116 90 116 L86 184 Q70 182 60 176 Z" fill="' + t + '"/>' +
+          '<path d="M138 130 Q132 116 110 116 L114 184 Q130 182 140 176 Z" fill="' + t + '"/>' +
+          '<path d="M90 116 L86 184 M110 116 L114 184" stroke="' + dark + '" stroke-width="2" opacity="0.5"/>' +
+          '<g fill="' + dark + '><circle cx="98" cy="140" r="2.4"/><circle cx="102" cy="152" r="2.4"/><circle cx="98" cy="164" r="2.4"/></g>';
       default:
         s += '<path d="M62 132 Q66 118 100 118 Q134 118 138 132 L141 172 Q100 186 59 172 Z" fill="' + t + '"/>';
     }
@@ -338,6 +376,11 @@
       s += '<rect x="132" y="132" width="24" height="30" rx="9" fill="' + t + '"/>' +
         '<rect x="136" y="142" width="16" height="10" rx="4" fill="#FFFFFF" opacity="0.5"/>';
     }
+    if (it.art === 'halo' && layer === 'back') {
+      s += '<ellipse cx="100" cy="26" rx="26" ry="7" fill="none" stroke="' + shade(t, -38) + '" stroke-width="5"/>' +
+        '<ellipse cx="100" cy="26" rx="26" ry="7" fill="none" stroke="' + t + '" stroke-width="2.4"/>' +
+        '<ellipse cx="100" cy="26" rx="34" ry="11" fill="' + t + '" opacity="0.28"/>';
+    }
     if (layer !== 'front') return s;
     if (it.art === 'scarf') {
       s += '<path d="M72 120 Q100 134 128 120 Q132 128 128 134 Q100 146 72 134 Q68 128 72 120 Z" fill="' + t + '"/>' +
@@ -355,6 +398,25 @@
         '<rect x="138" y="140" width="4.4" height="34" rx="2.2" fill="#C9B6A2"/>' +
         '<path d="' + starPath(140, 134, 11, 4.6) + '" fill="#F7D774" stroke="#E5B94E" stroke-width="1.2"/>' +
         '</g>';
+    }
+    if (it.art === 'bell') {
+      s += '<path d="M80 124 Q100 140 120 124" fill="none" stroke="' + shade(t, -18) + '" stroke-width="2.4"/>' +
+        '<path d="M100 134 q-7 0 -7 7 q0 5 7 8 q7 -3 7 -8 q0 -7 -7 -7 Z" fill="' + t + '"/>' +
+        '<circle cx="100" cy="150" r="2.6" fill="' + shade(t, -24) + '"/>' +
+        '<path d="M94 141 h12" stroke="#FFFFFF" stroke-width="1.6" opacity="0.6"/>';
+    }
+    if (it.art === 'shell') {
+      s += '<path d="M82 124 Q100 136 118 124" fill="none" stroke="#C9A886" stroke-width="2" stroke-dasharray="2.5 3"/>' +
+        '<path d="M100 136 q-11 -2 -11 -10 q11 1 11 10 q0 -9 11 -10 q0 8 -11 10 Z" fill="' + t + '"/>' +
+        '<path d="M100 136 v-9" stroke="#D9A48A" stroke-width="1.4" opacity="0.7"/>';
+    }
+    if (it.art === 'starbrooch') {
+      s += '<path d="' + starPath(112, 136, 9, 3.8) + '" fill="' + t + '" stroke="#E5B94E" stroke-width="1.2"/>' +
+        '<circle cx="112" cy="136" r="2" fill="#FFF6D8"/>';
+    }
+    if (it.art === 'leafpin') {
+      s += '<path d="' + starPath(88, 138, 10, 4.2, 5) + '" fill="' + t + '" transform="rotate(18 88 138)"/>' +
+        '<path d="M88 146 q2 4 0 7" stroke="#8A5A3A" stroke-width="2" stroke-linecap="round" fill="none"/>';
     }
     return s;
   }
@@ -402,6 +464,44 @@
           '<path d="' + starPath(122, 44, 7.5, 3.4) + '" fill="' + t + '"/>' +
           '<path d="' + starPath(100, 33, 5, 2.2) + '" fill="#FFF6D8"/>';
         break;
+      case 'santa':
+        s += '<path d="M66 58 Q72 18 100 14 Q128 18 134 58 Z" fill="' + t + '"/>' +
+          '<path d="M64 56 q36 -8 72 0 v8 q-36 -6 -72 0 Z" fill="#FFF7EE"/>' +
+          '<circle cx="100" cy="14" r="8" fill="#FFF7EE"/>' +
+          '<path d="M66 58 Q72 24 100 18" fill="none" stroke="' + shade(t, -16) + '" stroke-width="2" opacity="0.4"/>';
+        break;
+      case 'reindeer':
+        s += '<g stroke="#8B5A3C" stroke-width="4.4" stroke-linecap="round" fill="none">' +
+          '<path d="M74 42 L66 22 M66 22 L56 14 M66 22 L60 30 M74 42 L82 26"/>' +
+          '<path d="M126 42 L134 22 M134 22 L144 14 M134 22 L140 30 M126 42 L118 26"/></g>' +
+          '<path d="M62 52 Q100 34 138 52" fill="none" stroke="#A97C5B" stroke-width="7" stroke-linecap="round"/>' +
+          '<g fill="#C8485C"><circle cx="60" cy="22" r="2.6"/><circle cx="140" cy="22" r="2.6"/></g>';
+        break;
+      case 'earmuff':
+        s += '<path d="M58 62 Q100 18 142 62" fill="none" stroke="' + t + '" stroke-width="8" stroke-linecap="round"/>' +
+          '<ellipse cx="56" cy="84" rx="13" ry="16" fill="' + t + '"/>' +
+          '<ellipse cx="144" cy="84" rx="13" ry="16" fill="' + t + '"/>' +
+          '<ellipse cx="56" cy="84" rx="7" ry="9" fill="#FFFFFF" opacity="0.4"/>' +
+          '<ellipse cx="144" cy="84" rx="7" ry="9" fill="#FFFFFF" opacity="0.4"/>';
+        break;
+      case 'flowercrown':
+        s += '<path d="M62 56 Q100 32 138 56" fill="none" stroke="#7BA07E" stroke-width="4"/>' +
+          '<g fill="' + t + '">' +
+          '<circle cx="72" cy="48" r="7"/><circle cx="88" cy="38" r="8"/><circle cx="106" cy="37" r="7.4"/><circle cx="124" cy="46" r="8"/><circle cx="136" cy="56" r="6"/></g>' +
+          '<g fill="#FFF3F6"><circle cx="88" cy="38" r="2.8"/><circle cx="106" cy="37" r="2.6"/><circle cx="124" cy="46" r="2.8"/><circle cx="72" cy="48" r="2.4"/></g>';
+        break;
+      case 'beret':
+        s += '<path d="M64 50 Q66 22 102 22 Q136 22 138 50 Q100 40 64 50 Z" fill="' + t + '"/>' +
+          '<path d="M64 48 q36 -8 74 2" fill="none" stroke="' + dark + '" stroke-width="3"/>' +
+          '<path d="M100 22 q-4 -8 4 -10" fill="none" stroke="' + dark + '" stroke-width="3" stroke-linecap="round"/>' +
+          '<circle cx="86" cy="38" r="3" fill="#FFFFFF" opacity="0.35"/>';
+        break;
+      case 'nightcap':
+        s += '<path d="M62 58 Q64 22 100 20 Q132 22 132 46 Q146 48 142 66 Q132 56 122 66" fill="' + t + '"/>' +
+          '<path d="M60 54 q38 -8 76 0 v8 q-38 -6 -76 0 Z" fill="#FFF7EE"/>' +
+          '<circle cx="140" cy="68" r="6.4" fill="#FFF7EE"/>' +
+          '<g fill="#F7D774"><path d="' + starPath(84, 40, 4.6, 2) + '"/><path d="' + starPath(104, 34, 4, 1.8) + '"/><path d="' + starPath(118, 46, 3.6, 1.6) + '"/></g>';
+        break;
       default:
         s += '<ellipse cx="100" cy="42" rx="34" ry="12" fill="' + t + '"/>';
     }
@@ -433,6 +533,25 @@
       s += '<path d="' + starPath(82, 92, 16, 7) + '" fill="' + t + '" opacity="0.85"/>' +
         '<path d="' + starPath(118, 92, 16, 7) + '" fill="' + t + '" opacity="0.85"/>' +
         '<path d="M96 92 L104 92" stroke="' + t + '" stroke-width="3"/>';
+    } else if (it.art === 'snow') {
+      s += '<circle cx="82" cy="92" r="15" fill="#FFFFFF" opacity="0.22" stroke="' + t + '" stroke-width="3"/>' +
+        '<circle cx="118" cy="92" r="15" fill="#FFFFFF" opacity="0.22" stroke="' + t + '" stroke-width="3"/>' +
+        '<path d="M97 92 L103 92" stroke="' + t + '" stroke-width="3"/>' +
+        '<g stroke="' + t + '" stroke-width="1.6" stroke-linecap="round" opacity="0.9">' +
+        '<path d="M82 86 v12 M76.5 89 l11 6 M87.5 89 l-11 6"/>' +
+        '<path d="M118 86 v12 M112.5 89 l11 6 M123.5 89 l-11 6"/></g>';
+    } else if (it.art === 'ocean') {
+      s += '<rect x="60" y="78" width="80" height="28" rx="14" fill="' + t + '" opacity="0.35" stroke="' + t + '" stroke-width="3"/>' +
+        '<path d="M82 88 q10 -8 20 0 q10 8 20 0" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity="0.75"/>' +
+        '<path d="M60 88 H48 M140 88 H152" stroke="' + t + '" stroke-width="3.4"/>' +
+        '<rect x="70" y="66" width="12" height="8" rx="3" fill="' + t + '" opacity="0.6"/>';
+    } else if (it.art === 'shooting') {
+      s += '<path d="' + starPath(82, 92, 14, 6) + '" fill="' + t + '" opacity="0.55"/>' +
+        '<path d="' + starPath(118, 92, 14, 6) + '" fill="' + t + '" opacity="0.55"/>' +
+        '<path d="M96 92 L104 92" stroke="' + t + '" stroke-width="2.6"/>' +
+        '<g stroke="#FFF6D8" stroke-width="2.2" stroke-linecap="round" opacity="0.9">' +
+        '<path d="M70 78 l-6 -6"/><path d="M66 86 l-7 -3"/></g>' +
+        '<path d="' + starPath(76, 82, 3.4, 1.5) + '" fill="#FFF6D8"/>';
     }
     s += '</g>';
     return s;
@@ -539,7 +658,11 @@
     blossom: { wallTop: '#FDEBEF', wallBottom: '#F9D9E1', floor: '#E7D2C2', accent: '#F3B6C4' },
     night: { wallTop: '#3B3A5E', wallBottom: '#2C2B49', floor: '#3F3A50', accent: '#6E6B9E' },
     forest: { wallTop: '#E9F1E2', wallBottom: '#D6E5CB', floor: '#C9D6B4', accent: '#9CBC9C' },
-    beach: { wallTop: '#FDE6CD', wallBottom: '#F9CDB0', floor: '#F0DCBE', accent: '#F5B98F' }
+    beach: { wallTop: '#FDE6CD', wallBottom: '#F9CDB0', floor: '#F0DCBE', accent: '#F5B98F' },
+    xmas: { wallTop: '#F8E6E7', wallBottom: '#F0D2D4', floor: '#E7CFC2', accent: '#C8485C' },
+    sea: { wallTop: '#FDF2DE', wallBottom: '#FBE3C9', floor: '#F0DCBE', accent: '#3C9EB0' },
+    autumn: { wallTop: '#FCEEDB', wallBottom: '#F6DEC4', floor: '#E2C9A8', accent: '#D08A4E' },
+    cafe: { wallTop: '#F8EFE3', wallBottom: '#F0E1CE', floor: '#DCC4A8', accent: '#A97C5B' }
   };
 
   function bgOf(state) {
@@ -580,6 +703,52 @@
           '<path d="M' + (x + 4) + ' 40 q-20 -26 0 -44 q20 18 0 44 Z" fill="' + shade(tint, -14) + '" opacity="0.5"/>';
       }
       s += '</g>';
+    } else if (art === 'petal') {
+      var ppid = uidp + 'petal';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="#FDF1F5"/>' +
+        '<pattern id="' + ppid + '" width="44" height="40" patternUnits="userSpaceOnUse">' +
+        '<ellipse cx="12" cy="12" rx="5" ry="3.2" fill="' + tint + '" opacity="0.7" transform="rotate(-24 12 12)"/>' +
+        '<ellipse cx="32" cy="28" rx="4" ry="2.6" fill="' + tint + '" opacity="0.5" transform="rotate(28 32 28)"/>' +
+        '<circle cx="30" cy="8" r="1.6" fill="' + shade(tint, -18) + '" opacity="0.35"/>' +
+        '</pattern>' +
+        '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="url(#' + ppid + ')"/>';
+    } else if (art === 'wave') {
+      var wpid = uidp + 'wave';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="#EAF7FA"/>' +
+        '<pattern id="' + wpid + '" width="48" height="26" patternUnits="userSpaceOnUse">' +
+        '<path d="M0 16 q12 -9 24 0 t24 0" fill="none" stroke="' + tint + '" stroke-width="2.6" opacity="0.6" stroke-linecap="round"/>' +
+        '<path d="M0 6 q12 -7 24 0 t24 0" fill="none" stroke="' + shade(tint, 18) + '" stroke-width="1.8" opacity="0.45" stroke-linecap="round"/>' +
+        '</pattern>' +
+        '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="url(#' + wpid + ')"/>';
+    } else if (art === 'maple') {
+      var mpid = uidp + 'maple';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="#FDF2E4"/>' +
+        '<pattern id="' + mpid + '" width="52" height="46" patternUnits="userSpaceOnUse">' +
+        '<path d="' + starPath(14, 14, 7, 3, 5) + '" fill="' + tint + '" opacity="0.6"/>' +
+        '<path d="' + starPath(38, 32, 5.4, 2.4, 5) + '" fill="' + shade(tint, -16) + '" opacity="0.4"/>' +
+        '<path d="M32 6 q4 3 2 7" fill="none" stroke="' + shade(tint, -10) + '" stroke-width="1.4" opacity="0.35"/>' +
+        '</pattern>' +
+        '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="url(#' + mpid + ')"/>';
+    } else if (art === 'snow') {
+      var spid = uidp + 'snow';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="#F1F7FC"/>' +
+        '<pattern id="' + spid + '" width="56" height="52" patternUnits="userSpaceOnUse">' +
+        '<g stroke="' + tint + '" stroke-width="1.8" stroke-linecap="round" opacity="0.75">' +
+        '<path d="M16 14v12M10.5 17l11 6M21.5 17l-11 6"/>' +
+        '<path d="M42 34v8M38.5 36l7 4M45.5 36l-7 4"/></g>' +
+        '<circle cx="34" cy="12" r="1.8" fill="' + tint + '" opacity="0.6"/>' +
+        '<circle cx="8" cy="36" r="1.5" fill="' + tint + '" opacity="0.5"/>' +
+        '</pattern>' +
+        '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="url(#' + spid + ')"/>';
+    } else if (art === 'cafe') {
+      var cpid = uidp + 'cafe';
+      s += '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="#F7EDE0"/>' +
+        '<pattern id="' + cpid + '" width="46" height="22" patternUnits="userSpaceOnUse">' +
+        '<rect x="0" y="0" width="46" height="10" fill="' + tint + '" opacity="0.22"/>' +
+        '<rect x="0" y="11" width="46" height="10" fill="#FFFFFF" opacity="0.35"/>' +
+        '<path d="M0 10.5H46" stroke="' + shade(tint, -10) + '" stroke-width="1" opacity="0.35"/>' +
+        '</pattern>' +
+        '<rect x="0" y="0" width="' + W + '" height="' + FLOOR_Y + '" fill="url(#' + cpid + ')"/>';
     }
     return s;
   }
@@ -610,6 +779,30 @@
       s += '<rect x="0" y="' + FLOOR_Y + '" width="' + W + '" height="' + (H - FLOOR_Y) + '" fill="' + (tint || '#DCD6EE') + '"/>';
       s += '<g stroke="#FFFFFF" stroke-width="2" opacity="0.6" fill="none">' +
         '<path d="M0 232 Q80 216 160 240 T320 228"/><path d="M0 262 Q90 246 180 268 T320 256"/></g>';
+    } else if (art === 'snow') {
+      s += '<rect x="0" y="' + FLOOR_Y + '" width="' + W + '" height="' + (H - FLOOR_Y) + '" fill="' + (tint || '#F4F9FD') + '"/>';
+      s += '<ellipse cx="80" cy="244" rx="52" ry="8" fill="#DCEAF5" opacity="0.55"/>' +
+        '<ellipse cx="236" cy="268" rx="58" ry="9" fill="#DCEAF5" opacity="0.5"/>';
+      s += '<g fill="#FFFFFF" opacity="0.9">' +
+        '<circle cx="44" cy="232" r="2.4"/><circle cx="120" cy="258" r="2"/><circle cx="196" cy="236" r="2.6"/><circle cx="282" cy="256" r="2.2"/></g>' +
+        '<g fill="#C9DFEF" opacity="0.6">' +
+        '<circle cx="66" cy="270" r="1.6"/><circle cx="160" cy="284" r="1.8"/><circle cx="244" cy="240" r="1.5"/></g>';
+    } else if (art === 'cafe') {
+      var cfp = uidp + 'cafefloor';
+      s += '<pattern id="' + cfp + '" width="36" height="24" patternUnits="userSpaceOnUse">' +
+        '<rect x="0" y="0" width="18" height="12" fill="' + (tint || '#D8BFA4') + '" opacity="0.75"/>' +
+        '<rect x="18" y="12" width="18" height="12" fill="' + (tint || '#D8BFA4') + '" opacity="0.75"/>' +
+        '<rect x="18" y="0" width="18" height="12" fill="#FBF3E8" opacity="0.9"/>' +
+        '<rect x="0" y="12" width="18" height="12" fill="#FBF3E8" opacity="0.9"/>' +
+        '</pattern>' +
+        '<rect x="0" y="' + FLOOR_Y + '" width="' + W + '" height="' + (H - FLOOR_Y) + '" fill="url(#' + cfp + ')"/>';
+    } else if (art === 'autumn') {
+      s += '<rect x="0" y="' + FLOOR_Y + '" width="' + W + '" height="' + (H - FLOOR_Y) + '" fill="' + (tint || '#D5B98F') + '"/>';
+      var leaves = [[44, 226, 0], [96, 252, 34], [148, 230, -18], [206, 256, 52], [262, 228, 12], [296, 262, -34], [70, 276, 20], [176, 282, -8]];
+      for (var li = 0; li < leaves.length; li++) {
+        var lf = leaves[li];
+        s += '<path d="' + starPath(lf[0], lf[1], 5.4, 2.4, 5) + '" fill="' + (li % 2 ? '#C98550' : '#D9A15E') + '" opacity="0.55" transform="rotate(' + lf[2] + ' ' + lf[0] + ' ' + lf[1] + ')"/>';
+      }
     } else {
       s += '<rect x="0" y="' + FLOOR_Y + '" width="' + W + '" height="' + (H - FLOOR_Y) + '" fill="#E7CDB2"/>';
       for (var y = FLOOR_Y + 10; y < H; y += 18) {
@@ -649,6 +842,50 @@
     } else if (bg.art === 'beach') {
       s += '<circle cx="248" cy="88" r="30" fill="#FFD9A8" opacity="0.9"/>';
       s += '<path d="M0 150 Q60 138 120 150 T240 148 T320 152 L320 ' + FLOOR_Y + ' L0 ' + FLOOR_Y + ' Z" fill="#9ED0DE" opacity="0.55"/>';
+    } else if (bg.art === 'xmas') {
+      /* 창밖 눈풍경 */
+      s += '<rect x="178" y="26" width="124" height="96" rx="10" fill="#DCEBF6"/>' +
+        '<rect x="178" y="26" width="124" height="96" rx="10" fill="none" stroke="#E7D6D8" stroke-width="4"/>' +
+        '<path d="M240 26 V122 M178 74 H302" stroke="#E7D6D8" stroke-width="3.4"/>' +
+        '<path d="M178 104 Q210 92 240 104 T302 100 V122 H178 Z" fill="#FFFFFF" opacity="0.9"/>' +
+        '<g fill="#FFFFFF"><circle cx="198" cy="48" r="2"/><circle cx="220" cy="60" r="1.6"/><circle cx="268" cy="46" r="2.2"/><circle cx="286" cy="64" r="1.7"/><circle cx="254" cy="88" r="1.6"/></g>' +
+        '<g stroke="#B7CFDF" stroke-width="1.2" opacity="0.7"><path d="M208 86 v6M205 89 h6M205 92 l6-6M211 89 l-6-6"/></g>';
+      /* 가랜드 전구 */
+      s += '<path d="M0 18 Q80 54 160 18 T320 18" fill="none" stroke="#7BA07E" stroke-width="2.4" opacity="0.8"/>' +
+        '<g fill="#F7D774"><circle cx="40" cy="37" r="3.4"/><circle cx="88" cy="44" r="3"/><circle cx="128" cy="38" r="3.2"/><circle cx="196" cy="38" r="3"/><circle cx="240" cy="44" r="3.2"/><circle cx="286" cy="38" r="3"/></g>' +
+        '<g fill="#C8485C"><circle cx="64" cy="43" r="3.2"/><circle cx="112" cy="42" r="3"/><circle cx="172" cy="40" r="3.2"/><circle cx="218" cy="41" r="2.8"/><circle cx="264" cy="42" r="3"/></g>';
+    } else if (bg.art === 'sea') {
+      s += '<circle cx="252" cy="72" r="26" fill="#FFE0A8"/>' +
+        '<circle cx="252" cy="72" r="38" fill="#FFE0A8" opacity="0.28"/>' +
+        '<path d="M0 138 Q40 130 80 138 T160 136 T240 140 T320 134 L320 ' + FLOOR_Y + ' L0 ' + FLOOR_Y + ' Z" fill="#7FC6D6" opacity="0.65"/>' +
+        '<path d="M0 150 Q50 144 100 150 T200 148 T320 152 L320 ' + FLOOR_Y + ' L0 ' + FLOOR_Y + ' Z" fill="#5FAFBF" opacity="0.45"/>' +
+        '<g fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.7"><path d="M24 128 q8 -5 16 0"/><path d="M96 120 q8 -5 16 0"/><path d="M170 130 q8 -5 16 0"/></g>' +
+        '<g fill="#FFFFFF" opacity="0.8"><circle cx="60" cy="46" r="3.4"/><circle cx="88" cy="52" r="2.6"/></g>';
+    } else if (bg.art === 'autumn') {
+      s += '<g opacity="0.9">' +
+        '<rect x="134" y="104" width="7" height="' + (FLOOR_Y - 104) + '" fill="#A8794F"/>' +
+        '<circle cx="137" cy="92" r="24" fill="#E0A05C"/><circle cx="120" cy="104" r="17" fill="#D3874C"/><circle cx="156" cy="104" r="16" fill="#E8B26A"/>' +
+        '<rect x="262" y="110" width="6" height="' + (FLOOR_Y - 110) + '" fill="#A8794F"/>' +
+        '<circle cx="264" cy="100" r="21" fill="#D9874B"/><circle cx="282" cy="112" r="15" fill="#E2A75F"/>' +
+        '</g>' +
+        '<g fill="#D08A4E" opacity="0.65"><path d="' + starPath(84, 56, 6, 2.6, 5) + '"/><path d="' + starPath(196, 40, 5, 2.2, 5) + '"/><path d="' + starPath(170, 78, 4.4, 2, 5) + '"/><path d="' + starPath(246, 148, 4.8, 2.1, 5) + '"/></g>' +
+        '<path d="M0 150 Q60 142 120 150 T240 148 T320 152 L320 ' + FLOOR_Y + ' L0 ' + FLOOR_Y + ' Z" fill="#EBCBA4" opacity="0.6"/>';
+    } else if (bg.art === 'cafe') {
+      /* 창문 (오른쪽) */
+      s += '<rect x="182" y="36" width="120" height="80" rx="8" fill="#EAF2F7"/>' +
+        '<rect x="182" y="36" width="120" height="80" rx="8" fill="none" stroke="#C9A886" stroke-width="4"/>' +
+        '<path d="M242 36 V116 M182 78 H302" stroke="#C9A886" stroke-width="3"/>' +
+        '<path d="M182 104 Q210 94 242 104 T302 100 V116 H182 Z" fill="#FFFFFF" opacity="0.55"/>' +
+        '<path d="M190 112 h14 l-2 6 h-10 Z" fill="#FFF7EE"/><path d="M206 112 h12 l-2 6 h-8 Z" fill="#FFF7EE"/>';
+      /* 펜던트 조명 (왼쪽 중앙, 벽장식과 겹치지 않게) */
+      s += '<g><path d="M104 0 V6" stroke="#8A6B57" stroke-width="2"/>' +
+        '<path d="M92 6 H116 L124 24 H84 Z" fill="#C98C7A"/>' +
+        '<circle cx="104" cy="28" r="4" fill="#FFF3C9"/><circle cx="104" cy="28" r="13" fill="#FFF3C9" opacity="0.2"/>' +
+        '<path d="M150 0 V16" stroke="#8A6B57" stroke-width="2"/>' +
+        '<path d="M138 16 H162 L170 34 H130 Z" fill="#C98C7A"/>' +
+        '<circle cx="150" cy="38" r="4" fill="#FFF3C9"/><circle cx="150" cy="38" r="13" fill="#FFF3C9" opacity="0.2"/>' +
+        '</g>' +
+        '<path d="M0 150 Q60 142 120 150 T240 148 T320 152 L320 ' + FLOOR_Y + ' L0 ' + FLOOR_Y + ' Z" fill="#EFDCC4" opacity="0.55"/>';
     } else {
       s += '<g opacity="0.45">' +
         '<path d="M0 ' + (FLOOR_Y - 74) + ' Q120 ' + (FLOOR_Y - 96) + ' 320 ' + (FLOOR_Y - 70) + '" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="8 10"/>' +
@@ -805,6 +1042,189 @@
           '<circle cx="-3" cy="-16" r="1.4" fill="#4F6B4F"/><circle cx="4" cy="-16" r="1.4" fill="#4F6B4F"/>' +
           '</g>';
         break;
+      /* ── 1.1.0 새 가구 ───────────────────────────── */
+      case 'bedXmas':
+        s += '<rect x="8" y="196" width="10" height="14" rx="4" fill="#B98A76"/>' +
+          '<rect x="6" y="204" width="14" height="44" rx="6" fill="#A97C68"/>' +
+          '<rect x="16" y="236" width="92" height="20" rx="7" fill="#A97C68"/>' +
+          '<rect x="20" y="216" width="84" height="22" rx="8" fill="#FFF7EE"/>' +
+          '<rect x="24" y="208" width="28" height="15" rx="7" fill="#FFFFFF"/>' +
+          '<path d="M54 219 Q58 214 64 216 H100 Q104 216 104 221 V238 H54 Z" fill="#C8485C"/>' +
+          '<path d="M54 219 Q58 214 64 216 H100 Q104 216 104 221 H54 Z" fill="#FFF7EE" opacity="0.9"/>' +
+          '<g fill="#FFFFFF" opacity="0.8">' +
+          '<path d="M72 226 v6M69 228 l6 4M75 228 l-6 4"/>' +
+          '<path d="M92 226 v6M89 228 l6 4M95 228 l-6 4"/></g>' +
+          '<circle cx="98" cy="214" r="3.4" fill="#7BA07E"/><circle cx="94" cy="217" r="2.6" fill="#5E8A62"/>';
+        break;
+      case 'bedOcean':
+        s += '<rect x="8" y="204" width="11" height="44" rx="5" fill="#7FA8B4"/>' +
+          '<rect x="16" y="236" width="92" height="22" rx="7" fill="#7FA8B4"/>' +
+          '<rect x="20" y="216" width="84" height="24" rx="8" fill="#F7FDFF"/>' +
+          '<rect x="24" y="206" width="28" height="16" rx="7" fill="#FFFFFF"/>' +
+          '<path d="M56 210 H100 Q104 210 104 216 V240 H56 Z" fill="#5FB0C2"/>' +
+          '<path d="M56 216 q12 -5 24 0 t24 0 V240 H56 Z" fill="#7EC6D2"/>' +
+          '<path d="M60 230 q10 -4 20 0 t20 0" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.7"/>' +
+          '<path d="M96 214 q4 -6 8 0 q-4 3 -8 0 Z" fill="#FFF1E4"/>';
+        break;
+      case 'deskCafe':
+        s += '<rect x="238" y="216" width="72" height="9" rx="4" fill="#B98F66"/>' +
+          '<rect x="242" y="225" width="8" height="28" rx="3" fill="#A57C55"/>' +
+          '<rect x="298" y="225" width="8" height="28" rx="3" fill="#A57C55"/>' +
+          '<rect x="252" y="232" width="26" height="20" rx="4" fill="#C09B74"/>' +
+          '<rect x="256" y="238" width="18" height="3" rx="1.5" fill="#E4C8A6"/>' +
+          '<rect x="256" y="244" width="18" height="3" rx="1.5" fill="#E4C8A6"/>' +
+          '<rect x="286" y="202" width="14" height="14" rx="3" fill="#FFF7EE"/>' +
+          '<path d="M300 205 q6 0 6 5 q0 5 -6 5" fill="none" stroke="#FFF7EE" stroke-width="2.4"/>' +
+          '<path d="M288 204 h10" stroke="#A97C5B" stroke-width="1.6" opacity="0.6"/>' +
+          '<path d="M266 210 q-3 -8 3 -11 q6 3 3 11 Z" fill="#8FBE8C"/><rect x="262" y="209" width="14" height="8" rx="2" fill="#D9A48A"/>';
+        break;
+      case 'deskXmas':
+        s += '<rect x="238" y="216" width="72" height="9" rx="4" fill="#9A6E5C"/>' +
+          '<rect x="242" y="225" width="8" height="28" rx="3" fill="#875F4F"/>' +
+          '<rect x="298" y="225" width="8" height="28" rx="3" fill="#875F4F"/>' +
+          '<rect x="252" y="232" width="26" height="20" rx="4" fill="#B98A76"/>' +
+          '<path d="M292 216 l-2 -8 h4 Z" fill="#E0B455"/>' +
+          '<path d="M282 216 L292 216 L290 198 L284 198 Z" fill="#5E8A62"/>' +
+          '<circle cx="287" cy="204" r="1.6" fill="#C8485C"/><circle cx="290" cy="210" r="1.6" fill="#F7D774"/>' +
+          '<rect x="298" y="208" width="10" height="8" rx="2" fill="#C8485C"/>' +
+          '<path d="M303 208 v8 M298 212 h10" stroke="#FFFFFF" stroke-width="1.4" opacity="0.8"/>';
+        break;
+      case 'chairCafe':
+        s += '<rect x="244" y="240" width="40" height="12" rx="6" fill="#C98C7A"/>' +
+          '<rect x="246" y="214" width="8" height="28" rx="3" fill="#A97C5B"/>' +
+          '<rect x="250" y="252" width="5" height="10" rx="2" fill="#A97C5B"/>' +
+          '<rect x="274" y="252" width="5" height="10" rx="2" fill="#A97C5B"/>' +
+          '<rect x="248" y="210" width="36" height="10" rx="5" fill="#E0B0A0"/>' +
+          '<rect x="252" y="236" width="28" height="8" rx="4" fill="#EBC6B6"/>';
+        break;
+      case 'chairMaple':
+        s += '<rect x="244" y="240" width="40" height="12" rx="6" fill="#C98550"/>' +
+          '<rect x="246" y="214" width="8" height="28" rx="3" fill="#A96B3C"/>' +
+          '<rect x="250" y="252" width="5" height="10" rx="2" fill="#A96B3C"/>' +
+          '<rect x="274" y="252" width="5" height="10" rx="2" fill="#A96B3C"/>' +
+          '<rect x="248" y="210" width="36" height="10" rx="5" fill="#E0A05C"/>' +
+          '<path d="' + starPath(266, 214, 6, 2.6, 5) + '" fill="#D9784E"/>';
+        break;
+      case 'lightString':
+        s += '<path d="M132 12 Q160 34 188 12" fill="none" stroke="#B79C86" stroke-width="2"/>' +
+          '<g fill="#F7D774"><circle cx="140" cy="24" r="4"/><circle cx="160" cy="30" r="4"/><circle cx="180" cy="24" r="4"/></g>' +
+          '<g fill="#F2A0A8"><circle cx="150" cy="28" r="3.4"/><circle cx="170" cy="28" r="3.4"/></g>' +
+          '<circle class="lamp-glow" cx="160" cy="32" r="30" ' + glow + '/>';
+        break;
+      case 'lightCandle':
+        s += '<rect x="152" y="50" width="16" height="6" rx="3" fill="#D9C3A6"/>' +
+          '<rect x="156" y="52" width="8" height="12" rx="2" fill="#C9A886"/>' +
+          '<rect x="155" y="34" width="10" height="18" rx="3" fill="#FFF3E4"/>' +
+          '<path d="M160 34 q-4 -7 0 -12 q4 5 0 12 Z" fill="#F7C15E"/>' +
+          '<circle cx="160" cy="28" r="2.4" fill="#FFF6DC"/>' +
+          '<circle class="lamp-glow" cx="160" cy="30" r="28" ' + glow + '/>';
+        break;
+      case 'lightXmas':
+        s += '<path d="M160 0 V14" stroke="#B79C86" stroke-width="2.4"/>' +
+          '<path d="M146 40 h28 l-4 -26 h-20 Z" fill="#C8485C"/>' +
+          '<path d="M146 40 h28" stroke="#7BA07E" stroke-width="3"/>' +
+          '<path d="' + starPath(160, 50, 9, 4) + '" fill="#F7D774"/>' +
+          '<g fill="#FFFFFF"><circle cx="154" cy="28" r="1.8"/><circle cx="166" cy="32" r="1.8"/><circle cx="160" cy="22" r="1.6"/></g>' +
+          '<circle class="lamp-glow" cx="160" cy="48" r="30" ' + glow + '/>';
+        break;
+      case 'decorPetal':
+        s += '<path d="M30 76 q22 -10 48 -6" fill="none" stroke="#A98467" stroke-width="3" stroke-linecap="round"/>' +
+          '<g fill="#F3B6C6">' +
+          '<circle cx="40" cy="72" r="5"/><circle cx="52" cy="66" r="6"/><circle cx="66" cy="70" r="5"/><circle cx="58" cy="80" r="4.4"/><circle cx="76" cy="78" r="4"/></g>' +
+          '<g fill="#FBE0E6"><circle cx="52" cy="66" r="2.4"/><circle cx="66" cy="70" r="2"/><circle cx="40" cy="72" r="1.8"/></g>';
+        break;
+      case 'decorShell':
+        s += '<rect x="32" y="52" width="50" height="42" rx="6" fill="#FFF9F2" stroke="#B7CFDF" stroke-width="3"/>' +
+          '<path d="M38 88 q12 -10 24 0 t16 -2" fill="none" stroke="#8FCBD6" stroke-width="3"/>' +
+          '<path d="M57 82 q-10 -6 -10 -16 q10 2 14 10 q4 -8 14 -10 q0 10 -10 16 Z" fill="#F0C8B4"/>' +
+          '<circle cx="57" cy="62" r="2" fill="#E0A88F"/>';
+        break;
+      case 'decorMaple':
+        s += '<rect x="32" y="52" width="50" height="42" rx="6" fill="#FFF9F2" stroke="#C9A886" stroke-width="3"/>' +
+          '<path d="' + starPath(57, 72, 13, 5.6, 5) + '" fill="#D9784E"/>' +
+          '<path d="M57 84 v6" stroke="#A96B3C" stroke-width="2.4" stroke-linecap="round"/>';
+        break;
+      case 'decorWreath':
+        s += '<circle cx="57" cy="74" r="17" fill="none" stroke="#6F9B6B" stroke-width="9"/>' +
+          '<circle cx="57" cy="74" r="17" fill="none" stroke="#548055" stroke-width="3" opacity="0.5"/>' +
+          '<g fill="#C8485C"><circle cx="50" cy="90" r="3.4"/><circle cx="64" cy="90" r="3"/></g>' +
+          '<path d="M48 92 L44 100 L52 98 Z" fill="#C8485C"/><path d="M66 92 L70 100 L62 98 Z" fill="#C8485C"/>' +
+          '<g fill="#F7D774"><circle cx="44" cy="62" r="2"/><circle cx="70" cy="64" r="2"/><circle cx="57" cy="56" r="2"/></g>';
+        break;
+      case 'decorMobile':
+        s += '<path d="M44 40 H84 M64 40 V56" stroke="#B79C86" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="M44 40 V62 M84 40 V54 M64 56 V84" stroke="#D9C3A6" stroke-width="1.4"/>' +
+          '<path d="' + starPath(44, 68, 8, 3.4) + '" fill="#F7D774"/>' +
+          '<path d="' + starPath(84, 60, 6.4, 2.8) + '" fill="#C9B6E4"/>' +
+          '<path d="' + starPath(64, 92, 9, 4) + '" fill="#9A8CD8"/>' +
+          '<circle cx="64" cy="40" r="3" fill="#E0B455"/>';
+        break;
+      case 'decorMenu':
+        s += '<rect x="32" y="52" width="50" height="46" rx="4" fill="#4F4A45"/>' +
+          '<rect x="36" y="56" width="42" height="38" rx="2" fill="#6B6259"/>' +
+          '<g stroke="#F6EFE4" stroke-width="2" stroke-linecap="round" opacity="0.85">' +
+          '<path d="M42 64 h30"/><path d="M42 72 h22"/><path d="M42 80 h26"/><path d="M42 88 h16"/></g>' +
+          '<circle cx="70" cy="88" r="3.4" fill="#F7D774"/>';
+        break;
+      case 'decorTree':
+        s += '<rect x="44" y="274" width="10" height="16" rx="3" fill="#9A6E5C"/>' +
+          '<path d="M49 236 L28 274 H70 Z" fill="#5E8A62"/>' +
+          '<path d="M49 244 L24 282 H74 Z" fill="#548055"/>' +
+          '<path d="' + starPath(49, 232, 8, 3.4) + '" fill="#F7D774"/>' +
+          '<g fill="#C8485C"><circle cx="40" cy="264" r="2.6"/><circle cx="58" cy="270" r="2.4"/><circle cx="62" cy="256" r="2.2"/></g>' +
+          '<g fill="#F7D774"><circle cx="34" cy="276" r="2"/><circle cx="52" cy="258" r="2"/></g>' +
+          '<g fill="#FFFFFF" opacity="0.9"><circle cx="44" cy="278" r="1.6"/><circle cx="64" cy="264" r="1.4"/></g>';
+        break;
+      case 'decorGift':
+        s += '<rect x="30" y="262" width="40" height="28" rx="5" fill="#C8485C"/>' +
+          '<rect x="27" y="256" width="46" height="10" rx="4" fill="#D9606F"/>' +
+          '<rect x="46" y="256" width="8" height="34" fill="#F7D774"/>' +
+          '<path d="M44 254 q-10 -8 -2 -10 q8 0 8 10 Z" fill="#F7D774"/>' +
+          '<path d="M56 254 q10 -8 2 -10 q-8 0 -8 10 Z" fill="#F7D774"/>';
+        break;
+      case 'decorSnowman':
+        s += '<ellipse cx="52" cy="288" rx="17" ry="4" fill="#C9DCEA" opacity="0.45"/>' +
+          '<ellipse cx="52" cy="282" rx="18" ry="12" fill="#FFFFFF" stroke="#C9DCEA" stroke-width="1.6"/>' +
+          '<circle cx="52" cy="262" r="13" fill="#FDFEFF" stroke="#C9DCEA" stroke-width="1.5"/>' +
+          '<circle cx="52" cy="246" r="10" fill="#FFFFFF" stroke="#C9DCEA" stroke-width="1.4"/>' +
+          '<ellipse cx="45" cy="240" rx="2" ry="1.4" fill="#DCEAF5"/><ellipse cx="59" cy="240" rx="2" ry="1.4" fill="#DCEAF5"/>' +
+          '<path d="M42 240 h20 l-2 -7 h-16 Z" fill="#4F4A45"/>' +
+          '<path d="M43 244 q9 4 18 0" fill="none" stroke="#C8485C" stroke-width="3"/>' +
+          '<path d="M58 248 l7 2 -7 3 Z" fill="#E8895A"/>' +
+          '<g fill="#4F4A45"><circle cx="49" cy="244" r="1.5"/><circle cx="55" cy="244" r="1.5"/></g>' +
+          '<g fill="#C9A886"><path d="M36 258 l12 -4" stroke="#9A6E5C" stroke-width="2"/><path d="M68 262 l-12 -4" stroke="#9A6E5C" stroke-width="2"/></g>';
+        break;
+      case 'decorSurf':
+        s += '<path d="M48 290 q-16 -30 0 -64 q16 34 0 64 Z" fill="#FFF4E4" stroke="#C9A886" stroke-width="1.8"/>' +
+          '<path d="M48 284 q-12 -28 0 -54" fill="none" stroke="#3C9EB0" stroke-width="6" opacity="0.85"/>' +
+          '<path d="M48 246 q-9 18 0 38" fill="none" stroke="#E8927C" stroke-width="3.4" opacity="0.8"/>' +
+          '<path d="M48 232 v50" stroke="#8FA9C9" stroke-width="1.8" opacity="0.7"/>' +
+          '<path d="M60 274 l9 16" stroke="#8FA9C9" stroke-width="2.6" stroke-linecap="round"/>';
+        break;
+      case 'decorCoffee':
+        s += '<rect x="26" y="244" width="46" height="44" rx="6" fill="#8A6B57"/>' +
+          '<rect x="30" y="248" width="38" height="14" rx="3" fill="#C9A886"/>' +
+          '<rect x="32" y="266" width="34" height="8" rx="3" fill="#6B5142"/>' +
+          '<circle cx="42" cy="256" r="2.4" fill="#4F4A45"/><circle cx="56" cy="256" r="2.4" fill="#4F4A45"/>' +
+          '<rect x="38" y="276" width="18" height="12" rx="3" fill="#FFF7EE"/>' +
+          '<path d="M56 279 q5 0 5 4 q0 4 -5 4" fill="none" stroke="#FFF7EE" stroke-width="2"/>' +
+          '<path d="M66 250 q4 8 0 14" fill="none" stroke="#D9C3A6" stroke-width="2"/>';
+        break;
+      case 'decorLamp':
+        s += '<ellipse cx="52" cy="290" rx="14" ry="4" fill="#B79C86"/>' +
+          '<path d="M52 290 V262 q0 -12 12 -14" fill="none" stroke="#B79C86" stroke-width="3"/>' +
+          '<path d="M56 244 h20 l6 14 h-32 Z" fill="#F2C75C"/>' +
+          '<ellipse cx="66" cy="258" rx="16" ry="3" fill="#FFF6DC"/>' +
+          '<circle cx="66" cy="256" r="3" fill="#FFF3C9"/>' +
+          '<circle cx="66" cy="262" r="16" fill="#FFF3C9" opacity="0.18"/>';
+        break;
+      case 'decorCherry':
+        s += '<path d="M36 290 h30 l-4 -16 h-22 Z" fill="#D9A48A"/>' +
+          '<path d="M50 274 V254" stroke="#9A6E5C" stroke-width="3" stroke-linecap="round"/>' +
+          '<g fill="#F3B6C6">' +
+          '<circle cx="42" cy="252" r="5"/><circle cx="52" cy="246" r="6"/><circle cx="62" cy="252" r="5"/><circle cx="47" cy="260" r="4"/></g>' +
+          '<g fill="#FBE0E6"><circle cx="52" cy="246" r="2.2"/><circle cx="62" cy="252" r="1.8"/></g>';
+        break;
       default:
         s += '';
     }
@@ -944,10 +1364,34 @@
     return s;
   }
 
+  /* ── 방 테마 세트 미리보기 ──────────────────────────── */
+  function roomSetPreview(set) {
+    if (!set || !set.items) return '';
+    var fake = {
+      profile: { characterId: 'rabbit' },
+      inventory: {
+        room: {
+          background: set.items.background || 'bg_room',
+          wallpaper: set.items.wallpaper || 'wp_cream',
+          floor: set.items.floor || 'fl_wood',
+          light: null,
+          decorA: set.items.decorA || null,
+          bed: null,
+          desk: null,
+          chair: null,
+          decorB: null
+        },
+        equipped: {}
+      }
+    };
+    return roomSvg(fake, { scale: 0.52, expression: 'happy' });
+  }
+
   /* ── 화면용 헬퍼 ───────────────────────────────────── */
   ND.Art = {
     figure: figure,
     roomSvg: roomSvg,
+    roomSetPreview: roomSetPreview,
     portraitSvg: portraitSvg,
     itemPreview: itemPreview,
     shade: shade,

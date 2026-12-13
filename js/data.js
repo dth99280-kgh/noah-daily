@@ -11,8 +11,8 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.0.0',
-    schemaVersion: 1,
+    version: '1.1.0',
+    schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
     tmpKey: 'noah-daily.state.tmp',
@@ -46,8 +46,62 @@
       id: 'rose', name: '로즈 티', desc: '부드럽고 사랑스러운 로즈 테마',
       light: { brand: '#E2839A', strong: '#C9637C', soft: '#FBDEE5', tint: '#FFF1F4', ink: '#783848', onBrand: '#FFFFFF' },
       dark: { brand: '#EF9CAF', strong: '#F5B4C3', soft: 'rgba(239,156,175,0.18)', tint: 'rgba(239,156,175,0.10)', ink: '#FFD8E1', onBrand: '#3D1B24' }
+    },
+    christmas: {
+      id: 'christmas', name: '크리스마스', desc: '홀리 레드와 눈 내린 12월',
+      light: { brand: '#C8485C', strong: '#A83345', soft: '#FBE0E4', tint: '#FFF1F3', ink: '#7A2534', onBrand: '#FFFFFF' },
+      dark: { brand: '#E48A98', strong: '#EFA9B4', soft: 'rgba(228,138,152,0.18)', tint: 'rgba(228,138,152,0.10)', ink: '#FFD7DD', onBrand: '#3A121A' }
+    },
+    winter: {
+      id: 'winter', name: '한겨울', desc: '눈과 얼음빛의 차분한 겨울',
+      light: { brand: '#6C8FAE', strong: '#4C7091', soft: '#DEE9F2', tint: '#F1F6FA', ink: '#2F4A61', onBrand: '#FFFFFF' },
+      dark: { brand: '#9BBCD6', strong: '#B8D3E8', soft: 'rgba(155,188,214,0.18)', tint: 'rgba(155,188,214,0.10)', ink: '#DCEBF7', onBrand: '#16303F' }
+    },
+    blossom: {
+      id: 'blossom', name: '벚꽃', desc: '꽃잎이 흩날리는 봄빛',
+      light: { brand: '#E07C9E', strong: '#C25E81', soft: '#FBDCE6', tint: '#FFF0F5', ink: '#7B2E48', onBrand: '#FFFFFF' },
+      dark: { brand: '#EA9DB5', strong: '#F2B6C8', soft: 'rgba(234,157,181,0.18)', tint: 'rgba(234,157,181,0.10)', ink: '#FFD9E4', onBrand: '#3D1725' }
+    },
+    sea: {
+      id: 'sea', name: '바다', desc: '파도와 모래빛의 여름',
+      light: { brand: '#3C9EB0', strong: '#2A7F8F', soft: '#D8F0F4', tint: '#EFFAFB', ink: '#1E5560', onBrand: '#FFFFFF' },
+      dark: { brand: '#63BCC9', strong: '#8ED3DD', soft: 'rgba(99,188,201,0.18)', tint: 'rgba(99,188,201,0.10)', ink: '#CFF0F5', onBrand: '#0C2E34' }
+    },
+    starnight: {
+      id: 'starnight', name: '별밤', desc: '깊은 남색 밤하늘',
+      light: { brand: '#5B5AA6', strong: '#434187', soft: '#E1E0F6', tint: '#F3F3FC', ink: '#33326A', onBrand: '#FFFFFF' },
+      dark: { brand: '#9A97DC', strong: '#B4B1EA', soft: 'rgba(154,151,220,0.18)', tint: 'rgba(154,151,220,0.10)', ink: '#DEDCFA', onBrand: '#1D1B45' }
     }
   };
+
+  /* ── 연말 시즌 상수 ─────────────────────────────────── */
+  /* 12월~1월에만 결산 카드가 보입니다. 해가 바뀌면 이 두 값만 고치면 돼요. */
+  ND.SEASON = {
+    reviewYear: 2026,
+    goalYear: 2027,
+    fromMonth: 12,
+    toMonth: 1
+  };
+
+  /* ── 2027 목표 ─────────────────────────────────────── */
+  ND.GOAL_LIMIT = 3;
+  ND.GOAL_DEFAULT_DUE = '2027-12-31';
+
+  /* 추천 습관 템플릿 (한 탭으로 습관에 추가) */
+  ND.HABIT_TEMPLATES = [
+    { id: 'water', title: '물 2L 마시기', category: 'health', days: [0, 1, 2, 3, 4, 5, 6], emoji: '💧', desc: '하루 두 리터, 조금씩 나눠서' },
+    { id: 'walk30', title: '30분 걷기', category: 'health', days: [0, 1, 2, 3, 4, 5, 6], emoji: '🚶', desc: '짧아도 매일 밖으로' },
+    { id: 'read10', title: '책 10쪽 읽기', category: 'self', days: [0, 1, 2, 3, 4, 5, 6], emoji: '📖', desc: '10쪽이면 충분해요' },
+    { id: 'diary', title: '한 줄 일기 쓰기', category: 'self', days: [0, 1, 2, 3, 4, 5, 6], emoji: '✍️', desc: '한 줄이면 오늘을 붙잡을 수 있어요' },
+    { id: 'sleep12', title: '12시 전에 잠들기', category: 'health', days: [0, 1, 2, 3, 4, 5, 6], emoji: '🌙', desc: '잠이 제일 좋은 회복' },
+    { id: 'stretch', title: '아침 스트레칭', category: 'health', days: [1, 2, 3, 4, 5], emoji: '🧘', desc: '일어나서 5분이면 충분해요' },
+    { id: 'thanks', title: '감사 한 줄 남기기', category: 'self', days: [0, 1, 2, 3, 4, 5, 6], emoji: '🙏', desc: '작은 것 하나에 고마움' },
+    { id: 'vitamin', title: '영양제 챙겨 먹기', category: 'health', days: [0, 1, 2, 3, 4, 5, 6], emoji: '💊', desc: '잊지 않게 두고 보이게' },
+    { id: 'tidy10', title: '10분 정리 정돈', category: 'home', days: [0, 1, 2, 3, 4, 5, 6], emoji: '🧺', desc: '한 곳씩만 정리해도 좋아요' },
+    { id: 'study30', title: '30분 공부하기', category: 'work', days: [1, 2, 3, 4, 5], emoji: '📚', desc: '매일 같은 시간에' },
+    { id: 'sun15', title: '햇빛 15분 쬐기', category: 'health', days: [0, 1, 2, 3, 4, 5, 6], emoji: '☀️', desc: '낮에 잠깐 바깥 공기' },
+    { id: 'noscreen', title: '자기 전 화면 줄이기', category: 'health', days: [0, 1, 2, 3, 4, 5, 6], emoji: '📵', desc: '잠들기 30분은 쉬어가요' }
+  ];
 
   /* ── 5종 캐릭터 ─────────────────────────────────────── */
   ND.CHARACTERS = [
@@ -69,7 +123,8 @@
         idle: ['오늘의 작은 실천, 같이 해봐요.', '물 한 잔 마시고 시작할까요?'],
         comfort: ['괜찮아요. 천천히 해도 돼요.', '오늘은 조금 쉬어가도 괜찮아요.'],
         empty: ['오늘은 아직 비어 있어요. 하나만 적어볼까요?'],
-        shop: ['이거 정말 잘 어울릴 것 같아요!']
+        shop: ['이거 정말 잘 어울릴 것 같아요!'],
+        review: ['한 해 동안 쌓인 실천이 반짝반짝 빛나요!', '2026년의 우리, 정말 잘했어요. 2027년도 함께해요!']
       }
     },
     {
@@ -90,7 +145,8 @@
         idle: ['창밖 잠깐 보고, 다시 해볼까요.', '서두르지 않아도 괜찮아요.'],
         comfort: ['오늘은 아무것도 안 해도 괜찮아요.', '옆에 있어줄게요.'],
         empty: ['비어 있는 하루도 괜찮아요. 하나만 골라볼까요?'],
-        shop: ['이건 좀 마음에 드네요.']
+        shop: ['이건 좀 마음에 드네요.'],
+        review: ['조용히 쌓인 하루들이 모여 한 해가 됐네요.', '잘 쉬고 잘 해낸 한 해였어요.']
       }
     },
     {
@@ -111,7 +167,8 @@
         idle: ['오늘의 첫 할 일, 같이 가요!'],
         comfort: ['괜찮아요! 제가 옆에 있을게요.', '토닥토닥. 힘내요!'],
         empty: ['오늘 할 일을 하나 적어볼까요? 기다릴게요!'],
-        shop: ['우와, 이거 사요?! 좋아요!']
+        shop: ['우와, 이거 사요?! 좋아요!'],
+        review: ['한 해 동안 같이 많이 뛰었어요! 최고예요!', '2027년에도 꼬리 흔들며 기다릴게요!']
       }
     },
     {
@@ -132,7 +189,8 @@
         idle: ['한숨 고르고, 하나씩 해봐요.'],
         comfort: ['괜찮아요. 여기 앉아서 쉬어요.', '다 잘될 거예요.'],
         empty: ['아무것도 없으면, 오늘 하나만 골라볼까요?'],
-        shop: ['이거 참 포근해 보이네요.']
+        shop: ['이거 참 포근해 보이네요.'],
+        review: ['한 해를 무사히 보냈어요. 정말 든든한 일이에요.', '천천히 걸어온 길이 참 길고 따뜻했어요.']
       }
     },
     {
@@ -153,7 +211,8 @@
         idle: ['가장 중요한 하나부터 시작해요.'],
         comfort: ['잠깐 쉬어요. 머리가 복잡할 땐 그래요.', '괜찮아요. 제가 도울게요.'],
         empty: ['오늘의 목표가 없네요. 하나 정해볼까요?'],
-        shop: ['이 정도면 충분히 값어치 있어요.']
+        shop: ['이 정도면 충분히 값어치 있어요.'],
+        review: ['한 해의 기록을 보니 다음 목표가 벌써 보여요!', '2027년엔 더 멀리 가볼까요? 준비됐어요!']
       }
     }
   ];
@@ -355,8 +414,110 @@
     { id: 'theme_mint', cat: 'theme', slot: 'theme', themeId: 'mint', name: '민트 브리즈', price: 80, unlockLevel: 1, desc: '산뜻한 민트 컬러', tint: '#5FB394' },
     { id: 'theme_lavender', cat: 'theme', slot: 'theme', themeId: 'lavender', name: '라벤더 꿈', price: 90, unlockLevel: 2, desc: '차분한 라벤더 컬러', tint: '#9A8CD8' },
     { id: 'theme_sky', cat: 'theme', slot: 'theme', themeId: 'sky', name: '스카이 블루', price: 90, unlockLevel: 2, desc: '맑은 하늘 컬러', tint: '#6BA3DA' },
-    { id: 'theme_rose', cat: 'theme', slot: 'theme', themeId: 'rose', name: '로즈 티', price: 80, unlockLevel: 1, desc: '사랑스러운 로즈 컬러', tint: '#E2839A' }
+    { id: 'theme_rose', cat: 'theme', slot: 'theme', themeId: 'rose', name: '로즈 티', price: 80, unlockLevel: 1, desc: '사랑스러운 로즈 컬러', tint: '#E2839A' },
+
+    /* ── 1.1.0 새 아이템: 모자 ───────────────────────── */
+    { id: 'ht_santa', cat: 'hat', slot: 'hat', name: '산타 모자', price: 90, unlockLevel: 1, desc: '방울이 달린 빨간 모자', art: 'santa', tint: '#C8485C', isNew: true },
+    { id: 'ht_reindeer', cat: 'hat', slot: 'hat', name: '루돌프 뿔', price: 110, unlockLevel: 2, desc: '반짝이는 코가 달린 뿔', art: 'reindeer', tint: '#8B5A3C', isNew: true },
+    { id: 'ht_earmuff', cat: 'hat', slot: 'hat', name: '겨울 귀마개', price: 70, unlockLevel: 1, desc: '귀를 포근하게 감싸는 귀마개', art: 'earmuff', tint: '#9EBBD6', isNew: true },
+    { id: 'ht_flowercrown', cat: 'hat', slot: 'hat', name: '벚꽃 화관', price: 100, unlockLevel: 2, desc: '분홍 꽃을 엮은 화관', art: 'flowercrown', tint: '#F2A7BC', isNew: true },
+    { id: 'ht_beret', cat: 'hat', slot: 'hat', name: '카페 베레모', price: 80, unlockLevel: 2, desc: '따뜻한 커피색 베레모', art: 'beret', tint: '#C98C7A', isNew: true },
+    { id: 'ht_nightcap', cat: 'hat', slot: 'hat', name: '별 잠옷 모자', price: 90, unlockLevel: 3, desc: '별이 수놓아진 긴 잠옷 모자', art: 'nightcap', tint: '#6C6BB0', isNew: true },
+
+    /* 새 아이템: 안경 */
+    { id: 'gl_snow', cat: 'glasses', slot: 'glasses', name: '눈꽃 안경', price: 70, unlockLevel: 2, desc: '눈꽃이 서린 렌즈', art: 'snow', tint: '#8FB8D8', isNew: true },
+    { id: 'gl_ocean', cat: 'glasses', slot: 'glasses', name: '물안경', price: 80, unlockLevel: 2, desc: '바다에 어울리는 물안경', art: 'ocean', tint: '#3C9EB0', isNew: true },
+    { id: 'gl_shooting', cat: 'glasses', slot: 'glasses', name: '별똥별 안경', price: 110, unlockLevel: 4, desc: '별이 지나가는 렌즈', art: 'shooting', tint: '#6C6BB0', isNew: true },
+
+    /* 새 아이템: 상의 */
+    { id: 'tp_santacoat', cat: 'top', slot: 'top', name: '산타 코트', price: 160, unlockLevel: 3, desc: '흰 털이 달린 빨간 코트', art: 'santacoat', tint: '#C8485C', isNew: true },
+    { id: 'tp_padding', cat: 'top', slot: 'top', name: '패딩 점퍼', price: 120, unlockLevel: 2, desc: '한겨울에도 따뜻한 패딩', art: 'padding', tint: '#8FA9C9', isNew: true },
+    { id: 'tp_swim', cat: 'top', slot: 'top', name: '줄무늬 스윔', price: 90, unlockLevel: 2, desc: '바다에 어울리는 줄무늬', art: 'swim', tint: '#3C9EB0', isNew: true },
+    { id: 'tp_apron', cat: 'top', slot: 'top', name: '카페 앞치마', price: 80, unlockLevel: 2, desc: '커피 향이 나는 앞치마', art: 'apron', tint: '#A97C5B', isNew: true },
+    { id: 'tp_cardigan', cat: 'top', slot: 'top', name: '가을 가디건', price: 100, unlockLevel: 3, desc: '단풍색이 도는 가디건', art: 'cardigan', tint: '#C9895A', isNew: true },
+
+    /* 새 아이템: 액세서리 */
+    { id: 'ac_bell', cat: 'accessory', slot: 'accessory', name: '방울 목걸이', price: 60, unlockLevel: 1, desc: '딸랑딸랑 작은 방울', art: 'bell', tint: '#E0B455', isNew: true },
+    { id: 'ac_shell', cat: 'accessory', slot: 'accessory', name: '조개 목걸이', price: 70, unlockLevel: 2, desc: '바다에서 주운 조개', art: 'shell', tint: '#F0C8B4', isNew: true },
+    { id: 'ac_halo', cat: 'accessory', slot: 'accessory', name: '천사 후광', price: 130, unlockLevel: 5, desc: '머리 위에 둥둥 뜬 빛', art: 'halo', tint: '#F7E7A8', isNew: true },
+    { id: 'ac_starbrooch', cat: 'accessory', slot: 'accessory', name: '별 브로치', price: 90, unlockLevel: 3, desc: '가슴에 반짝이는 별', art: 'starbrooch', tint: '#F7D774', isNew: true },
+    { id: 'ac_leafpin', cat: 'accessory', slot: 'accessory', name: '단풍잎 핀', price: 70, unlockLevel: 2, desc: '가을빛 단풍잎 장식', art: 'leafpin', tint: '#D9784E', isNew: true },
+
+    /* 새 아이템: 가구 · 침대 */
+    { id: 'fd_bed_xmas', cat: 'furniture', slot: 'bed', name: '크리스마스 침대', price: 170, unlockLevel: 4, desc: '빨간 담요와 눈송이 시트', art: 'bedXmas', isNew: true },
+    { id: 'fd_bed_ocean', cat: 'furniture', slot: 'bed', name: '파도 침대', price: 150, unlockLevel: 4, desc: '파도가 일렁이는 침대', art: 'bedOcean', isNew: true },
+    /* 새 아이템: 가구 · 책상 */
+    { id: 'fd_desk_cafe', cat: 'furniture', slot: 'desk', name: '카페 책상', price: 140, unlockLevel: 3, desc: '머그컵이 놓인 나무 책상', art: 'deskCafe', isNew: true },
+    { id: 'fd_desk_xmas', cat: 'furniture', slot: 'desk', name: '크리스마스 책상', price: 140, unlockLevel: 3, desc: '작은 트리가 놓인 책상', art: 'deskXmas', isNew: true },
+    /* 새 아이템: 가구 · 의자 */
+    { id: 'fd_chair_cafe', cat: 'furniture', slot: 'chair', name: '카페 의자', price: 100, unlockLevel: 2, desc: '쿠션 빵빵한 카페 의자', art: 'chairCafe', isNew: true },
+    { id: 'fd_chair_maple', cat: 'furniture', slot: 'chair', name: '단풍 의자', price: 110, unlockLevel: 3, desc: '단풍색 쿠션 의자', art: 'chairMaple', isNew: true },
+    /* 새 아이템: 가구 · 조명 */
+    { id: 'fd_light_string', cat: 'furniture', slot: 'light', name: '전구 줄 조명', price: 90, unlockLevel: 2, desc: '늘어진 전구가 반짝반짝', art: 'lightString', isNew: true },
+    { id: 'fd_light_candle', cat: 'furniture', slot: 'light', name: '캔들 조명', price: 80, unlockLevel: 2, desc: '은은한 촛불 한 자루', art: 'lightCandle', isNew: true },
+    { id: 'fd_light_xmas', cat: 'furniture', slot: 'light', name: '크리스마스 스탠드', price: 110, unlockLevel: 3, desc: '별이 매달린 스탠드', art: 'lightXmas', isNew: true },
+    /* 새 아이템: 가구 · 벽 장식 */
+    { id: 'fd_decor_petal', cat: 'furniture', slot: 'decorA', name: '벽걸이 꽃가지', price: 70, unlockLevel: 1, desc: '벽에 매단 벚꽃 가지', art: 'decorPetal', isNew: true },
+    { id: 'fd_decor_shellframe', cat: 'furniture', slot: 'decorA', name: '조개 액자', price: 70, unlockLevel: 2, desc: '조개와 파도를 담은 액자', art: 'decorShell', isNew: true },
+    { id: 'fd_decor_mapleframe', cat: 'furniture', slot: 'decorA', name: '단풍 액자', price: 70, unlockLevel: 2, desc: '단풍잎을 눌러 담은 액자', art: 'decorMaple', isNew: true },
+    { id: 'fd_decor_wreath', cat: 'furniture', slot: 'decorA', name: '크리스마스 화환', price: 90, unlockLevel: 2, desc: '문가에 걸어두는 초록 화환', art: 'decorWreath', isNew: true },
+    { id: 'fd_decor_mobile', cat: 'furniture', slot: 'decorA', name: '별 모빌', price: 100, unlockLevel: 3, desc: '천장에서 흔들리는 별', art: 'decorMobile', isNew: true },
+    { id: 'fd_decor_menuboard', cat: 'furniture', slot: 'decorA', name: '카페 메뉴판', price: 70, unlockLevel: 2, desc: '오늘의 메뉴가 적힌 판', art: 'decorMenu', isNew: true },
+    /* 새 아이템: 가구 · 바닥 소품 */
+    { id: 'fd_decor_tree', cat: 'furniture', slot: 'decorB', name: '크리스마스 트리', price: 150, unlockLevel: 3, desc: '전구를 두른 작은 트리', art: 'decorTree', isNew: true },
+    { id: 'fd_decor_gift', cat: 'furniture', slot: 'decorB', name: '선물 상자', price: 60, unlockLevel: 1, desc: '리본이 묶인 선물 상자', art: 'decorGift', isNew: true },
+    { id: 'fd_decor_snowman', cat: 'furniture', slot: 'decorB', name: '눈사람', price: 90, unlockLevel: 2, desc: '목도리 두른 작은 눈사람', art: 'decorSnowman', isNew: true },
+    { id: 'fd_decor_surf', cat: 'furniture', slot: 'decorB', name: '서핑보드', price: 110, unlockLevel: 3, desc: '기대어 세운 서핑보드', art: 'decorSurf', isNew: true },
+    { id: 'fd_decor_coffee', cat: 'furniture', slot: 'decorB', name: '커피 머신', price: 120, unlockLevel: 3, desc: '지글지글 커피 내리는 기계', art: 'decorCoffee', isNew: true },
+    { id: 'fd_decor_lamp', cat: 'furniture', slot: 'decorB', name: '독서등', price: 90, unlockLevel: 2, desc: '책 옆을 밝히는 스탠드', art: 'decorLamp', isNew: true },
+    { id: 'fd_decor_cherry', cat: 'furniture', slot: 'decorB', name: '벚꽃 화분', price: 70, unlockLevel: 1, desc: '분홍 꽃이 핀 작은 화분', art: 'decorCherry', isNew: true },
+
+    /* 새 아이템: 벽지 */
+    { id: 'wp_petal', cat: 'wallpaper', slot: 'wallpaper', name: '꽃잎 벽지', price: 80, unlockLevel: 2, desc: '꽃잎이 흩날리는 벽', art: 'petal', tint: '#F3B6C6', isNew: true },
+    { id: 'wp_wave', cat: 'wallpaper', slot: 'wallpaper', name: '물결 벽지', price: 80, unlockLevel: 2, desc: '잔잔한 물결 무늬', art: 'wave', tint: '#8FCBD6', isNew: true },
+    { id: 'wp_maple', cat: 'wallpaper', slot: 'wallpaper', name: '단풍 벽지', price: 80, unlockLevel: 2, desc: '단풍잎이 내려앉은 벽', art: 'maple', tint: '#D9995F', isNew: true },
+    { id: 'wp_snow', cat: 'wallpaper', slot: 'wallpaper', name: '눈송이 벽지', price: 90, unlockLevel: 3, desc: '눈송이가 내리는 벽', art: 'snow', tint: '#BBD4E8', isNew: true },
+    { id: 'wp_cafe', cat: 'wallpaper', slot: 'wallpaper', name: '카페 벽지', price: 80, unlockLevel: 2, desc: '벽돌과 타일이 섞인 벽', art: 'cafe', tint: '#C89B78', isNew: true },
+
+    /* 새 아이템: 바닥 */
+    { id: 'fl_snow', cat: 'floor', slot: 'floor', name: '눈밭 바닥', price: 80, unlockLevel: 3, desc: '사뿐사뿐 눈이 쌓인 바닥', art: 'snow', tint: '#F4F9FD', isNew: true },
+    { id: 'fl_cafe', cat: 'floor', slot: 'floor', name: '카페 체크 바닥', price: 70, unlockLevel: 2, desc: '커피색 체크 타일', art: 'cafe', tint: '#D8BFA4', isNew: true },
+    { id: 'fl_autumn', cat: 'floor', slot: 'floor', name: '낙엽 바닥', price: 70, unlockLevel: 2, desc: '낙엽이 흩어진 흙빛 바닥', art: 'autumn', tint: '#D5B98F', isNew: true },
+
+    /* 새 아이템: 방 배경 */
+    { id: 'bg_xmas', cat: 'background', slot: 'background', name: '크리스마스 방', price: 180, unlockLevel: 5, desc: '창밖에 눈이 내리는 방', art: 'xmas', isNew: true },
+    { id: 'bg_sea', cat: 'background', slot: 'background', name: '여름 바다', price: 180, unlockLevel: 5, desc: '파도와 햇살이 가득한 바다', art: 'sea', isNew: true },
+    { id: 'bg_autumn', cat: 'background', slot: 'background', name: '가을 단풍', price: 160, unlockLevel: 4, desc: '단풍잎이 흩날리는 마당', art: 'autumn', isNew: true },
+    { id: 'bg_cafe', cat: 'background', slot: 'background', name: '아늑한 카페', price: 170, unlockLevel: 4, desc: '커피 향이 도는 작은 카페', art: 'cafe', isNew: true },
+
+    /* 새 아이템: 앱 컬러 테마 */
+    { id: 'theme_christmas', cat: 'theme', slot: 'theme', themeId: 'christmas', name: '크리스마스', price: 120, unlockLevel: 2, desc: '홀리 레드 컬러', tint: '#C8485C', isNew: true },
+    { id: 'theme_winter', cat: 'theme', slot: 'theme', themeId: 'winter', name: '한겨울', price: 110, unlockLevel: 2, desc: '눈과 얼음빛 컬러', tint: '#6C8FAE', isNew: true },
+    { id: 'theme_blossom', cat: 'theme', slot: 'theme', themeId: 'blossom', name: '벚꽃', price: 110, unlockLevel: 2, desc: '꽃잎이 흩날리는 컬러', tint: '#E07C9E', isNew: true },
+    { id: 'theme_sea', cat: 'theme', slot: 'theme', themeId: 'sea', name: '바다', price: 110, unlockLevel: 2, desc: '파도빛 청록 컬러', tint: '#3C9EB0', isNew: true },
+    { id: 'theme_starnight', cat: 'theme', slot: 'theme', themeId: 'starnight', name: '별밤', price: 120, unlockLevel: 3, desc: '밤하늘 남색 컬러', tint: '#5B5AA6', isNew: true }
   ];
+
+  /* ── 방 테마 세트 ──────────────────────────────────── */
+  /* 벽지·바닥·배경(+대표 소품)이 조화롭게 묶인 구성입니다. */
+  ND.ROOM_SETS = [
+    { id: 'spring', name: '봄 벚꽃', desc: '꽃잎이 흩날리는 포근한 봄방', items: { background: 'bg_blossom', wallpaper: 'wp_petal', floor: 'fl_grass', decorA: 'fd_decor_petal' } },
+    { id: 'summer', name: '여름 바다', desc: '파도와 모래가 반짝이는 방', items: { background: 'bg_sea', wallpaper: 'wp_wave', floor: 'fl_sand', decorA: 'fd_decor_shellframe' } },
+    { id: 'autumn', name: '가을 단풍', desc: '낙엽이 내려앉은 따뜻한 방', items: { background: 'bg_autumn', wallpaper: 'wp_maple', floor: 'fl_autumn', decorA: 'fd_decor_mapleframe' } },
+    { id: 'winter', name: '겨울 크리스마스', desc: '눈과 전구가 반짝이는 방', items: { background: 'bg_xmas', wallpaper: 'wp_snow', floor: 'fl_snow', decorA: 'fd_decor_wreath' } },
+    { id: 'starry', name: '별이 빛나는 밤', desc: '별이 쏟아지는 조용한 방', items: { background: 'bg_night', wallpaper: 'wp_stars', floor: 'fl_marble', decorA: 'fd_decor_mobile' } },
+    { id: 'cafe', name: '아늑한 카페', desc: '커피 향과 독서등이 있는 방', items: { background: 'bg_cafe', wallpaper: 'wp_cafe', floor: 'fl_cafe', decorA: 'fd_decor_menuboard' } }
+  ];
+
+  ND.roomSetById = function (id) {
+    for (var i = 0; i < ND.ROOM_SETS.length; i++) if (ND.ROOM_SETS[i].id === id) return ND.ROOM_SETS[i];
+    return null;
+  };
+
+  ND.habitTemplateById = function (id) {
+    for (var i = 0; i < ND.HABIT_TEMPLATES.length; i++) if (ND.HABIT_TEMPLATES[i].id === id) return ND.HABIT_TEMPLATES[i];
+    return null;
+  };
 
   ND.SHOP_CATS = [
     { id: 'hat', label: '모자' },
@@ -473,6 +634,7 @@
       occurrences: {},
       habits: [],
       habitLog: {},
+      goals: [],           // 2027 목표 (최대 ND.GOAL_LIMIT개)
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }
@@ -489,12 +651,14 @@
           desk: 'fd_desk_basic',
           chair: 'fd_chair_basic',
           decorB: null
-        }
+        },
+        roomSet: null      // 마지막으로 적용한 방 테마 세트 id
       },
       meta: {
         notified: {},
         lastGreetDate: '',
         lastOpenDate: '',
+        reviewSeen: {},    // 연도 -> 확인 시각
         counters: { purchases: 0, roomsChanged: 0 }
       }
     };

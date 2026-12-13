@@ -29,6 +29,10 @@
     roomSlot: 'bed',
     shopGroup: 'wear',
     shopCat: 'hat',
+    shopNewOnly: false,
+    reviewYear: ND.SEASON.reviewYear,
+    reviewData: null,
+    forceSeason: false,
     recordsFilter: 'all',
     sortMode: 'time',
     hideDone: false,
@@ -228,6 +232,61 @@
   }
 
   /* ── 홈 ──────────────────────────────────────────────── */
+  /* ── 연말 시즌 · 목표 공통 ──────────────────────── */
+  function seasonInfo() {
+    var s = L.seasonState(L.todayKey());
+    if (ui.forceSeason) s.active = true;
+    return s;
+  }
+
+  function goalRowHtml(goal) {
+    var p = L.goalProgress(state, goal);
+    var cat = ND.categoryById(goal.category);
+    var done = goal.status === 'done';
+    return '<div class="goal-row">' +
+      '<div class="goal-row__top"><span class="goal-row__title">' + esc(goal.title) + '</span>' +
+      '<span class="goal-row__pct">' + (done ? '완료' : p.percent + '%') + '</span></div>' +
+      '<div class="goal-bar' + (done ? ' is-done' : '') + '"><i style="width:' + (done ? 100 : p.percent) + '%"></i></div>' +
+      '<div class="goal-row__meta">' + cat.icon + ' ' + esc(cat.label) + ' · ' + esc(done ? '목표를 이뤘어요' : L.goalDetailText(p)) + '</div>' +
+      '</div>';
+  }
+
+  function seasonCardHtml(season) {
+    var y = season.reviewYear;
+    var gy = season.goalYear;
+    var q = L.yearQuickStats(state, y);
+    var goals = L.goalList(state);
+    var art = season.phase === 'january' ? '🎉' : '🎄';
+    var title = season.phase === 'january' ? y + '년, 잘 보냈어요' : y + '년, 돌아보기';
+    return '<section class="section"><div class="season-card">' +
+      '<span class="season-card__glow"></span><span class="season-card__art" aria-hidden="true">' + art + '</span>' +
+      '<div class="season-card__top"><span class="season-card__eyebrow">' + y + ' → ' + gy + '</span>' +
+      '<span class="season-card__badge">연말 시즌</span></div>' +
+      '<div class="season-card__title">' + title + '</div>' +
+      '<div class="season-card__desc">한 해의 작은 실천을 모아 정리하고, 새해 목표를 세워봐요.</div>' +
+      '<div class="season-card__stats">' +
+      '<span>✅ ' + num(q.tasks) + '개 완료</span>' +
+      '<span>🌿 습관 ' + num(q.habits) + '회</span>' +
+      '<span>📖 기록 ' + num(q.diaryDays) + '일</span>' +
+      (goals.length ? '<span>🎯 목표 ' + goals.length + '개</span>' : '') +
+      '</div>' +
+      '<div class="btn-row">' +
+      '<button class="btn btn--primary btn--sm" type="button" data-act="review-open">결산 보기</button>' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="goals-open">' + gy + ' 목표</button>' +
+      '</div></div></section>';
+  }
+
+  function goalCardHtml() {
+    var gy = ND.SEASON.goalYear;
+    var goals = L.goalList(state);
+    if (!goals.length) return '';
+    return '<section class="section"><div class="card goal-card">' +
+      '<div class="goal-card__head"><h2>' + gy + ' 목표</h2>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="goals-open">관리</button></div>' +
+      goals.map(goalRowHtml).join('') +
+      '</div></section>';
+  }
+
   function viewHome() {
     var t = L.todayKey();
     var ch = ND.characterById(state.profile.characterId);
@@ -270,6 +329,11 @@
       '<div class="xp"><div class="xp__bar"><i style="width:' + Math.round(lv.ratio * 100) + '%"></i></div>' +
       '<div class="xp__labels"><span>' + num(lv.total) + ' XP</span><span>' + (lv.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(lv.remain) + ' XP') + '</span></div></div>' +
       '</div></section>';
+
+    /* 연말 시즌 · 목표 */
+    var season = seasonInfo();
+    if (season.active) html += seasonCardHtml(season);
+    html += goalCardHtml();
 
     /* 오늘 진행 */
     html += '<section class="section"><div class="card progress-card">' +
@@ -462,6 +526,8 @@
 
     if (ui.charTab === 'room') {
       html += '<section class="section">';
+      html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">한 번에 분위기 바꾸기</span></div>';
+      html += '<div class="carousel">' + ND.ROOM_SETS.map(roomSetCardHtml).join('') + '</div>';
       html += '<div class="slot-strip">' + ND.ROOM_SLOTS.map(function (slot) {
         var current = state.inventory.room[slot.id];
         var item = current ? ND.itemById(current) : null;
@@ -488,6 +554,16 @@
       }).join('') + '<button class="swatch" type="button" data-act="shop-open" style="background:var(--surface-3);color:var(--text-mute);font-size:12px" aria-label="테마 상점">+' + '</button></div></div></section>';
 
     return html;
+  }
+
+  function roomSetCardHtml(set) {
+    var st = L.roomSetStatus(state, set.id);
+    if (!st) return '';
+    var meta = st.active ? '적용 중' : (st.missing.length ? st.owned + '/' + st.total + ' 보유' : '바로 적용');
+    return '<button class="set-card' + (st.active ? ' is-active' : '') + '" type="button" data-act="room-set" data-id="' + set.id + '">' +
+      '<span class="set-card__art">' + A.roomSetPreview(set) + '</span>' +
+      '<span class="set-card__body"><span class="set-card__name">' + esc(set.name) + '</span>' +
+      '<span class="set-card__meta">' + esc(meta) + '</span></span></button>';
   }
 
   function roomSlotPanel() {
@@ -843,6 +919,9 @@
     else if (m.type === 'privacy') html = modalPrivacy();
     else if (m.type === 'profile') html = modalProfile();
     else if (m.type === 'habits') html = modalHabits();
+    else if (m.type === 'review') html = modalReview();
+    else if (m.type === 'goals') html = modalGoals();
+    else if (m.type === 'goal') html = modalGoal();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -1064,6 +1143,276 @@
   }
 
   /* ── 기분/일기 ───────────────────────────────────────── */
+  /* ── 연말 결산 ──────────────────────────────────── */
+  function openReview() {
+    var season = seasonInfo();
+    ui.reviewYear = season.reviewYear;
+    ui.reviewData = L.yearReview(state, ui.reviewYear);
+    ui.reviewLine = L.reviewLine(ui.reviewData, state);
+    L.markReviewSeen(state, ui.reviewYear);
+    save();
+    openModal('review');
+  }
+
+  function modalReview() {
+    var r = ui.reviewData || L.yearReview(state, ui.reviewYear || ND.SEASON.reviewYear);
+    var line = ui.reviewLine || L.reviewLine(r, state);
+    var ch = ND.characterById(state.profile.characterId);
+    var gy = ND.SEASON.goalYear;
+    var body = '';
+
+    body += '<div class="review-hero">' +
+      '<div class="review-hero__year">' + r.year + ' YEAR IN REVIEW</div>' +
+      '<div class="review-hero__art">' + A.portraitSvg(ch.id, {
+        expression: r.hasEnough ? 'celebrate' : 'happy',
+        pose: r.hasEnough ? 'celebrate' : 'idle',
+        equipped: state.inventory.equipped,
+        flat: true,
+        reduced: state.settings.animations === 'reduced'
+      }) + '</div>' +
+      '<div class="review-hero__line"><span class="review-hero__emoji" aria-hidden="true">' + line.emoji + '</span> ' + esc(line.text) + '</div>' +
+      '<div class="review-hero__quote">' + esc(r.hasData ? L.reviewCharacterLine(state) : L.characterLine(state, 'comfort')) + '</div>' +
+      '</div>';
+
+    if (!r.hasData) {
+      body += '<div class="btn-row mt-12"><button class="btn btn--soft" type="button" data-act="task-new">할 일 추가</button>' +
+        '<button class="btn btn--soft" type="button" data-act="goals-open">' + gy + ' 목표</button></div>' +
+        '<p class="review-foot-note">기록이 조금 더 쌓이면 완료한 할 일·습관·기분이 여기에 모여요.</p>';
+      return modalShell({
+        title: r.year + ' 돌아보기',
+        sub: '기록이 조금 더 쌓이면 더 풍성해져요',
+        body: body,
+        foot: '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+
+    body += '<div class="review-grid">' +
+      '<div class="review-stat"><span class="review-stat__label">완료한 할 일</span>' +
+      '<span class="review-stat__value">' + num(r.tasks.done) + '<small>개</small></span>' +
+      '<span class="review-stat__sub">계획 ' + num(r.tasks.total) + '개 중 ' + pct(r.tasks.rate) + '%</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">습관 달성률</span>' +
+      '<span class="review-stat__value">' + pct(r.habits.rate) + '<small>%</small></span>' +
+      '<span class="review-stat__sub">' + (r.habits.bestStreak ? '최장 ' + r.habits.bestStreak + '일 연속' : '습관 ' + r.habits.count + '개') + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">기록한 날</span>' +
+      '<span class="review-stat__value">' + num(r.activeDays) + '<small>일</small></span>' +
+      '<span class="review-stat__sub">한 줄 일기 ' + num(r.diaries) + '편</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">지금 레벨</span>' +
+      '<span class="review-stat__value">Lv.' + r.xp.level + '</span>' +
+      '<span class="review-stat__sub">올해 경험치 +' + num(r.xp.earned) + ' XP</span></div>' +
+      '</div>';
+
+    /* 가장 활발한 달 */
+    var maxMonth = 0;
+    r.months.forEach(function (m) { if (m.done > maxMonth) maxMonth = m.done; });
+    if (maxMonth > 0) {
+      body += '<div class="review-block"><div class="review-block__head"><h3>가장 활발한 달</h3>' +
+        '<span>' + (r.bestMonth ? r.bestMonth.month + '월 · ' + r.bestMonth.done + '개' : '') + '</span></div>' +
+        '<div class="review-months">' + r.months.map(function (m) {
+          var h = maxMonth ? Math.max(3, Math.round(m.done / maxMonth * 42)) : 3;
+          return '<div class="review-month' + (r.bestMonth && r.bestMonth.month === m.month ? ' is-best' : '') + '" title="' + m.month + '월 ' + m.done + '개">' +
+            '<i class="review-month__bar" style="height:' + h + 'px"></i>' +
+            '<span class="review-month__label">' + m.month + '</span></div>';
+        }).join('') + '</div></div>';
+    }
+
+    /* 카테고리 */
+    if (r.categories.length) {
+      var top = r.categories[0].count || 1;
+      body += '<div class="review-block"><div class="review-block__head"><h3>무엇에 시간을 썼나요</h3>' +
+        '<span>완료 ' + num(r.tasks.done) + '개</span></div>' +
+        r.categories.map(function (c) {
+          return '<div class="cat-row"><div class="cat-row__top"><span class="cat-row__name">' + c.icon + ' ' + esc(c.label) + '</span>' +
+            '<span class="cat-row__count">' + c.count + '개 · ' + pct(c.ratio) + '%</span></div>' +
+            '<div class="cat-row__bar"><i style="width:' + Math.max(4, Math.round(c.count / top * 100)) + '%"></i></div></div>';
+        }).join('') + '</div>';
+    }
+
+    /* 기분 */
+    if (r.moods.total) {
+      body += '<div class="review-block"><div class="review-block__head"><h3>마음의 날씨</h3><span>' + r.moods.total + '일 기록</span></div>' +
+        '<div class="review-moods">' + r.moods.list.map(function (m) {
+          return '<div class="review-mood"><span class="review-mood__emoji">' + m.emoji + '</span>' +
+            '<span class="review-mood__label">' + esc(m.short) + '</span>' +
+            '<span class="review-mood__bar"><i style="width:' + Math.round(m.ratio * 100) + '%;background:' + m.color + '"></i></span>' +
+            '<span class="review-mood__count">' + m.count + '</span></div>';
+        }).join('') + '</div></div>';
+    }
+
+    /* 요일 */
+    if (r.bestWeekday) {
+      body += '<div class="review-block"><div class="review-block__head"><h3>가장 바쁜 요일</h3>' +
+        '<span>' + esc(r.bestWeekday.label) + '요일 · ' + r.bestWeekday.done + '개</span></div>' +
+        '<div class="review-weekdays">' + r.weekdays.map(function (w) {
+          return '<div class="review-weekday' + (r.bestWeekday.wd === w.wd ? ' is-best' : '') + '">' +
+            '<span class="review-weekday__label">' + w.label + '</span>' +
+            '<span class="review-weekday__value">' + (w.done || '·') + '</span></div>';
+        }).join('') + '</div></div>';
+    }
+
+    /* 업적 */
+    body += '<div class="review-block"><div class="review-block__head"><h3>올해의 업적</h3><span>' + r.achievementCount + '개</span></div>' +
+      (r.achievements.length
+        ? '<div class="review-achv">' + r.achievements.map(function (a) { return '<span>' + a.icon + ' ' + esc(a.name) + '</span>'; }).join('') + '</div>'
+        : '<p class="goal-empty">올해 열린 업적은 아직 없어요. 작은 실천 하나면 바로 열려요.</p>') +
+      '</div>';
+
+    /* 별 포인트 */
+    body += '<div class="review-block"><div class="review-block__head"><h3>별 포인트</h3><span>올해 획득 ' + num(r.xp.pointsEarned) + '개</span></div>' +
+      '<div class="review-grid" style="margin-top:0">' +
+      '<div class="review-stat"><span class="review-stat__label">의상에 썼어요</span><span class="review-stat__value">' + num(r.spent.wear) + '<small>개</small></span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">방에 썼어요</span><span class="review-stat__value">' + num(r.spent.room) + '<small>개</small></span></div>' +
+      '</div></div>';
+
+    body += '<div class="review-foot-note">' + r.from + ' ~ ' + r.upto + ' 기록을 모았어요.<br>' +
+      (r.bestDayStreak >= 2 ? '가장 길게 이어진 날은 ' + r.bestDayStreak + '일 연속이었어요.<br>' : '') +
+      '별 포인트 사용량은 지금 가진 아이템 가격을 합해 계산했어요.</div>';
+
+    return modalShell({
+      title: r.year + ' 돌아보기',
+      sub: '한 해의 작은 실천을 모아봤어요',
+      body: body,
+      foot: '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        '<button class="btn btn--primary" type="button" data-act="goals-open">' + gy + ' 목표 세우기</button>'
+    });
+  }
+
+  /* ── 2027 목표 ───────────────────────────────────── */
+  function goalItemHtml(goal) {
+    var p = L.goalProgress(state, goal);
+    var cat = ND.categoryById(goal.category);
+    var done = goal.status === 'done';
+    var habitNames = (goal.habitIds || []).map(function (id) {
+      var h = L.habitById(state, id);
+      return h ? h.title : null;
+    }).filter(Boolean);
+    return '<div class="goal-item' + (done ? ' is-done' : '') + '">' +
+      '<div class="goal-item__head"><span class="goal-item__title">' + esc(goal.title) + '</span>' +
+      (done ? '<span class="goal-done-badge">완료</span>' : '<span class="goal-item__cat">' + cat.icon + ' ' + esc(cat.label) + '</span>') + '</div>' +
+      (goal.reason ? '<div class="goal-item__reason">' + esc(goal.reason) + '</div>' : '') +
+      '<div class="goal-bar' + (done ? ' is-done' : '') + '"><i style="width:' + (done ? 100 : p.percent) + '%"></i></div>' +
+      '<div class="goal-item__detail">' + (done ? '완료한 목표예요' : p.percent + '% · ' + esc(L.goalDetailText(p))) + '</div>' +
+      (habitNames.length ? '<div class="goal-item__detail">연결한 습관 · ' + esc(habitNames.join(', ')) + '</div>' : '') +
+      '<div class="goal-item__detail">목표일 ' + esc(goal.dueDate) + (goal.progressMode === 'manual' ? ' · 직접 맞춤' : '') + '</div>' +
+      '<div class="goal-item__actions">' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="goal-edit" data-id="' + goal.id + '">수정</button>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="goal-done" data-id="' + goal.id + '">' + (done ? '되돌리기' : '완료') + '</button>' +
+      '<button class="btn btn--danger-ghost btn--sm" type="button" data-act="goal-delete" data-id="' + goal.id + '">삭제</button>' +
+      '</div></div>';
+  }
+
+  function modalGoals() {
+    var list = L.goalList(state);
+    var gy = ND.SEASON.goalYear;
+    var body = '<div class="row row--between" style="margin-bottom:10px">' +
+      '<span class="muted text-sm">' + list.length + ' / ' + ND.GOAL_LIMIT + '개</span>' +
+      '<button class="btn btn--primary btn--sm" type="button" data-act="goal-new"' + (list.filter(function (g) { return g.status !== 'done'; }).length >= ND.GOAL_LIMIT ? ' disabled' : '') + '>새 목표</button></div>';
+
+    if (!list.length) {
+      body += '<div class="empty" style="padding:18px"><span class="empty__icon">🎯</span>' +
+        '<span class="empty__title">' + gy + '년에 이루고 싶은 것을 적어보세요</span>' +
+        '<span class="empty__desc">목표는 최대 ' + ND.GOAL_LIMIT + '개까지. 습관·할 일과 연결하면<br>진행률이 자동으로 채워져요.</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="goal-new">첫 목표 세우기</button></div>';
+    } else {
+      body += '<div class="goal-manage">' + list.map(goalItemHtml).join('') + '</div>';
+    }
+
+    body += '<div class="section-head" style="margin-top:18px"><h2>추천 습관</h2><span class="muted">한 번 눌러 추가</span></div>' +
+      '<div class="tpl-grid">' + ND.HABIT_TEMPLATES.map(function (t) {
+        var has = state.habits.some(function (h) { return h.title === t.title; });
+        return '<button class="tpl-chip' + (has ? ' is-on' : '') + '" type="button" data-act="tpl-add" data-id="' + t.id + '">' +
+          '<span class="tpl-chip__title"><span aria-hidden="true">' + t.emoji + '</span><span>' + esc(t.title) + '</span></span>' +
+          '<span class="tpl-chip__desc">' + (has ? '이미 추가됨' : esc(t.desc)) + '</span></button>';
+      }).join('') + '</div>' +
+      '<p class="field__hint mt-8">추천 습관을 누르면 내 습관에 바로 추가되고, 아래 \u201c수정\u201d에서 목표와 연결할 수 있어요.</p>';
+
+    return modalShell({ title: gy + ' 목표', sub: '작은 목표부터 하나씩', body: body });
+  }
+
+  function blankGoalForm() {
+    return {
+      id: null, title: '', category: 'self', dueDate: ND.GOAL_DEFAULT_DUE,
+      reason: '', habitIds: [], linkCategory: true, progressMode: 'auto', manual: 0
+    };
+  }
+
+  function openGoalEditor(id, fromGoals) {
+    var f = blankGoalForm();
+    if (id) {
+      var g = L.goalById(state, id);
+      if (g) {
+        f = {
+          id: g.id, title: g.title, category: g.category, dueDate: g.dueDate,
+          reason: g.reason || '', habitIds: (g.habitIds || []).slice(),
+          linkCategory: g.linkCategory !== false, progressMode: g.progressMode || 'auto', manual: g.manual || 0
+        };
+      }
+    }
+    ui.form = f;
+    openModal('goal');
+    if (fromGoals) ui.returnTo = { type: 'goals', data: {} };
+  }
+
+  function readGoalForm() {
+    var f = ui.form;
+    if (!f) return;
+    $$('#modal-root [data-field]').forEach(function (inp) {
+      var k = inp.getAttribute('data-field');
+      if (k === 'manual') f.manual = clamp(Number(inp.value) || 0, 0, 100);
+      else if (['title', 'reason', 'dueDate'].indexOf(k) >= 0) f[k] = inp.value;
+    });
+  }
+
+  function modalGoal() {
+    var f = ui.form;
+    var gy = ND.SEASON.goalYear;
+    var body = '<div class="form-stack">' +
+      '<div class="field"><label class="field__label" for="g-title">목표</label>' +
+      '<input class="input" id="g-title" type="text" data-field="title" data-autofocus value="' + esc(f.title) + '" maxlength="80" placeholder="예: 매일 30분 운동하기"></div>' +
+      '<div class="field"><span class="field__label">카테고리</span><div class="opt-row">' + ND.CATEGORIES.map(function (c) {
+        return '<button class="opt' + (f.category === c.id ? ' is-active' : '') + '" type="button" data-act="goal-category" data-value="' + c.id + '">' + c.icon + ' ' + esc(c.label) + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="field"><label class="field__label" for="g-due">목표일</label>' +
+      '<input class="input" id="g-due" type="date" data-field="dueDate" value="' + esc(f.dueDate) + '">' +
+      '<span class="field__hint">보통 ' + gy + '년 12월 31일로 두면 좋아요.</span></div>' +
+      '<div class="field"><label class="field__label" for="g-reason">이유 (선택)</label>' +
+      '<textarea class="textarea" id="g-reason" data-field="reason" maxlength="300" placeholder="왜 이 목표를 세웠나요? 한 줄이면 충분해요.">' + esc(f.reason) + '</textarea></div>';
+
+    body += '<div class="field"><span class="field__label">함께할 습관</span>';
+    if (state.habits.length) {
+      body += '<div class="opt-row">' + state.habits.map(function (h) {
+        var on = f.habitIds.indexOf(h.id) >= 0;
+        return '<button class="opt' + (on ? ' is-active' : '') + '" type="button" data-act="goal-habit" data-id="' + h.id + '">' + ND.categoryById(h.category).icon + ' ' + esc(h.title) + '</button>';
+      }).join('') + '</div>' +
+        '<span class="field__hint">고른 습관의 달성 기록으로 진행률을 계산해요.</span>';
+    } else {
+      body += '<p class="goal-empty">아직 습관이 없어요. 목표 화면의 추천 습관에서 하나 골라보세요.</p>';
+    }
+    body += '</div>';
+
+    body += '<div class="setting-row" style="border:none;padding:2px"><div><div class="setting-row__label">같은 카테고리 할 일도 포함</div>' +
+      '<div class="setting-row__desc">' + esc(ND.categoryById(f.category).label) + ' 할 일의 완료율도 진행률에 넣어요.</div></div>' +
+      '<button class="switch' + (f.linkCategory ? ' is-on' : '') + '" type="button" data-act="goal-linkcat" role="switch" aria-checked="' + (!!f.linkCategory) + '" aria-label="같은 카테고리 할 일 포함"></button></div>';
+
+    body += '<div class="field"><span class="field__label">진행률 계산</span><div class="seg">' +
+      '<button class="seg__btn' + (f.progressMode !== 'manual' ? ' is-active' : '') + '" type="button" data-act="goal-mode" data-value="auto">자동 계산</button>' +
+      '<button class="seg__btn' + (f.progressMode === 'manual' ? ' is-active' : '') + '" type="button" data-act="goal-mode" data-value="manual">직접 맞추기</button></div></div>';
+
+    if (f.progressMode === 'manual') {
+      body += '<div class="field"><span class="field__label">진행률 <span class="range-value">' + f.manual + '%</span></span>' +
+        '<input class="goal-range" type="range" min="0" max="100" step="5" data-field="manual" value="' + f.manual + '" aria-label="목표 진행률">' +
+        '<div class="range-row"><button class="btn btn--ghost btn--sm" type="button" data-act="goal-manual-step" data-step="-10">-10</button>' +
+        '<span class="range-value">' + f.manual + '%</span>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="goal-manual-step" data-step="10">+10</button></div></div>';
+    }
+
+    body += '<p class="field__hint">목표는 최대 ' + ND.GOAL_LIMIT + '개까지 세울 수 있어요.</p></div>';
+
+    var foot = (f.id ? '<button class="btn btn--danger-ghost" type="button" data-act="goal-delete" data-id="' + f.id + '">삭제</button>' : '') +
+      '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--primary" type="button" data-act="goal-save">저장</button>';
+    return modalShell({ title: f.id ? '목표 수정' : '새 목표', sub: '이루고 싶은 것을 적어보세요', body: body, foot: foot });
+  }
+
   function modalDiary() {
     var key = ui.modal.data.key || L.todayKey();
     var log = state.logs[key] || null;
@@ -1123,6 +1472,13 @@
       '<div class="setting-row__desc">' + (state.profile.nickname ? '호칭: ' + esc(state.profile.nickname) : '호칭을 정하면 인사말이 바뀌어요') + '</div></div>' + icon('right') + '</div>' +
       '</div>';
 
+    body += '<div class="setting-group"><div class="setting-group__title">연말 시즌</div>' +
+      '<div class="setting-row setting-row--tap" data-act="review-open"><div><div class="setting-row__label">' + ND.SEASON.reviewYear + ' 돌아보기</div>' +
+      '<div class="setting-row__desc">한 해의 완료·습관·기분·일기를 모아 봐요</div></div>' + icon('right') + '</div>' +
+      '<div class="setting-row setting-row--tap" data-act="goals-open"><div><div class="setting-row__label">' + ND.SEASON.goalYear + ' 목표</div>' +
+      '<div class="setting-row__desc">' + (state.goals && state.goals.length ? state.goals.length + '개 세웠어요' : '새해 목표를 최대 ' + ND.GOAL_LIMIT + '개까지') + '</div></div>' + icon('right') + '</div>' +
+      '</div>';
+
     body += '<div class="setting-group"><div class="setting-group__title">데이터</div>' +
       '<div class="setting-row setting-row--tap" data-act="data-export"><div><div class="setting-row__label">백업 내보내기</div>' +
       '<div class="setting-row__desc">JSON 파일로 저장 (할 일·습관·기록·꾸미기 포함)</div></div>' + icon('download') + '</div>' +
@@ -1153,16 +1509,21 @@
       return g && g.cats.indexOf(c.id) >= 0;
     });
     if (!cats.some(function (c) { return c.id === ui.shopCat; })) ui.shopCat = cats.length ? cats[0].id : 'hat';
-    var items = ND.itemsByCat(ui.shopCat);
+    var allNew = ND.SHOP.filter(function (it) { return it.isNew; });
+    if (!allNew.length) ui.shopNewOnly = false;
+    var items = ui.shopNewOnly ? allNew : ND.itemsByCat(ui.shopCat);
     var lv = ND.levelInfo(state.progress.xp).level;
 
     var body = '<div class="points-bar"><span>' + icon('star', 'ic--sm ic--fill') + ' 별 포인트 ' + num(state.progress.points) + '개</span>' +
       '<span>Lv.' + lv + '</span></div>' +
+      '<div class="shop-bar">' +
+      '<button class="shop-new-toggle' + (ui.shopNewOnly ? ' is-active' : '') + '" type="button" data-act="shop-new-toggle" aria-pressed="' + (ui.shopNewOnly ? 'true' : 'false') + '">✨ 새 아이템 ' + allNew.length + '종</button>' +
+      '<span class="shop-bar__count">전체 ' + ND.SHOP.length + '종</span></div>' +
       '<div class="shop-tabs">' + ND.SHOP_GROUPS.map(function (g) {
-        return '<button class="seg__btn' + (group === g.id ? ' is-active' : '') + '" type="button" data-act="shop-group" data-value="' + g.id + '">' + g.label + '</button>';
+        return '<button class="seg__btn' + (!ui.shopNewOnly && group === g.id ? ' is-active' : '') + '" type="button" data-act="shop-group" data-value="' + g.id + '">' + g.label + '</button>';
       }).join('') + '</div>' +
-      '<div class="shop-cats">' + cats.map(function (c) {
-        return '<button class="shop-cat' + (ui.shopCat === c.id ? ' is-active' : '') + '" type="button" data-act="shop-cat" data-value="' + c.id + '">' + c.label + '</button>';
+      '<div class="shop-cats"' + (ui.shopNewOnly ? ' hidden' : '') + '>' + cats.map(function (c) {
+        return '<button class="shop-cat' + (!ui.shopNewOnly && ui.shopCat === c.id ? ' is-active' : '') + '" type="button" data-act="shop-cat" data-value="' + c.id + '">' + c.label + '</button>';
       }).join('') + '</div>';
 
     body += '<div class="shop-grid">' + items.map(function (it) {
@@ -1187,6 +1548,7 @@
           : '<button class="btn btn--soft btn--sm" type="button" data-act="room-set" data-id="' + it.id + '">놓기</button>';
       }
       return '<div class="shop-item' + (st.owned ? ' is-owned' : '') + (st.locked && !st.owned ? ' is-locked' : '') + '">' +
+        (it.isNew && !st.owned ? '<span class="shop-item__badge">NEW</span>' : '') +
         '<div class="shop-item__art">' + A.itemPreview(it, state) + '</div>' +
         '<div class="shop-item__name">' + esc(it.name) + '</div>' +
         '<div class="shop-item__desc">' + esc(it.desc || '') + '</div>' +
@@ -1289,6 +1651,7 @@
         '<div class="row row--between"><span class="text-sm text-mute">할 일</span><span class="strong">' + s.tasks + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">반복 회차 기록</span><span class="strong">' + s.occurrences + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">습관</span><span class="strong">' + s.habits + '개</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">목표</span><span class="strong">' + (s.goals || 0) + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">기분·일기</span><span class="strong">' + s.logs + '일</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">레벨 / 별</span><span class="strong">Lv.' + s.level + ' · ' + s.points + '</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">아이템</span><span class="strong">' + s.owned + '개</span></div>' +
@@ -1579,6 +1942,7 @@
       openModal('habit');
     },
     'habit-day': function (el) {
+      readHabitForm();
       var d = Number(el.getAttribute('data-day'));
       var i = ui.form.days.indexOf(d);
       if (i >= 0) ui.form.days.splice(i, 1);
@@ -1587,6 +1951,7 @@
       renderModal();
     },
     'habit-category': function (el) {
+      readHabitForm();
       ui.form.category = el.getAttribute('data-value');
       renderModal();
     },
@@ -1713,6 +2078,92 @@
       render();
     },
 
+    /* 연말 시즌 · 목표 */
+    'review-open': function () { openReview(); },
+    'goals-open': function () { Sound.play('open'); openModal('goals'); },
+    'goal-new': function () { Sound.play('open'); openGoalEditor(null, ui.modal && ui.modal.type === 'goals'); },
+    'goal-edit': function (el) { openGoalEditor(el.getAttribute('data-id'), ui.modal && ui.modal.type === 'goals'); },
+    'goal-category': function (el) {
+      readGoalForm();
+      ui.form.category = el.getAttribute('data-value');
+      Sound.play('tap');
+      renderModal();
+    },
+    'goal-habit': function (el) {
+      readGoalForm();
+      var id = el.getAttribute('data-id');
+      var idx = ui.form.habitIds.indexOf(id);
+      if (idx >= 0) ui.form.habitIds.splice(idx, 1);
+      else ui.form.habitIds.push(id);
+      Sound.play('tap');
+      renderModal();
+    },
+    'goal-linkcat': function () {
+      readGoalForm();
+      ui.form.linkCategory = !ui.form.linkCategory;
+      renderModal();
+    },
+    'goal-mode': function (el) {
+      readGoalForm();
+      ui.form.progressMode = el.getAttribute('data-value');
+      Sound.play('tap');
+      renderModal();
+    },
+    'goal-manual-step': function (el) {
+      readGoalForm();
+      ui.form.manual = clamp((Number(ui.form.manual) || 0) + Number(el.getAttribute('data-step')), 0, 100);
+      ui.form.progressMode = 'manual';
+      Sound.play('tap');
+      renderModal();
+    },
+    'goal-save': function () {
+      readGoalForm();
+      var res = L.saveGoal(state, ui.form);
+      if (!res.ok) {
+        toast(res.errors[0] || '목표를 저장하지 못했어요.', { tone: 'danger', icon: '⚠️' });
+        return;
+      }
+      closeModal();
+      Sound.play('complete');
+      toast(res.created ? '목표를 세웠어요' : '목표를 저장했어요', { tone: 'good', icon: '🎯' });
+      commit();
+    },
+    'goal-done': function (el) {
+      var res = L.toggleGoalDone(state, el.getAttribute('data-id'));
+      if (!res.ok) { toast(res.error, { tone: 'danger' }); return; }
+      Sound.play(res.done ? 'complete' : 'tap');
+      toast(res.done ? '목표를 이뤘어요! 정말 멋져요' : '목표를 다시 진행 중으로 되돌렸어요', { tone: 'good', icon: res.done ? '🎉' : '🎯' });
+      if (res.done) burstConfetti(18);
+      commit({ scroll: 'keep' });
+    },
+    'goal-delete': function (el) {
+      var id = (ui.form && ui.modal && ui.modal.type === 'goal') ? ui.form.id : el.getAttribute('data-id');
+      if (!id) return;
+      readGoalForm();
+      askConfirm({
+        title: '목표를 삭제할까요?',
+        desc: '목표만 사라지고 습관·할 일·기록은 그대로 남아요.',
+        okLabel: '삭제', danger: true,
+        action: function () {
+          L.deleteGoal(state, id);
+          ui.returnTo = null;
+          ui.modal = { type: 'goals', data: {} };
+          toast('목표를 삭제했어요', { icon: '🗑️' });
+          commit({ scroll: 'keep' });
+        }
+      });
+    },
+    'tpl-add': function (el) {
+      var res = L.addHabitFromTemplate(state, el.getAttribute('data-id'));
+      if (!res.ok) {
+        toast(res.error || '습관을 추가하지 못했어요.', { tone: res.duplicate ? 'warn' : 'danger', icon: '🌿' });
+        return;
+      }
+      Sound.play('complete');
+      toast('습관에 추가했어요 · ' + res.title, { tone: 'good', icon: '🌿' });
+      commit({ scroll: 'keep' });
+    },
+
     /* 캐릭터 / 꾸미기 */
     'char-tab': function (el) {
       ui.charTab = el.getAttribute('data-tab');
@@ -1739,6 +2190,24 @@
       Sound.play('tap');
       commit({ scroll: 'keep' });
       if (ui.modal && ui.modal.type === 'shop') renderModal();
+    },
+    'room-set': function (el) {
+      var res = L.applyRoomSet(state, el.getAttribute('data-id'));
+      if (!res.ok) {
+        if (res.code === 'missing' && res.set) {
+          var names = res.missing.map(function (id) {
+            var it = ND.itemById(id);
+            return it ? it.name : id;
+          });
+          toast(res.set.name + ' 세트에 ' + res.missing.length + '개가 부족해요 · ' + names.join(', '), { tone: 'warn', icon: '🛍️', duration: 4600 });
+        } else {
+          toast(res.error || '세트를 적용하지 못했어요.', { tone: 'danger', icon: '⚠️' });
+        }
+        return;
+      }
+      Sound.play('buy');
+      toast('방 테마를 바꿨어요', { tone: 'good', icon: '🏠' });
+      commit({ scroll: 'keep' });
     },
     'room-reset': function () {
       askConfirm({
@@ -1822,6 +2291,7 @@
     },
     'shop-group': function (el) {
       ui.shopGroup = el.getAttribute('data-value');
+      ui.shopNewOnly = false;
       var g = null;
       ND.SHOP_GROUPS.forEach(function (x) { if (x.id === ui.shopGroup) g = x; });
       if (g) ui.shopCat = g.cats[0];
@@ -1830,6 +2300,12 @@
     },
     'shop-cat': function (el) {
       ui.shopCat = el.getAttribute('data-value');
+      ui.shopNewOnly = false;
+      Sound.play('tap');
+      renderModal();
+    },
+    'shop-new-toggle': function () {
+      ui.shopNewOnly = !ui.shopNewOnly;
       Sound.play('tap');
       renderModal();
     },
@@ -2292,6 +2768,10 @@
       if (!field) return;
       if (field === 'obName') ui.onboardName = el.value;
       else if (field === 'obTask') ui.onboardTask = el.value;
+      else if (field === 'manual' && ui.form) {
+        ui.form.manual = clamp(Number(el.value) || 0, 0, 100);
+        $$('#modal-root .range-value').forEach(function (n) { n.textContent = ui.form.manual + '%'; });
+      }
       else if (field === 'quickTitle') { /* submit 시 읽음 */ }
     });
 
