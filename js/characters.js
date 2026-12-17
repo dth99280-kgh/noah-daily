@@ -1428,8 +1428,8 @@
         '</linearGradient></defs>';
       s += '<rect x="0" y="0" width="200" height="210" fill="url(#' + u + 'bg)"/>';
       s += '<defs><radialGradient id="' + u + 'shd" cx="50%" cy="50%" r="50%">' +
-        '<stop offset="0%" stop-color="#6B4B38" stop-opacity="0.20"/>' +
-        '<stop offset="62%" stop-color="#6B4B38" stop-opacity="0.09"/>' +
+        '<stop offset="0%" stop-color="#6B4B38" stop-opacity="0.14"/>' +
+        '<stop offset="62%" stop-color="#6B4B38" stop-opacity="0.06"/>' +
         '<stop offset="100%" stop-color="#6B4B38" stop-opacity="0"/>' +
         '</radialGradient></defs>';
       s += '<ellipse cx="100" cy="187" rx="52" ry="13" fill="url(#' + u + 'shd)"/>';
