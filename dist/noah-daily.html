@@ -2290,27 +2290,147 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
 .tpl-chip__desc { font-size: 10px; color: var(--text-mute); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 방 테마 세트 ─────────────────────────────────────────────── */
+.set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .set-card {
-  flex: 0 0 auto;
-  width: 152px;
   border-radius: var(--r-md);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   background: var(--surface);
   overflow: hidden;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  box-shadow: var(--shadow-sm);
 }
-.set-card:active { transform: scale(0.98); }
 .set-card.is-active { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-tint); }
+.set-card.is-previewing { border-color: var(--brand-strong); background: var(--brand-tint); }
+.set-card__hit {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+}
+.set-card__hit:active { transform: scale(0.985); }
 .set-card__art { background: var(--surface-2); overflow: hidden; }
 .set-card__art svg { width: 100%; height: auto; display: block; }
-.set-card__body { padding: 8px 10px 10px; display: grid; gap: 3px; min-width: 0; }
+.set-card__body { padding: 8px 10px 6px; display: grid; gap: 3px; min-width: 0; }
 .set-card__name { font-size: 12.5px; font-weight: 850; }
-.set-card__meta { font-size: 10px; font-weight: 700; color: var(--text-mute); }
+.set-card__meta { font-size: 10px; font-weight: 700; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-card.is-active .set-card__meta { color: var(--brand-ink); }
+.set-card__actions { display: flex; gap: 6px; padding: 0 8px 9px; }
+.set-card__actions .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 11px; min-height: 32px; gap: 3px; }
+.set-card__actions .btn .ic { width: 14px; height: 14px; }
+
+/* 방 세트 미리보기 배너 */
+.preview-banner {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--brand);
+  background: var(--brand-tint);
+  display: grid;
+  gap: 4px;
+}
+.preview-banner__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.preview-banner__title { font-size: 13px; font-weight: 850; color: var(--brand-ink); display: inline-flex; align-items: center; gap: 5px; }
+.preview-banner__meta { font-size: 11px; font-weight: 800; color: var(--brand-strong); white-space: nowrap; }
+.preview-banner__desc { font-size: 11.5px; font-weight: 600; color: var(--text-soft); line-height: 1.45; }
+.room-stage.is-preview .room-svg { filter: saturate(1.02); }
+.room-stage__preview-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 11px;
+  font-weight: 850;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 방 아이템 패널 */
+.item-panel { display: grid; gap: 6px; }
+.item-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.item-panel__title { font-size: 13px; font-weight: 850; }
+.filter-row--tight { padding: 0 0 2px; }
+
+/* 앱 테마 그리드 */
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.theme-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 9px 11px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+}
+.theme-card:active { transform: scale(0.98); }
+.theme-card.is-active { border-color: var(--brand); background: var(--brand-tint); box-shadow: 0 0 0 2px var(--brand-tint); }
+.theme-card.is-locked { background: var(--surface-2); }
+.theme-card.is-locked .theme-card__name { color: var(--text-soft); }
+.theme-card__chip { width: 34px; height: 34px; border-radius: 12px; flex: 0 0 auto; border: 1.5px solid rgba(255, 255, 255, 0.7); }
+.theme-card__body { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.theme-card__name { font-size: 12.5px; font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-card__meta { font-size: 10.5px; font-weight: 700; color: var(--text-mute); display: inline-flex; align-items: center; gap: 3px; }
+.theme-card.is-active .theme-card__meta { color: var(--brand-ink); }
+.theme-card__check { color: var(--brand-strong); display: inline-flex; flex: 0 0 auto; }
+
+/* ── 공유 카드 ───────────────────────────────────────────────── */
+.share-preview {
+  max-width: 340px;
+  margin: 2px auto 0;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(80, 54, 40, 0.18);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.share-preview img { display: block; width: 100%; height: auto; }
+.share-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; justify-content: center; }
+.share-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 800;
+}
+.share-loading {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 44px 12px;
+  text-align: center;
+  color: var(--text-soft);
+}
+.share-loading__ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--brand-soft);
+  border-top-color: var(--brand);
+  animation: shareSpin 0.9s linear infinite;
+}
+@keyframes shareSpin { to { transform: rotate(360deg); } }
 
 /* ── 상점: 새 아이템 ──────────────────────────────────────────── */
 .shop-item { position: relative; }
@@ -2361,9 +2481,11 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
   .review-stat__value { font-size: 17px; }
   .review-hero__line { font-size: 15px; }
   .tpl-grid { grid-template-columns: 1fr; }
-  .set-card { width: 138px; }
+  .set-card { width: auto; }
   .review-mood { grid-template-columns: 20px 46px 1fr 24px; }
   .shop-item__desc { min-height: 24px; }
+  .theme-grid { grid-template-columns: 1fr; }
+  .set-card__actions .btn { font-size: 10.5px; }
 }
 
 </style>
@@ -2408,6 +2530,9 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 4.5h9l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1-1.5z"/><path d="M9 11h6M9 14.5h4"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7-4.4-7-9.1A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.8c0 4.7-7 9.1-7 9.1z"/></symbol>
     <symbol id="i-install" viewBox="0 0 24 24"><rect x="6" y="2.8" width="12" height="18.4" rx="3"/><path d="M12 7v7M9 11.5 12 14.5l3-3"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15.5V3.8M8.5 7.3 12 3.8l3.5 3.5"/><path d="M6 11.5h-.5A1.5 1.5 0 0 0 4 13v6.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5H18"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.4 5.8 12 5.8 21.2 12 21.2 12 17.6 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></symbol>
   </defs>
 </svg>
 
@@ -2471,7 +2596,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.1.0',
+    version: '1.2.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -6720,6 +6845,351 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
 
 </script>
 <script>
+/* js/sharecard.js */
+/* NOAH Daily — sharecard.js
+ * 오늘의 달성 공유 카드(1080×1440 PNG).
+ * SVG로 카드를 그리고 → 이미지로 굽고 → 캔버스에 그려 PNG로 만듭니다.
+ * 외부 라이브러리·네트워크 없이 오프라인에서도 동작합니다.
+ */
+(function () {
+  'use strict';
+
+  var ND = window.ND = window.ND || {};
+
+  var W = 1080;
+  var H = 1440;
+  var PAD = 72;
+  var INNER = W - PAD * 2;               /* 936 */
+  var FONT = "'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,sans-serif";
+  var INK = '#3B2F29';
+  var MUTE = '#8D7C71';
+  var LINE = 'rgba(120, 96, 82, 0.14)';
+
+  function esc(s) { return ND.Art && ND.Art.escape ? ND.Art.escape(s) : String(s == null ? '' : s); }
+  function num(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function clip(s, max) {
+    var str = String(s == null ? '' : s);
+    if (str.length <= max) return str;
+    return str.slice(0, max - 1) + '…';
+  }
+  function paletteOf(state) {
+    var id = (state && state.settings && state.settings.accent) || 'peach';
+    return ND.PALETTES[id] || ND.PALETTES.peach;
+  }
+
+  /* ── 카드에 들어갈 수치 (테스트·미리보기에서도 사용) ── */
+  function stats(state) {
+    var L = ND.Logic;
+    var t = L.todayKey();
+    var day = L.dayInfo(state, t);
+    var lv = ND.levelInfo(state.progress.xp);
+    var ch = ND.characterById(state.profile.characterId);
+    var log = day.log;
+    var mood = log && log.mood ? ND.moodByValue(log.mood) : null;
+    var all = L.goalList(state);
+    var goals = [];
+    all.forEach(function (g) {
+      if (goals.length >= 3) return;
+      var p = L.goalProgress(state, g);
+      goals.push({
+        id: g.id,
+        title: g.title,
+        status: g.status,
+        percent: g.status === 'done' ? 100 : p.percent,
+        detail: L.goalDetailText(p),
+        ratio: g.status === 'done' ? 1 : p.ratio
+      });
+    });
+    var d = L.parseKey(t);
+    return {
+      key: t,
+      dateLabel: d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ND.WEEKDAYS_FULL[L.weekdayOf(t)],
+      shortDate: d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2),
+      done: day.doneCount,
+      total: day.tasks.length,
+      habitsDone: day.habitDone,
+      habitsTotal: day.habits.length,
+      streak: L.dayStreak(state),
+      xp: lv.total,
+      xpRatio: lv.ratio,
+      level: lv.level,
+      remain: lv.remain,
+      maxed: lv.maxed,
+      points: state.progress.points,
+      characterId: ch.id,
+      species: ch.species,
+      characterName: state.profile.characterName || ch.defaultName,
+      moodValue: mood ? mood.value : null,
+      moodLabel: mood ? mood.label : '',
+      moodEmoji: mood ? mood.emoji : '',
+      moodColor: mood ? mood.color : '',
+      note: log && log.note ? log.note : '',
+      goalYear: ND.SEASON.goalYear,
+      goals: goals
+    };
+  }
+
+  /* ── 카드 SVG ─────────────────────────────────────── */
+  function build(state, opts) {
+    opts = opts || {};
+    var s = stats(state);
+    var pal = paletteOf(state);
+    var l = pal.light;
+    var brand = l.brand, strong = l.strong, soft = l.soft, tint = l.tint, ink = l.ink;
+
+    var uid = 'sc' + Math.random().toString(36).slice(2, 8);
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(FONT) + '">');
+    out.push('<defs>' +
+      '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFDFA"/>' +
+      '<stop offset="52%" stop-color="#FFF9F3"/>' +
+      '<stop offset="100%" stop-color="' + tint + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="' + uid + 'hero" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFFFF"/>' +
+      '<stop offset="100%" stop-color="' + soft + '"/>' +
+      '</linearGradient>' +
+      '</defs>');
+
+    /* 배경 */
+    out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'bg)"/>');
+    out.push('<circle cx="985" cy="70" r="215" fill="' + soft + '" opacity="0.55"/>');
+    out.push('<circle cx="60" cy="1345" r="180" fill="' + soft + '" opacity="0.5"/>');
+    out.push('<circle cx="1010" cy="1230" r="86" fill="' + brand + '" opacity="0.10"/>');
+    out.push('<rect x="26" y="26" width="' + (W - 52) + '" height="' + (H - 52) + '" rx="46" fill="none" stroke="' + brand + '" stroke-opacity="0.20" stroke-width="3"/>');
+
+    /* 상단 브랜드 · 날짜 */
+    out.push('<rect x="' + PAD + '" y="72" width="252" height="56" rx="28" fill="' + brand + '"/>');
+    out.push('<text x="' + (PAD + 126) + '" y="110" font-size="27" font-weight="700" fill="' + l.onBrand + '" text-anchor="middle" letter-spacing="1.5">NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="110" font-size="26" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + esc(s.shortDate) + '</text>');
+
+    out.push('<text x="' + PAD + '" y="228" font-size="66" font-weight="800" fill="' + INK + '" letter-spacing="-1">오늘의 달성</text>');
+    out.push('<text x="' + PAD + '" y="274" font-size="27" font-weight="600" fill="' + MUTE + '">' + esc(s.dateLabel) + '</text>');
+
+    /* 캐릭터 패널 */
+    var panelY = 316, panelH = 402;
+    out.push('<rect x="' + PAD + '" y="' + (panelY + 10) + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="' + ink + '" opacity="0.06"/>');
+    out.push('<rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="url(#' + uid + 'hero)" stroke="' + brand + '" stroke-opacity="0.22" stroke-width="2"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="#FFFFFF" opacity="0.75"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="' + brand + '" opacity="0.07"/>');
+
+    /* 캐릭터: viewBox 200×210 비율 유지 */
+    var portrait = ND.Art.portraitSvg(s.characterId, {
+      expression: s.moodValue === null ? 'happy' : ND.Art.expressionFromMood(s.moodValue),
+      pose: 'idle',
+      equipped: state.inventory.equipped,
+      flat: true,
+      reduced: true
+    });
+    var pw = 300, ph = Math.round(pw * 210 / 200);
+    var px = PAD + 205 - pw / 2;
+    var py = panelY + 200 - ph / 2 + 6;
+    out.push(portrait.replace('<svg ', '<svg x="' + Math.round(px) + '" y="' + Math.round(py) + '" width="' + pw + '" height="' + ph + '" '));
+
+    /* 이름 · 레벨 */
+    var infoX = PAD + 400;
+    out.push('<text x="' + infoX + '" y="' + (panelY + 108) + '" font-size="46" font-weight="800" fill="' + INK + '">' + esc(clip(s.characterName, 10)) + '</text>');
+    out.push('<rect x="' + infoX + '" y="' + (panelY + 130) + '" width="132" height="44" rx="22" fill="' + strong + '"/>');
+    out.push('<text x="' + (infoX + 66) + '" y="' + (panelY + 160) + '" font-size="25" font-weight="800" fill="#FFFFFF" text-anchor="middle">Lv.' + s.level + '</text>');
+    out.push('<text x="' + (infoX + 152) + '" y="' + (panelY + 160) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(s.species) + '</text>');
+
+    /* XP 바 */
+    var barX = infoX, barY = panelY + 196, barW = W - PAD - 36 - barX, barH = 16;
+    out.push('<rect x="' + barX + '" y="' + barY + '" width="' + barW + '" height="' + barH + '" rx="8" fill="' + ink + '" opacity="0.10"/>');
+    out.push('<rect x="' + barX + '" y="' + barY + '" width="' + Math.max(8, Math.round(barW * Math.min(1, s.xpRatio))) + '" height="' + barH + '" rx="8" fill="' + brand + '"/>');
+    out.push('<text x="' + barX + '" y="' + (barY + 50) + '" font-size="22" font-weight="700" fill="' + MUTE + '">' + num(s.xp) + ' XP</text>');
+    out.push('<text x="' + (barX + barW) + '" y="' + (barY + 50) + '" font-size="22" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + (s.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(s.remain) + ' XP') + '</text>');
+
+    /* 기분 · 연속 */
+    out.push('<line x1="' + infoX + '" y1="' + (panelY + 268) + '" x2="' + (W - PAD - 36) + '" y2="' + (panelY + 268) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + infoX + '" y="' + (panelY + 306) + '" font-size="23" font-weight="700" fill="' + MUTE + '">오늘의 기분</text>');
+    if (s.moodValue) {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 346) + '" r="28" fill="' + s.moodColor + '" opacity="0.18"/>');
+      out.push('<text x="' + (infoX + 28) + '" y="' + (panelY + 361) + '" font-size="34" text-anchor="middle">' + esc(s.moodEmoji) + '</text>');
+      out.push('<text x="' + (infoX + 72) + '" y="' + (panelY + 362) + '" font-size="30" font-weight="800" fill="' + INK + '">' + esc(s.moodLabel) + '</text>');
+    } else {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 346) + '" r="24" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (infoX + 72) + '" y="' + (panelY + 362) + '" font-size="28" font-weight="700" fill="' + MUTE + '">아직 기록 전</text>');
+    }
+    var streakText = s.streak > 0 ? s.streak + '일 연속 달성' : '오늘도 한 걸음';
+    out.push('<rect x="' + (W - PAD - 36 - 246) + '" y="' + (panelY + 326) + '" width="246" height="52" rx="26" fill="' + soft + '"/>');
+    out.push('<text x="' + (W - PAD - 36 - 123) + '" y="' + (panelY + 360) + '" font-size="24" font-weight="800" fill="' + ink + '" text-anchor="middle">' + esc(streakText) + '</text>');
+
+    /* 수치 타일 */
+    var tileY = 748, tileH = 142, gap = 20;
+    var tileW = Math.floor((INNER - gap * 2) / 3);
+    var tiles = [
+      { label: '완료한 할 일', value: s.done, sub: '/ ' + s.total },
+      { label: '완료한 습관', value: s.habitsDone, sub: '/ ' + s.habitsTotal },
+      { label: '모은 별', value: num(s.points), sub: '개' }
+    ];
+    tiles.forEach(function (tile, i) {
+      var x = PAD + i * (tileW + gap);
+      out.push('<rect x="' + x + '" y="' + (tileY + 8) + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="' + ink + '" opacity="0.05"/>');
+      out.push('<rect x="' + x + '" y="' + tileY + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 52) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(tile.label) + '</text>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 116) + '" font-size="52" font-weight="800" fill="' + INK + '">' + esc(String(tile.value)) +
+        '<tspan font-size="26" font-weight="700" fill="' + MUTE + '"> ' + esc(tile.sub) + '</tspan></text>');
+    });
+
+    /* 목표 */
+    var goalHeadY = 952;
+    out.push('<text x="' + PAD + '" y="' + goalHeadY + '" font-size="34" font-weight="800" fill="' + INK + '">' + s.goalYear + ' 목표</text>');
+    out.push('<text x="' + (W - PAD) + '" y="' + goalHeadY + '" font-size="23" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + (s.goals.length ? s.goals.length + '개 진행 중' : '아직 세운 목표가 없어요') + '</text>');
+
+    var rowY = goalHeadY + 24;
+    var rowH = s.goals.length >= 3 ? 102 : 108;
+    var step = rowH + 10;
+    if (!s.goals.length) {
+      out.push('<rect x="' + PAD + '" y="' + rowY + '" width="' + INNER + '" height="248" rx="30" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 64) + '" font-size="28" font-weight="700" fill="' + INK + '">새해 목표를 세워 보세요</text>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 106) + '" font-size="23" font-weight="600" fill="' + MUTE + '">홈의 목표 카드에서 최대 3개까지 세울 수 있어요.</text>');
+      out.push('<line x1="' + (PAD + 32) + '" y1="' + (rowY + 138) + '" x2="' + (W - PAD - 32) + '" y2="' + (rowY + 138) + '" stroke="' + LINE + '" stroke-width="2" stroke-dasharray="6 8"/>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 182) + '" font-size="23" font-weight="700" fill="' + strong + '">예: 물 2L 마시기 · 하루 30분 걷기</text>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 216) + '" font-size="22" font-weight="600" fill="' + MUTE + '">오늘의 작은 실천이 목표를 채워요.</text>');
+      rowY += 248;
+    } else {
+      s.goals.forEach(function (g) {
+        out.push('<rect x="' + PAD + '" y="' + rowY + '" width="' + INNER + '" height="' + rowH + '" rx="28" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+        out.push('<text x="' + (PAD + 30) + '" y="' + (rowY + 40) + '" font-size="27" font-weight="800" fill="' + INK + '">' + esc(clip(g.title, 24)) + '</text>');
+        out.push('<text x="' + (W - PAD - 30) + '" y="' + (rowY + 40) + '" font-size="25" font-weight="800" fill="' + strong + '" text-anchor="end">' + (g.status === 'done' ? '완료' : g.percent + '%') + '</text>');
+        var bw = INNER - 60;
+        out.push('<rect x="' + (PAD + 30) + '" y="' + (rowY + 56) + '" width="' + bw + '" height="13" rx="7" fill="' + ink + '" opacity="0.10"/>');
+        out.push('<rect x="' + (PAD + 30) + '" y="' + (rowY + 56) + '" width="' + Math.max(7, Math.round(bw * Math.min(1, g.ratio))) + '" height="13" rx="7" fill="' + brand + '"/>');
+        out.push('<text x="' + (PAD + 30) + '" y="' + (rowY + 92) + '" font-size="21" font-weight="600" fill="' + MUTE + '">' + esc(clip(g.detail, 46)) + '</text>');
+        rowY += step;
+      });
+      rowY -= 10;
+    }
+
+    /* 한 줄 일기 (자리가 남을 때만) */
+    if (s.note && rowY + 92 < 1320) {
+      out.push('<rect x="' + PAD + '" y="' + (rowY + 16) + '" width="' + INNER + '" height="76" rx="26" fill="' + soft + '" opacity="0.7"/>');
+      out.push('<text x="' + (PAD + 26) + '" y="' + (rowY + 50) + '" font-size="21" font-weight="700" fill="' + ink + '">오늘의 한 줄</text>');
+      out.push('<text x="' + (PAD + 26) + '" y="' + (rowY + 78) + '" font-size="23" font-weight="700" fill="' + INK + '">' + esc(clip(s.note.replace(/\s+/g, ' '), 38)) + '</text>');
+    }
+
+    /* 푸터 */
+    out.push('<line x1="' + PAD + '" y1="1342" x2="' + (W - PAD) + '" y2="1342" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + PAD + '" y="1384" font-size="25" font-weight="700" fill="' + strong + '">오늘도 한 걸음, NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="1384" font-size="20" font-weight="600" fill="' + MUTE + '" text-anchor="end">dth99280-kgh.github.io/noah-daily</text>');
+
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  /* ── SVG → PNG ─────────────────────────────────────── */
+  function rasterize(svg, cb) {
+    var img = new Image();
+    var done = false;
+    function finish(err, canvas) {
+      if (done) return;
+      done = true;
+      cb(err, canvas);
+    }
+    img.onload = function () {
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFBF7';
+        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(img, 0, 0, W, H);
+        finish(null, canvas);
+      } catch (e) { finish(e); }
+    };
+    img.onerror = function () { finish(new Error('카드 이미지를 만들지 못했어요.')); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* Promise 또는 콜백으로 PNG 데이터를 돌려줍니다. */
+  function png(state, cb) {
+    var promise = new Promise(function (resolve, reject) {
+      var svg;
+      try { svg = build(state); } catch (e) { reject(e); return; }
+      rasterize(svg, function (err, canvas) {
+        if (err) { reject(err); return; }
+        var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
+        function okBlob(blob) {
+          info.blob = blob;
+          info.bytes = blob ? blob.size : 0;
+          try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
+          resolve(info);
+        }
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
+        } else {
+          okBlob(null);
+          info.dataUrl = canvas.toDataURL('image/png');
+        }
+      });
+    });
+    if (cb) {
+      promise.then(function (r) { cb(null, r); }, function (e) { cb(e); });
+    }
+    return promise;
+  }
+
+  function fileName(state) {
+    return 'noah-daily-' + ND.Logic.todayKey() + '.png';
+  }
+
+  /* 내려받기 (사용자가 버튼을 눌렀을 때만 호출) */
+  function download(state) {
+    return png(state).then(function (info) {
+      var a = document.createElement('a');
+      a.href = info.dataUrl || (info.blob ? URL.createObjectURL(info.blob) : '');
+      a.download = fileName(state);
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+      return info;
+    });
+  }
+
+  /* 기기 공유 시트가 파일 공유를 지원하는지 */
+  function canSystemShare() {
+    try {
+      if (!navigator.share || !navigator.canShare || !window.File) return false;
+      var f = new File([new Blob(['1'], { type: 'image/png' })], 'a.png', { type: 'image/png' });
+      return navigator.canShare({ files: [f] });
+    } catch (e) { return false; }
+  }
+
+  function systemShare(state) {
+    return png(state).then(function (info) {
+      var blob = info.blob;
+      if (!blob && info.dataUrl) {
+        var parts = info.dataUrl.split(',');
+        var bin = atob(parts[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        blob = new Blob([arr], { type: 'image/png' });
+      }
+      if (!blob) throw new Error('공유할 이미지를 만들지 못했어요.');
+      var file = new File([blob], fileName(state), { type: 'image/png' });
+      return navigator.share({ files: [file], title: 'NOAH Daily — 오늘의 달성' });
+    });
+  }
+
+  ND.ShareCard = {
+    WIDTH: W,
+    HEIGHT: H,
+    stats: stats,
+    build: build,
+    png: png,
+    download: download,
+    fileName: fileName,
+    canSystemShare: canSystemShare,
+    systemShare: systemShare
+  };
+})();
+
+</script>
+<script>
 /* js/sound.js */
 /* NOAH Daily — sound.js
  * Web Audio API로 만드는 부드러운 효과음. 설정에서 끌 수 있습니다.
@@ -6857,9 +7327,13 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     calSelected: L.todayKey(),
     charTab: 'room',
     roomSlot: 'bed',
+    roomOwn: 'owned',
+    setPreview: null,
     shopGroup: 'wear',
     shopCat: 'hat',
+    shopOwn: 'all',
     shopNewOnly: false,
+    share: null,
     reviewYear: ND.SEASON.reviewYear,
     reviewData: null,
     forceSeason: false,
@@ -7138,6 +7612,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     var html = '';
     html += topbar((L.parseKey(t).getMonth() + 1) + '월 ' + L.parseKey(t).getDate() + '일 ' + ND.WEEKDAYS_FULL[L.weekdayOf(t)],
       greeting,
+      '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="achievements-open" aria-label="업적">' + icon('trophy') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
@@ -7327,15 +7802,19 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     var expression = expressionFor(pose, log ? log.mood : null, allDone);
     var name = state.profile.characterName || ch.defaultName;
     var themeItem = L.currentThemeItem(state);
+    var previewSet = ui.setPreview ? ND.roomSetById(ui.setPreview) : null;
+    if (!previewSet) ui.setPreview = null;
+    var previewStatus = previewSet ? L.roomSetStatus(state, previewSet.id) : null;
 
     var html = topbar('나의 작은 친구', '캐릭터',
       '<button class="icon-btn" type="button" data-act="shop-open" aria-label="상점">' + icon('bag') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
     html += '<div class="room-card">' +
-      '<div class="room-stage">' +
-      A.roomSvg(state, { pose: pose, expression: expression, reduced: state.settings.animations === 'reduced' }) +
+      '<div class="room-stage' + (previewSet ? ' is-preview' : '') + '">' +
+      A.roomSvg(previewSet ? previewState(previewSet) : state, { pose: pose, expression: expression, reduced: state.settings.animations === 'reduced' }) +
       '<span class="room-stage__badge">' + esc(ch.species) + ' · ' + esc(name) + '</span>' +
+      (previewSet ? '<span class="room-stage__preview-tag">' + icon('eye', 'ic--sm') + '미리보기</span>' : '') +
       '</div>' +
       '<div class="char-meta">' +
       '<div class="hero__row"><div><div class="hero__name">' + esc(name) + '<span class="badge">Lv.' + lv.level + '</span></div>' +
@@ -7348,6 +7827,19 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       '<button class="btn btn--ghost btn--sm" type="button" data-act="shop-open">상점 열기</button>' +
       '</div></div></div>';
 
+    if (previewSet) {
+      html += '<div class="preview-banner">' +
+        '<div class="preview-banner__top"><span class="preview-banner__title">' + icon('eye', 'ic--sm') + '「' + esc(previewSet.name) + '」 미리보기</span>' +
+        '<span class="preview-banner__meta">' + (previewStatus.missing.length ? previewStatus.owned + '/' + previewStatus.total + ' 보유' : '모두 보유') + '</span></div>' +
+        '<p class="preview-banner__desc">' + esc(previewSet.desc) + (previewStatus.missing.length ? ' · ' + missingSetText(previewStatus) : '') + '</p>' +
+        '<div class="btn-row mt-8">' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="room-preview-close">미리보기 닫기</button>' +
+        (previewStatus.missing.length
+          ? '<button class="btn btn--primary btn--sm" type="button" data-act="set-shop" data-id="' + previewSet.id + '">부족한 아이템 보기</button>'
+          : '<button class="btn btn--primary btn--sm" type="button" data-act="room-set" data-id="' + previewSet.id + '">이 세트로 적용</button>') +
+        '</div></div>';
+    }
+
     /* 탭: 방 꾸미기 / 옷장 */
     html += '<div class="section"><div class="seg" role="tablist">' +
       '<button class="seg__btn' + (ui.charTab === 'room' ? ' is-active' : '') + '" type="button" data-act="char-tab" data-tab="room" role="tab" aria-selected="' + (ui.charTab === 'room') + '">' + icon('home', 'ic--sm') + '방 꾸미기</button>' +
@@ -7356,8 +7848,8 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
 
     if (ui.charTab === 'room') {
       html += '<section class="section">';
-      html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">한 번에 분위기 바꾸기</span></div>';
-      html += '<div class="carousel">' + ND.ROOM_SETS.map(roomSetCardHtml).join('') + '</div>';
+      html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">눌러서 바로 적용 · 미리보기 가능</span></div>';
+      html += '<div class="set-grid">' + ND.ROOM_SETS.map(roomSetCardHtml).join('') + '</div>';
       html += '<div class="slot-strip">' + ND.ROOM_SLOTS.map(function (slot) {
         var current = state.inventory.room[slot.id];
         var item = current ? ND.itemById(current) : null;
@@ -7376,35 +7868,88 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     }
 
     /* 테마 */
-    var ownedThemes = ND.SHOP.filter(function (it) { return it.cat === 'theme' && L.owns(state, it.id); });
-    html += '<section class="section"><div class="section-head"><h2>앱 테마</h2><span class="muted">' + esc(themeItem ? themeItem.name : '웜 피치') + '</span></div>' +
-      '<div class="card card--pad"><div class="swatch-row">' + ownedThemes.map(function (it) {
-        var pal = ND.PALETTES[it.themeId];
-        return '<button class="swatch' + (state.settings.accent === it.themeId ? ' is-active' : '') + '" type="button" data-act="theme-set" data-id="' + it.id + '" style="background:' + pal.light.brand + '" aria-label="' + esc(it.name) + ' 테마" title="' + esc(it.name) + '"></button>';
-      }).join('') + '<button class="swatch" type="button" data-act="shop-open" style="background:var(--surface-3);color:var(--text-mute);font-size:12px" aria-label="테마 상점">+' + '</button></div></div></section>';
+    html += themeSectionHtml();
 
     return html;
+  }
+
+  /* 방 세트 미리보기용 가상 상태 (실제 저장값은 건드리지 않음) */
+  function previewState(set) {
+    var room = {};
+    var cur = state.inventory.room || {};
+    Object.keys(cur).forEach(function (k) { room[k] = cur[k]; });
+    Object.keys(set.items).forEach(function (slot) { room[slot] = set.items[slot]; });
+    return {
+      profile: state.profile,
+      settings: state.settings,
+      inventory: { room: room, equipped: state.inventory.equipped }
+    };
+  }
+
+  function missingSetText(status) {
+    var names = status.missing.map(function (id) {
+      var it = ND.itemById(id);
+      return it ? it.name : id;
+    });
+    return status.missing.length + '개 부족 (' + names.join(', ') + ')';
   }
 
   function roomSetCardHtml(set) {
     var st = L.roomSetStatus(state, set.id);
     if (!st) return '';
-    var meta = st.active ? '적용 중' : (st.missing.length ? st.owned + '/' + st.total + ' 보유' : '바로 적용');
-    return '<button class="set-card' + (st.active ? ' is-active' : '') + '" type="button" data-act="room-set" data-id="' + set.id + '">' +
+    var meta = st.active ? '적용 중' : (st.missing.length ? st.owned + '/' + st.total + ' 보유' : '바로 적용할 수 있어요');
+    var previewing = ui.setPreview === set.id;
+    return '<div class="set-card' + (st.active ? ' is-active' : '') + (previewing ? ' is-previewing' : '') + '">' +
+      '<button class="set-card__hit" type="button" data-act="room-set" data-id="' + set.id + '" aria-label="' + esc(set.name) + ' 세트 적용">' +
       '<span class="set-card__art">' + A.roomSetPreview(set) + '</span>' +
       '<span class="set-card__body"><span class="set-card__name">' + esc(set.name) + '</span>' +
-      '<span class="set-card__meta">' + esc(meta) + '</span></span></button>';
+      '<span class="set-card__meta">' + esc(meta) + '</span></span></button>' +
+      '<div class="set-card__actions">' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="room-preview" data-id="' + set.id + '">' + icon('eye', 'ic--sm') + '미리보기</button>' +
+      (st.active
+        ? '<button class="btn btn--soft btn--sm" type="button" disabled>적용 중</button>'
+        : '<button class="btn btn--primary btn--sm" type="button" data-act="room-set" data-id="' + set.id + '">' + (st.missing.length ? '적용' : '적용') + '</button>') +
+      '</div></div>';
+  }
+
+  function themeSectionHtml() {
+    var themes = ND.SHOP.filter(function (it) { return it.cat === 'theme'; });
+    var ownedThemes = themes.filter(function (it) { return L.owns(state, it.id); });
+    var themeItem = L.currentThemeItem(state);
+    return '<section class="section"><div class="section-head"><h2>앱 테마</h2>' +
+      '<span class="muted">' + esc(themeItem ? themeItem.name : '웜 피치') + ' · ' + ownedThemes.length + '/' + themes.length + ' 보유</span></div>' +
+      '<div class="theme-grid">' + themes.map(function (it) {
+        var pal = ND.PALETTES[it.themeId];
+        var owned = L.owns(state, it.id);
+        var active = state.settings.accent === it.themeId;
+        return '<button class="theme-card' + (active ? ' is-active' : '') + (owned ? '' : ' is-locked') + '" type="button" data-act="' + (owned ? 'theme-set' : 'theme-shop') + '" data-id="' + it.id + '" aria-pressed="' + active + '" aria-label="' + esc(it.name) + (active ? ' 테마 사용 중' : owned ? ' 테마 적용' : ' 테마 잠금') + '">' +
+          '<span class="theme-card__chip" style="background:linear-gradient(135deg,' + pal.light.soft + ' 0%,' + pal.light.brand + ' 100%)"></span>' +
+          '<span class="theme-card__body"><span class="theme-card__name">' + esc(it.name) + '</span>' +
+          '<span class="theme-card__meta">' + (active ? '사용 중' : owned ? '눌러서 적용' : icon('lock', 'ic--sm') + ' ' + num(it.price) + '별') + '</span></span>' +
+          (active ? '<span class="theme-card__check">' + icon('check', 'ic--sm') + '</span>' : '') +
+          '</button>';
+      }).join('') + '</div></section>';
   }
 
   function roomSlotPanel() {
     var slot = ui.roomSlot;
     var slotDef = null;
     ND.ROOM_SLOTS.forEach(function (s) { if (s.id === slot) slotDef = s; });
-    var items = ND.itemsBySlot(slot).filter(function (it) { return L.owns(state, it.id); });
+    var all = ND.itemsBySlot(slot);
+    var ownedItems = all.filter(function (it) { return L.owns(state, it.id); });
+    var items = ui.roomOwn === 'all' ? all : ownedItems;
     var current = state.inventory.room[slot];
     var optional = ['decorA', 'decorB', 'light', 'chair', 'desk', 'bed'].indexOf(slot) >= 0;
 
-    var html = '<div class="carousel">';
+    var html = '<div class="item-panel">' +
+      '<div class="item-panel__head"><span class="item-panel__title">' + (slotDef ? slotDef.icon + ' ' + esc(slotDef.label) : '아이템') +
+      ' 아이템</span><span class="muted text-sm">보유 ' + ownedItems.length + ' / 전체 ' + all.length + '</span></div>' +
+      '<div class="filter-row filter-row--tight">' +
+      '<button class="opt' + (ui.roomOwn === 'owned' ? ' is-active' : '') + '" type="button" data-act="room-own" data-value="owned">보유 중 ' + ownedItems.length + '</button>' +
+      '<button class="opt' + (ui.roomOwn === 'all' ? ' is-active' : '') + '" type="button" data-act="room-own" data-value="all">전체 ' + all.length + '</button>' +
+      '</div>';
+
+    html += '<div class="carousel">';
     if (optional) {
       html += '<button class="item-card' + (!current ? ' is-on' : '') + '" type="button" data-act="room-clear" data-slot="' + slot + '">' +
         '<span class="item-card__art" style="font-size:26px;color:var(--text-mute)">—</span>' +
@@ -7412,11 +7957,22 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     }
     html += items.map(function (it) {
       var on = current === it.id;
-      return '<button class="item-card' + (on ? ' is-on' : '') + '" type="button" data-act="room-set" data-id="' + it.id + '">' +
+      var owned = L.owns(state, it.id);
+      if (!owned) {
+        return '<button class="item-card is-locked" type="button" data-act="item-shop" data-cat="' + it.cat + '" data-id="' + it.id + '">' +
+          '<span class="item-card__art">' + A.itemPreview(it, state) + '</span>' +
+          '<span class="item-card__name">' + esc(it.name) + '</span>' +
+          '<span class="item-card__state">' + icon('lock', 'ic--sm') + ' ' + num(it.price) + '별 · 상점</span></button>';
+      }
+      return '<button class="item-card' + (on ? ' is-on' : '') + '" type="button" data-act="room-place" data-id="' + it.id + '">' +
         '<span class="item-card__art">' + A.itemPreview(it, state) + '</span>' +
         '<span class="item-card__name">' + esc(it.name) + '</span>' +
         '<span class="item-card__state">' + (on ? '사용 중' : '눌러서 적용') + '</span></button>';
     }).join('');
+    html += '</div>';
+    if (!items.length) {
+      html += '<p class="muted text-sm mt-8">이 슬롯에 놓을 수 있는 아이템이 아직 없어요. 상점에서 구매할 수 있어요.</p>';
+    }
     html += '</div>';
     return html;
   }
@@ -7467,6 +8023,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     });
 
     var html = topbar('마음과 하루의 기록', '기록',
+      '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
     html += '<div class="filter-row">' + filters.map(function (f) {
@@ -7483,7 +8040,9 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       '</div></section>';
 
     html += '<section class="section"><div class="section-head"><h2>하루 기록</h2>' +
-      '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + today + '">오늘 기록</button></div>';
+      '<div class="section-head__right">' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="share-open">' + icon('share', 'ic--sm') + '공유 카드</button>' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + today + '">오늘 기록</button></div></div>';
 
     if (!filtered.length) {
       html += '<div class="empty"><span class="empty__icon">🫧</span><span class="empty__title">아직 기록이 없어요</span><span class="empty__desc">기분과 한 줄 일기를 남기면<br>여기에 차곡차곡 쌓여요.</span></div>';
@@ -7562,6 +8121,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     var achievedCount = Object.keys(state.achievements).length;
 
     var html = topbar('성장과 성취', '통계',
+      '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="achievements-open" aria-label="업적">' + icon('trophy') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
@@ -7752,6 +8312,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     else if (m.type === 'review') html = modalReview();
     else if (m.type === 'goals') html = modalGoals();
     else if (m.type === 'goal') html = modalGoal();
+    else if (m.type === 'share') html = modalShare();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -8330,6 +8891,70 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     return modalShell({ title: '설정', body: body });
   }
 
+  /* ── 오늘의 달성 공유 카드 ─────────────────────────── */
+  function openShare() {
+    if (!ND.ShareCard) {
+      toast('공유 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    ui.share = { status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.shareToken = (ui.shareToken || 0) + 1;
+    var token = ui.shareToken;
+    openModal('share', {});
+    ND.ShareCard.png(state).then(function (info) {
+      if (token !== ui.shareToken || !ui.modal || ui.modal.type !== 'share') return;
+      ui.share = { status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.shareToken || !ui.modal || ui.modal.type !== 'share') return;
+      ui.share = { status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalShare() {
+    var sh = ui.share || { status: 'loading' };
+    var s = ND.ShareCard ? ND.ShareCard.stats(state) : null;
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="오늘의 달성 공유 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        icon('check', 'ic--sm') + ' 할 일 ' + s.done + '/' + s.total,
+        '🌿 습관 ' + s.habitsDone + '/' + s.habitsTotal,
+        s.moodLabel ? s.moodEmoji + ' ' + s.moodLabel : '🙂 기분 미기록',
+        '🐾 ' + esc(s.characterName) + ' Lv.' + s.level,
+        '🎯 ' + s.goalYear + ' 목표 ' + s.goals.length + '개'
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · 오늘 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 “이미지 저장”을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="share-open">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">오늘의 달성 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = '';
+    if (sh.status === 'ready') {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        (ND.ShareCard && ND.ShareCard.canSystemShare() ? '<button class="btn btn--soft" type="button" data-act="share-system">공유</button>' : '') +
+        '<button class="btn btn--primary" type="button" data-act="share-save">PNG 저장</button>';
+    } else {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+    }
+
+    return modalShell({
+      title: '오늘의 달성 공유 카드',
+      sub: '오늘 기록을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
+  }
+
   /* ── 상점 ────────────────────────────────────────────── */
   function modalShop() {
     var group = ui.shopGroup;
@@ -8341,20 +8966,37 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     if (!cats.some(function (c) { return c.id === ui.shopCat; })) ui.shopCat = cats.length ? cats[0].id : 'hat';
     var allNew = ND.SHOP.filter(function (it) { return it.isNew; });
     if (!allNew.length) ui.shopNewOnly = false;
-    var items = ui.shopNewOnly ? allNew : ND.itemsByCat(ui.shopCat);
+    var base = ui.shopNewOnly ? allNew : ND.itemsByCat(ui.shopCat);
+    var ownedInBase = base.filter(function (it) { return L.owns(state, it.id); });
+    var unownedInBase = base.filter(function (it) { return !L.owns(state, it.id); });
+    var items = ui.shopOwn === 'owned' ? ownedInBase : (ui.shopOwn === 'unowned' ? unownedInBase : base);
     var lv = ND.levelInfo(state.progress.xp).level;
+    var catLabel = '';
+    ND.SHOP_CATS.forEach(function (c) { if (c.id === ui.shopCat) catLabel = c.label; });
 
     var body = '<div class="points-bar"><span>' + icon('star', 'ic--sm ic--fill') + ' 별 포인트 ' + num(state.progress.points) + '개</span>' +
       '<span>Lv.' + lv + '</span></div>' +
       '<div class="shop-bar">' +
       '<button class="shop-new-toggle' + (ui.shopNewOnly ? ' is-active' : '') + '" type="button" data-act="shop-new-toggle" aria-pressed="' + (ui.shopNewOnly ? 'true' : 'false') + '">✨ 새 아이템 ' + allNew.length + '종</button>' +
-      '<span class="shop-bar__count">전체 ' + ND.SHOP.length + '종</span></div>' +
+      '<span class="shop-bar__count">' + (ui.shopNewOnly ? '새 아이템' : catLabel) + ' ' + items.length + '종 보기 · 내 보유 ' + ownedInBase.length + '종</span></div>' +
       '<div class="shop-tabs">' + ND.SHOP_GROUPS.map(function (g) {
         return '<button class="seg__btn' + (!ui.shopNewOnly && group === g.id ? ' is-active' : '') + '" type="button" data-act="shop-group" data-value="' + g.id + '">' + g.label + '</button>';
       }).join('') + '</div>' +
       '<div class="shop-cats"' + (ui.shopNewOnly ? ' hidden' : '') + '>' + cats.map(function (c) {
         return '<button class="shop-cat' + (!ui.shopNewOnly && ui.shopCat === c.id ? ' is-active' : '') + '" type="button" data-act="shop-cat" data-value="' + c.id + '">' + c.label + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="filter-row filter-row--tight">' +
+      '<button class="opt' + (ui.shopOwn === 'all' ? ' is-active' : '') + '" type="button" data-act="shop-own" data-value="all">전체 ' + base.length + '</button>' +
+      '<button class="opt' + (ui.shopOwn === 'owned' ? ' is-active' : '') + '" type="button" data-act="shop-own" data-value="owned">보유 중 ' + ownedInBase.length + '</button>' +
+      '<button class="opt' + (ui.shopOwn === 'unowned' ? ' is-active' : '') + '" type="button" data-act="shop-own" data-value="unowned">미보유 ' + unownedInBase.length + '</button>' +
+      '</div>';
+
+    if (!items.length) {
+      body += '<div class="empty"><span class="empty__icon">🛍️</span><span class="empty__title">' +
+        (ui.shopOwn === 'owned' ? '아직 보유한 아이템이 없어요' : ui.shopOwn === 'unowned' ? '이 카테고리를 다 모았어요' : '아이템이 없어요') +
+        '</span><span class="empty__desc">필터를 바꾸거나 다른 카테고리를 살펴 보세요.</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="shop-own" data-value="all">전체 보기</button></div>';
+    }
 
     body += '<div class="shop-grid">' + items.map(function (it) {
       var st = shopItemState(it);
@@ -8375,7 +9017,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       } else {
         action = st.equipped
           ? '<button class="btn btn--soft btn--sm" type="button" data-act="room-clear" data-slot="' + it.slot + '">비우기</button>'
-          : '<button class="btn btn--soft btn--sm" type="button" data-act="room-set" data-id="' + it.id + '">놓기</button>';
+          : '<button class="btn btn--soft btn--sm" type="button" data-act="room-place" data-id="' + it.id + '">놓기</button>';
       }
       return '<div class="shop-item' + (st.owned ? ' is-owned' : '') + (st.locked && !st.owned ? ' is-locked' : '') + '">' +
         (it.isNew && !st.owned ? '<span class="shop-item__badge">NEW</span>' : '') +
@@ -9005,7 +9647,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       Sound.play('tap');
       render();
     },
-    'room-set': function (el) {
+    'room-place': function (el) {
       var res = L.equipRoom(state, el.getAttribute('data-id'));
       if (!res.ok) { toast(res.error, { tone: 'danger', icon: '⚠️' }); return; }
       Sound.play('buy');
@@ -9022,22 +9664,77 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       if (ui.modal && ui.modal.type === 'shop') renderModal();
     },
     'room-set': function (el) {
-      var res = L.applyRoomSet(state, el.getAttribute('data-id'));
+      var setId = el.getAttribute('data-id');
+      var res = L.applyRoomSet(state, setId);
       if (!res.ok) {
         if (res.code === 'missing' && res.set) {
           var names = res.missing.map(function (id) {
             var it = ND.itemById(id);
             return it ? it.name : id;
           });
-          toast(res.set.name + ' 세트에 ' + res.missing.length + '개가 부족해요 · ' + names.join(', '), { tone: 'warn', icon: '🛍️', duration: 4600 });
+          ui.setPreview = res.set.id;
+          toast(res.set.name + ' 세트에 ' + res.missing.length + '개가 부족해요 · ' + names.join(', '), { tone: 'warn', icon: '🛍️', duration: 4400 });
+          commit({ scroll: 'keep' });
         } else {
           toast(res.error || '세트를 적용하지 못했어요.', { tone: 'danger', icon: '⚠️' });
         }
         return;
       }
       Sound.play('buy');
+      ui.setPreview = null;
       toast('방 테마를 바꿨어요', { tone: 'good', icon: '🏠' });
       commit({ scroll: 'keep' });
+    },
+    'room-preview': function (el) {
+      var id = el.getAttribute('data-id');
+      ui.setPreview = ui.setPreview === id ? null : id;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'room-preview-close': function () {
+      ui.setPreview = null;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'set-shop': function (el) {
+      var set = ND.roomSetById(el.getAttribute('data-id'));
+      if (!set) return;
+      var st = L.roomSetStatus(state, set.id);
+      var firstId = st.missing[0];
+      var first = firstId ? ND.itemById(firstId) : null;
+      ui.setPreview = set.id;
+      ui.shopNewOnly = false;
+      if (first) {
+        ui.shopCat = first.cat;
+        ND.SHOP_GROUPS.forEach(function (g) { if (g.cats.indexOf(first.cat) >= 0) ui.shopGroup = g.id; });
+      }
+      ui.shopOwn = 'unowned';
+      openModal('shop');
+      toast(set.name + ' 세트에 ' + st.missing.length + '개가 부족해요. 미보유 아이템만 보여드릴게요.', { tone: 'warn', icon: '🛍️', duration: 3600 });
+    },
+    'room-own': function (el) {
+      ui.roomOwn = el.getAttribute('data-value');
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'item-shop': function (el) {
+      var it = ND.itemById(el.getAttribute('data-id'));
+      if (!it) return;
+      ui.shopNewOnly = false;
+      ui.shopCat = it.cat;
+      ND.SHOP_GROUPS.forEach(function (g) { if (g.cats.indexOf(it.cat) >= 0) ui.shopGroup = g.id; });
+      ui.shopOwn = 'unowned';
+      openModal('shop');
+    },
+    'theme-shop': function (el) {
+      var it = ND.itemById(el.getAttribute('data-id'));
+      if (!it) return;
+      ui.shopNewOnly = false;
+      ui.shopGroup = 'theme';
+      ui.shopCat = 'theme';
+      ui.shopOwn = 'unowned';
+      openModal('shop');
+      toast(it.name + ' 테마는 상점에서 ' + it.price + '별에 살 수 있어요.', { icon: '🎨', duration: 3400 });
     },
     'room-reset': function () {
       askConfirm({
@@ -9115,7 +9812,10 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       var cat = el.getAttribute('data-cat');
       if (cat) {
         ui.shopCat = cat;
-        ui.shopGroup = 'wear';
+        var grp = null;
+        ND.SHOP_GROUPS.forEach(function (g) { if (g.cats.indexOf(cat) >= 0) grp = g.id; });
+        if (grp) ui.shopGroup = grp;
+        ui.shopNewOnly = false;
       }
       openModal('shop');
     },
@@ -9131,6 +9831,11 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     'shop-cat': function (el) {
       ui.shopCat = el.getAttribute('data-value');
       ui.shopNewOnly = false;
+      Sound.play('tap');
+      renderModal();
+    },
+    'shop-own': function (el) {
+      ui.shopOwn = el.getAttribute('data-value') || 'all';
       Sound.play('tap');
       renderModal();
     },
@@ -9169,6 +9874,37 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
 
     /* 업적 */
     'achievements-open': function () { openModal('achievements'); },
+
+    /* 오늘의 달성 공유 카드 */
+    'share-open': function () { openShare(); },
+    'share-save': function () {
+      var sh = ui.share;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.fileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.fileName(state), { tone: 'good', icon: '🖼️', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
+    'share-system': function () {
+      ND.ShareCard.systemShare(state).then(function () {
+        toast('공유 화면을 열었어요', { icon: '📤' });
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('이 브라우저에서는 바로 공유할 수 없어요. PNG로 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      });
+    },
 
     /* 설정 */
     'settings-open': function () { openModal('settings'); },

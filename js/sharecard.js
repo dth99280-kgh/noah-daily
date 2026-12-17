@@ -1,0 +1,341 @@
+/* NOAH Daily — sharecard.js
+ * 오늘의 달성 공유 카드(1080×1440 PNG).
+ * SVG로 카드를 그리고 → 이미지로 굽고 → 캔버스에 그려 PNG로 만듭니다.
+ * 외부 라이브러리·네트워크 없이 오프라인에서도 동작합니다.
+ */
+(function () {
+  'use strict';
+
+  var ND = window.ND = window.ND || {};
+
+  var W = 1080;
+  var H = 1440;
+  var PAD = 72;
+  var INNER = W - PAD * 2;               /* 936 */
+  var FONT = "'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,sans-serif";
+  var INK = '#3B2F29';
+  var MUTE = '#8D7C71';
+  var LINE = 'rgba(120, 96, 82, 0.14)';
+
+  function esc(s) { return ND.Art && ND.Art.escape ? ND.Art.escape(s) : String(s == null ? '' : s); }
+  function num(n) { return String(n == null ? 0 : n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function clip(s, max) {
+    var str = String(s == null ? '' : s);
+    if (str.length <= max) return str;
+    return str.slice(0, max - 1) + '…';
+  }
+  function paletteOf(state) {
+    var id = (state && state.settings && state.settings.accent) || 'peach';
+    return ND.PALETTES[id] || ND.PALETTES.peach;
+  }
+
+  /* ── 카드에 들어갈 수치 (테스트·미리보기에서도 사용) ── */
+  function stats(state) {
+    var L = ND.Logic;
+    var t = L.todayKey();
+    var day = L.dayInfo(state, t);
+    var lv = ND.levelInfo(state.progress.xp);
+    var ch = ND.characterById(state.profile.characterId);
+    var log = day.log;
+    var mood = log && log.mood ? ND.moodByValue(log.mood) : null;
+    var all = L.goalList(state);
+    var goals = [];
+    all.forEach(function (g) {
+      if (goals.length >= 3) return;
+      var p = L.goalProgress(state, g);
+      goals.push({
+        id: g.id,
+        title: g.title,
+        status: g.status,
+        percent: g.status === 'done' ? 100 : p.percent,
+        detail: L.goalDetailText(p),
+        ratio: g.status === 'done' ? 1 : p.ratio
+      });
+    });
+    var d = L.parseKey(t);
+    return {
+      key: t,
+      dateLabel: d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ND.WEEKDAYS_FULL[L.weekdayOf(t)],
+      shortDate: d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2),
+      done: day.doneCount,
+      total: day.tasks.length,
+      habitsDone: day.habitDone,
+      habitsTotal: day.habits.length,
+      streak: L.dayStreak(state),
+      xp: lv.total,
+      xpRatio: lv.ratio,
+      level: lv.level,
+      remain: lv.remain,
+      maxed: lv.maxed,
+      points: state.progress.points,
+      characterId: ch.id,
+      species: ch.species,
+      characterName: state.profile.characterName || ch.defaultName,
+      moodValue: mood ? mood.value : null,
+      moodLabel: mood ? mood.label : '',
+      moodEmoji: mood ? mood.emoji : '',
+      moodColor: mood ? mood.color : '',
+      note: log && log.note ? log.note : '',
+      goalYear: ND.SEASON.goalYear,
+      goals: goals
+    };
+  }
+
+  /* ── 카드 SVG ─────────────────────────────────────── */
+  function build(state, opts) {
+    opts = opts || {};
+    var s = stats(state);
+    var pal = paletteOf(state);
+    var l = pal.light;
+    var brand = l.brand, strong = l.strong, soft = l.soft, tint = l.tint, ink = l.ink;
+
+    var uid = 'sc' + Math.random().toString(36).slice(2, 8);
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(FONT) + '">');
+    out.push('<defs>' +
+      '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFDFA"/>' +
+      '<stop offset="52%" stop-color="#FFF9F3"/>' +
+      '<stop offset="100%" stop-color="' + tint + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="' + uid + 'hero" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFFFF"/>' +
+      '<stop offset="100%" stop-color="' + soft + '"/>' +
+      '</linearGradient>' +
+      '</defs>');
+
+    /* 배경 */
+    out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'bg)"/>');
+    out.push('<circle cx="985" cy="70" r="215" fill="' + soft + '" opacity="0.55"/>');
+    out.push('<circle cx="60" cy="1345" r="180" fill="' + soft + '" opacity="0.5"/>');
+    out.push('<circle cx="1010" cy="1230" r="86" fill="' + brand + '" opacity="0.10"/>');
+    out.push('<rect x="26" y="26" width="' + (W - 52) + '" height="' + (H - 52) + '" rx="46" fill="none" stroke="' + brand + '" stroke-opacity="0.20" stroke-width="3"/>');
+
+    /* 상단 브랜드 · 날짜 */
+    out.push('<rect x="' + PAD + '" y="72" width="252" height="56" rx="28" fill="' + brand + '"/>');
+    out.push('<text x="' + (PAD + 126) + '" y="110" font-size="27" font-weight="700" fill="' + l.onBrand + '" text-anchor="middle" letter-spacing="1.5">NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="110" font-size="26" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + esc(s.shortDate) + '</text>');
+
+    out.push('<text x="' + PAD + '" y="228" font-size="66" font-weight="800" fill="' + INK + '" letter-spacing="-1">오늘의 달성</text>');
+    out.push('<text x="' + PAD + '" y="274" font-size="27" font-weight="600" fill="' + MUTE + '">' + esc(s.dateLabel) + '</text>');
+
+    /* 캐릭터 패널 */
+    var panelY = 316, panelH = 402;
+    out.push('<rect x="' + PAD + '" y="' + (panelY + 10) + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="' + ink + '" opacity="0.06"/>');
+    out.push('<rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="url(#' + uid + 'hero)" stroke="' + brand + '" stroke-opacity="0.22" stroke-width="2"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="#FFFFFF" opacity="0.75"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="' + brand + '" opacity="0.07"/>');
+
+    /* 캐릭터: viewBox 200×210 비율 유지 */
+    var portrait = ND.Art.portraitSvg(s.characterId, {
+      expression: s.moodValue === null ? 'happy' : ND.Art.expressionFromMood(s.moodValue),
+      pose: 'idle',
+      equipped: state.inventory.equipped,
+      flat: true,
+      reduced: true
+    });
+    var pw = 300, ph = Math.round(pw * 210 / 200);
+    var px = PAD + 205 - pw / 2;
+    var py = panelY + 200 - ph / 2 + 6;
+    out.push(portrait.replace('<svg ', '<svg x="' + Math.round(px) + '" y="' + Math.round(py) + '" width="' + pw + '" height="' + ph + '" '));
+
+    /* 이름 · 레벨 */
+    var infoX = PAD + 400;
+    out.push('<text x="' + infoX + '" y="' + (panelY + 108) + '" font-size="46" font-weight="800" fill="' + INK + '">' + esc(clip(s.characterName, 10)) + '</text>');
+    out.push('<rect x="' + infoX + '" y="' + (panelY + 130) + '" width="132" height="44" rx="22" fill="' + strong + '"/>');
+    out.push('<text x="' + (infoX + 66) + '" y="' + (panelY + 160) + '" font-size="25" font-weight="800" fill="#FFFFFF" text-anchor="middle">Lv.' + s.level + '</text>');
+    out.push('<text x="' + (infoX + 152) + '" y="' + (panelY + 160) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(s.species) + '</text>');
+
+    /* XP 바 */
+    var barX = infoX, barY = panelY + 196, barW = W - PAD - 36 - barX, barH = 16;
+    out.push('<rect x="' + barX + '" y="' + barY + '" width="' + barW + '" height="' + barH + '" rx="8" fill="' + ink + '" opacity="0.10"/>');
+    out.push('<rect x="' + barX + '" y="' + barY + '" width="' + Math.max(8, Math.round(barW * Math.min(1, s.xpRatio))) + '" height="' + barH + '" rx="8" fill="' + brand + '"/>');
+    out.push('<text x="' + barX + '" y="' + (barY + 50) + '" font-size="22" font-weight="700" fill="' + MUTE + '">' + num(s.xp) + ' XP</text>');
+    out.push('<text x="' + (barX + barW) + '" y="' + (barY + 50) + '" font-size="22" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + (s.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(s.remain) + ' XP') + '</text>');
+
+    /* 기분 · 연속 */
+    out.push('<line x1="' + infoX + '" y1="' + (panelY + 268) + '" x2="' + (W - PAD - 36) + '" y2="' + (panelY + 268) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + infoX + '" y="' + (panelY + 306) + '" font-size="23" font-weight="700" fill="' + MUTE + '">오늘의 기분</text>');
+    if (s.moodValue) {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 346) + '" r="28" fill="' + s.moodColor + '" opacity="0.18"/>');
+      out.push('<text x="' + (infoX + 28) + '" y="' + (panelY + 361) + '" font-size="34" text-anchor="middle">' + esc(s.moodEmoji) + '</text>');
+      out.push('<text x="' + (infoX + 72) + '" y="' + (panelY + 362) + '" font-size="30" font-weight="800" fill="' + INK + '">' + esc(s.moodLabel) + '</text>');
+    } else {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 346) + '" r="24" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (infoX + 72) + '" y="' + (panelY + 362) + '" font-size="28" font-weight="700" fill="' + MUTE + '">아직 기록 전</text>');
+    }
+    var streakText = s.streak > 0 ? s.streak + '일 연속 달성' : '오늘도 한 걸음';
+    out.push('<rect x="' + (W - PAD - 36 - 246) + '" y="' + (panelY + 326) + '" width="246" height="52" rx="26" fill="' + soft + '"/>');
+    out.push('<text x="' + (W - PAD - 36 - 123) + '" y="' + (panelY + 360) + '" font-size="24" font-weight="800" fill="' + ink + '" text-anchor="middle">' + esc(streakText) + '</text>');
+
+    /* 수치 타일 */
+    var tileY = 748, tileH = 142, gap = 20;
+    var tileW = Math.floor((INNER - gap * 2) / 3);
+    var tiles = [
+      { label: '완료한 할 일', value: s.done, sub: '/ ' + s.total },
+      { label: '완료한 습관', value: s.habitsDone, sub: '/ ' + s.habitsTotal },
+      { label: '모은 별', value: num(s.points), sub: '개' }
+    ];
+    tiles.forEach(function (tile, i) {
+      var x = PAD + i * (tileW + gap);
+      out.push('<rect x="' + x + '" y="' + (tileY + 8) + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="' + ink + '" opacity="0.05"/>');
+      out.push('<rect x="' + x + '" y="' + tileY + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 52) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(tile.label) + '</text>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 116) + '" font-size="52" font-weight="800" fill="' + INK + '">' + esc(String(tile.value)) +
+        '<tspan font-size="26" font-weight="700" fill="' + MUTE + '"> ' + esc(tile.sub) + '</tspan></text>');
+    });
+
+    /* 목표 */
+    var goalHeadY = 952;
+    out.push('<text x="' + PAD + '" y="' + goalHeadY + '" font-size="34" font-weight="800" fill="' + INK + '">' + s.goalYear + ' 목표</text>');
+    out.push('<text x="' + (W - PAD) + '" y="' + goalHeadY + '" font-size="23" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + (s.goals.length ? s.goals.length + '개 진행 중' : '아직 세운 목표가 없어요') + '</text>');
+
+    var rowY = goalHeadY + 24;
+    var rowH = s.goals.length >= 3 ? 102 : 108;
+    var step = rowH + 10;
+    if (!s.goals.length) {
+      out.push('<rect x="' + PAD + '" y="' + rowY + '" width="' + INNER + '" height="248" rx="30" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 64) + '" font-size="28" font-weight="700" fill="' + INK + '">새해 목표를 세워 보세요</text>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 106) + '" font-size="23" font-weight="600" fill="' + MUTE + '">홈의 목표 카드에서 최대 3개까지 세울 수 있어요.</text>');
+      out.push('<line x1="' + (PAD + 32) + '" y1="' + (rowY + 138) + '" x2="' + (W - PAD - 32) + '" y2="' + (rowY + 138) + '" stroke="' + LINE + '" stroke-width="2" stroke-dasharray="6 8"/>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 182) + '" font-size="23" font-weight="700" fill="' + strong + '">예: 물 2L 마시기 · 하루 30분 걷기</text>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + (rowY + 216) + '" font-size="22" font-weight="600" fill="' + MUTE + '">오늘의 작은 실천이 목표를 채워요.</text>');
+      rowY += 248;
+    } else {
+      s.goals.forEach(function (g) {
+        out.push('<rect x="' + PAD + '" y="' + rowY + '" width="' + INNER + '" height="' + rowH + '" rx="28" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+        out.push('<text x="' + (PAD + 30) + '" y="' + (rowY + 40) + '" font-size="27" font-weight="800" fill="' + INK + '">' + esc(clip(g.title, 24)) + '</text>');
+        out.push('<text x="' + (W - PAD - 30) + '" y="' + (rowY + 40) + '" font-size="25" font-weight="800" fill="' + strong + '" text-anchor="end">' + (g.status === 'done' ? '완료' : g.percent + '%') + '</text>');
+        var bw = INNER - 60;
+        out.push('<rect x="' + (PAD + 30) + '" y="' + (rowY + 56) + '" width="' + bw + '" height="13" rx="7" fill="' + ink + '" opacity="0.10"/>');
+        out.push('<rect x="' + (PAD + 30) + '" y="' + (rowY + 56) + '" width="' + Math.max(7, Math.round(bw * Math.min(1, g.ratio))) + '" height="13" rx="7" fill="' + brand + '"/>');
+        out.push('<text x="' + (PAD + 30) + '" y="' + (rowY + 92) + '" font-size="21" font-weight="600" fill="' + MUTE + '">' + esc(clip(g.detail, 46)) + '</text>');
+        rowY += step;
+      });
+      rowY -= 10;
+    }
+
+    /* 한 줄 일기 (자리가 남을 때만) */
+    if (s.note && rowY + 92 < 1320) {
+      out.push('<rect x="' + PAD + '" y="' + (rowY + 16) + '" width="' + INNER + '" height="76" rx="26" fill="' + soft + '" opacity="0.7"/>');
+      out.push('<text x="' + (PAD + 26) + '" y="' + (rowY + 50) + '" font-size="21" font-weight="700" fill="' + ink + '">오늘의 한 줄</text>');
+      out.push('<text x="' + (PAD + 26) + '" y="' + (rowY + 78) + '" font-size="23" font-weight="700" fill="' + INK + '">' + esc(clip(s.note.replace(/\s+/g, ' '), 38)) + '</text>');
+    }
+
+    /* 푸터 */
+    out.push('<line x1="' + PAD + '" y1="1342" x2="' + (W - PAD) + '" y2="1342" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + PAD + '" y="1384" font-size="25" font-weight="700" fill="' + strong + '">오늘도 한 걸음, NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="1384" font-size="20" font-weight="600" fill="' + MUTE + '" text-anchor="end">dth99280-kgh.github.io/noah-daily</text>');
+
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  /* ── SVG → PNG ─────────────────────────────────────── */
+  function rasterize(svg, cb) {
+    var img = new Image();
+    var done = false;
+    function finish(err, canvas) {
+      if (done) return;
+      done = true;
+      cb(err, canvas);
+    }
+    img.onload = function () {
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFBF7';
+        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(img, 0, 0, W, H);
+        finish(null, canvas);
+      } catch (e) { finish(e); }
+    };
+    img.onerror = function () { finish(new Error('카드 이미지를 만들지 못했어요.')); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  /* Promise 또는 콜백으로 PNG 데이터를 돌려줍니다. */
+  function png(state, cb) {
+    var promise = new Promise(function (resolve, reject) {
+      var svg;
+      try { svg = build(state); } catch (e) { reject(e); return; }
+      rasterize(svg, function (err, canvas) {
+        if (err) { reject(err); return; }
+        var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
+        function okBlob(blob) {
+          info.blob = blob;
+          info.bytes = blob ? blob.size : 0;
+          try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
+          resolve(info);
+        }
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
+        } else {
+          okBlob(null);
+          info.dataUrl = canvas.toDataURL('image/png');
+        }
+      });
+    });
+    if (cb) {
+      promise.then(function (r) { cb(null, r); }, function (e) { cb(e); });
+    }
+    return promise;
+  }
+
+  function fileName(state) {
+    return 'noah-daily-' + ND.Logic.todayKey() + '.png';
+  }
+
+  /* 내려받기 (사용자가 버튼을 눌렀을 때만 호출) */
+  function download(state) {
+    return png(state).then(function (info) {
+      var a = document.createElement('a');
+      a.href = info.dataUrl || (info.blob ? URL.createObjectURL(info.blob) : '');
+      a.download = fileName(state);
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+      return info;
+    });
+  }
+
+  /* 기기 공유 시트가 파일 공유를 지원하는지 */
+  function canSystemShare() {
+    try {
+      if (!navigator.share || !navigator.canShare || !window.File) return false;
+      var f = new File([new Blob(['1'], { type: 'image/png' })], 'a.png', { type: 'image/png' });
+      return navigator.canShare({ files: [f] });
+    } catch (e) { return false; }
+  }
+
+  function systemShare(state) {
+    return png(state).then(function (info) {
+      var blob = info.blob;
+      if (!blob && info.dataUrl) {
+        var parts = info.dataUrl.split(',');
+        var bin = atob(parts[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        blob = new Blob([arr], { type: 'image/png' });
+      }
+      if (!blob) throw new Error('공유할 이미지를 만들지 못했어요.');
+      var file = new File([blob], fileName(state), { type: 'image/png' });
+      return navigator.share({ files: [file], title: 'NOAH Daily — 오늘의 달성' });
+    });
+  }
+
+  ND.ShareCard = {
+    WIDTH: W,
+    HEIGHT: H,
+    stats: stats,
+    build: build,
+    png: png,
+    download: download,
+    fileName: fileName,
+    canSystemShare: canSystemShare,
+    systemShare: systemShare
+  };
+})();

@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const VERSION = 'noah-daily-v1.1.0';
+const VERSION = 'noah-daily-v1.2.0';
 const SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const SHELL = [
   './js/storage.js',
   './js/logic.js',
   './js/characters.js',
+  './js/sharecard.js',
   './js/sound.js',
   './js/app.js',
   './icons/icon-192.png',

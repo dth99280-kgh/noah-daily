@@ -27,9 +27,13 @@
     calSelected: L.todayKey(),
     charTab: 'room',
     roomSlot: 'bed',
+    roomOwn: 'owned',
+    setPreview: null,
     shopGroup: 'wear',
     shopCat: 'hat',
+    shopOwn: 'all',
     shopNewOnly: false,
+    share: null,
     reviewYear: ND.SEASON.reviewYear,
     reviewData: null,
     forceSeason: false,
@@ -308,6 +312,7 @@
     var html = '';
     html += topbar((L.parseKey(t).getMonth() + 1) + '월 ' + L.parseKey(t).getDate() + '일 ' + ND.WEEKDAYS_FULL[L.weekdayOf(t)],
       greeting,
+      '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="achievements-open" aria-label="업적">' + icon('trophy') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
@@ -497,15 +502,19 @@
     var expression = expressionFor(pose, log ? log.mood : null, allDone);
     var name = state.profile.characterName || ch.defaultName;
     var themeItem = L.currentThemeItem(state);
+    var previewSet = ui.setPreview ? ND.roomSetById(ui.setPreview) : null;
+    if (!previewSet) ui.setPreview = null;
+    var previewStatus = previewSet ? L.roomSetStatus(state, previewSet.id) : null;
 
     var html = topbar('나의 작은 친구', '캐릭터',
       '<button class="icon-btn" type="button" data-act="shop-open" aria-label="상점">' + icon('bag') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
     html += '<div class="room-card">' +
-      '<div class="room-stage">' +
-      A.roomSvg(state, { pose: pose, expression: expression, reduced: state.settings.animations === 'reduced' }) +
+      '<div class="room-stage' + (previewSet ? ' is-preview' : '') + '">' +
+      A.roomSvg(previewSet ? previewState(previewSet) : state, { pose: pose, expression: expression, reduced: state.settings.animations === 'reduced' }) +
       '<span class="room-stage__badge">' + esc(ch.species) + ' · ' + esc(name) + '</span>' +
+      (previewSet ? '<span class="room-stage__preview-tag">' + icon('eye', 'ic--sm') + '미리보기</span>' : '') +
       '</div>' +
       '<div class="char-meta">' +
       '<div class="hero__row"><div><div class="hero__name">' + esc(name) + '<span class="badge">Lv.' + lv.level + '</span></div>' +
@@ -518,6 +527,19 @@
       '<button class="btn btn--ghost btn--sm" type="button" data-act="shop-open">상점 열기</button>' +
       '</div></div></div>';
 
+    if (previewSet) {
+      html += '<div class="preview-banner">' +
+        '<div class="preview-banner__top"><span class="preview-banner__title">' + icon('eye', 'ic--sm') + '「' + esc(previewSet.name) + '」 미리보기</span>' +
+        '<span class="preview-banner__meta">' + (previewStatus.missing.length ? previewStatus.owned + '/' + previewStatus.total + ' 보유' : '모두 보유') + '</span></div>' +
+        '<p class="preview-banner__desc">' + esc(previewSet.desc) + (previewStatus.missing.length ? ' · ' + missingSetText(previewStatus) : '') + '</p>' +
+        '<div class="btn-row mt-8">' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="room-preview-close">미리보기 닫기</button>' +
+        (previewStatus.missing.length
+          ? '<button class="btn btn--primary btn--sm" type="button" data-act="set-shop" data-id="' + previewSet.id + '">부족한 아이템 보기</button>'
+          : '<button class="btn btn--primary btn--sm" type="button" data-act="room-set" data-id="' + previewSet.id + '">이 세트로 적용</button>') +
+        '</div></div>';
+    }
+
     /* 탭: 방 꾸미기 / 옷장 */
     html += '<div class="section"><div class="seg" role="tablist">' +
       '<button class="seg__btn' + (ui.charTab === 'room' ? ' is-active' : '') + '" type="button" data-act="char-tab" data-tab="room" role="tab" aria-selected="' + (ui.charTab === 'room') + '">' + icon('home', 'ic--sm') + '방 꾸미기</button>' +
@@ -526,8 +548,8 @@
 
     if (ui.charTab === 'room') {
       html += '<section class="section">';
-      html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">한 번에 분위기 바꾸기</span></div>';
-      html += '<div class="carousel">' + ND.ROOM_SETS.map(roomSetCardHtml).join('') + '</div>';
+      html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">눌러서 바로 적용 · 미리보기 가능</span></div>';
+      html += '<div class="set-grid">' + ND.ROOM_SETS.map(roomSetCardHtml).join('') + '</div>';
       html += '<div class="slot-strip">' + ND.ROOM_SLOTS.map(function (slot) {
         var current = state.inventory.room[slot.id];
         var item = current ? ND.itemById(current) : null;
@@ -546,35 +568,88 @@
     }
 
     /* 테마 */
-    var ownedThemes = ND.SHOP.filter(function (it) { return it.cat === 'theme' && L.owns(state, it.id); });
-    html += '<section class="section"><div class="section-head"><h2>앱 테마</h2><span class="muted">' + esc(themeItem ? themeItem.name : '웜 피치') + '</span></div>' +
-      '<div class="card card--pad"><div class="swatch-row">' + ownedThemes.map(function (it) {
-        var pal = ND.PALETTES[it.themeId];
-        return '<button class="swatch' + (state.settings.accent === it.themeId ? ' is-active' : '') + '" type="button" data-act="theme-set" data-id="' + it.id + '" style="background:' + pal.light.brand + '" aria-label="' + esc(it.name) + ' 테마" title="' + esc(it.name) + '"></button>';
-      }).join('') + '<button class="swatch" type="button" data-act="shop-open" style="background:var(--surface-3);color:var(--text-mute);font-size:12px" aria-label="테마 상점">+' + '</button></div></div></section>';
+    html += themeSectionHtml();
 
     return html;
+  }
+
+  /* 방 세트 미리보기용 가상 상태 (실제 저장값은 건드리지 않음) */
+  function previewState(set) {
+    var room = {};
+    var cur = state.inventory.room || {};
+    Object.keys(cur).forEach(function (k) { room[k] = cur[k]; });
+    Object.keys(set.items).forEach(function (slot) { room[slot] = set.items[slot]; });
+    return {
+      profile: state.profile,
+      settings: state.settings,
+      inventory: { room: room, equipped: state.inventory.equipped }
+    };
+  }
+
+  function missingSetText(status) {
+    var names = status.missing.map(function (id) {
+      var it = ND.itemById(id);
+      return it ? it.name : id;
+    });
+    return status.missing.length + '개 부족 (' + names.join(', ') + ')';
   }
 
   function roomSetCardHtml(set) {
     var st = L.roomSetStatus(state, set.id);
     if (!st) return '';
-    var meta = st.active ? '적용 중' : (st.missing.length ? st.owned + '/' + st.total + ' 보유' : '바로 적용');
-    return '<button class="set-card' + (st.active ? ' is-active' : '') + '" type="button" data-act="room-set" data-id="' + set.id + '">' +
+    var meta = st.active ? '적용 중' : (st.missing.length ? st.owned + '/' + st.total + ' 보유' : '바로 적용할 수 있어요');
+    var previewing = ui.setPreview === set.id;
+    return '<div class="set-card' + (st.active ? ' is-active' : '') + (previewing ? ' is-previewing' : '') + '">' +
+      '<button class="set-card__hit" type="button" data-act="room-set" data-id="' + set.id + '" aria-label="' + esc(set.name) + ' 세트 적용">' +
       '<span class="set-card__art">' + A.roomSetPreview(set) + '</span>' +
       '<span class="set-card__body"><span class="set-card__name">' + esc(set.name) + '</span>' +
-      '<span class="set-card__meta">' + esc(meta) + '</span></span></button>';
+      '<span class="set-card__meta">' + esc(meta) + '</span></span></button>' +
+      '<div class="set-card__actions">' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="room-preview" data-id="' + set.id + '">' + icon('eye', 'ic--sm') + '미리보기</button>' +
+      (st.active
+        ? '<button class="btn btn--soft btn--sm" type="button" disabled>적용 중</button>'
+        : '<button class="btn btn--primary btn--sm" type="button" data-act="room-set" data-id="' + set.id + '">' + (st.missing.length ? '적용' : '적용') + '</button>') +
+      '</div></div>';
+  }
+
+  function themeSectionHtml() {
+    var themes = ND.SHOP.filter(function (it) { return it.cat === 'theme'; });
+    var ownedThemes = themes.filter(function (it) { return L.owns(state, it.id); });
+    var themeItem = L.currentThemeItem(state);
+    return '<section class="section"><div class="section-head"><h2>앱 테마</h2>' +
+      '<span class="muted">' + esc(themeItem ? themeItem.name : '웜 피치') + ' · ' + ownedThemes.length + '/' + themes.length + ' 보유</span></div>' +
+      '<div class="theme-grid">' + themes.map(function (it) {
+        var pal = ND.PALETTES[it.themeId];
+        var owned = L.owns(state, it.id);
+        var active = state.settings.accent === it.themeId;
+        return '<button class="theme-card' + (active ? ' is-active' : '') + (owned ? '' : ' is-locked') + '" type="button" data-act="' + (owned ? 'theme-set' : 'theme-shop') + '" data-id="' + it.id + '" aria-pressed="' + active + '" aria-label="' + esc(it.name) + (active ? ' 테마 사용 중' : owned ? ' 테마 적용' : ' 테마 잠금') + '">' +
+          '<span class="theme-card__chip" style="background:linear-gradient(135deg,' + pal.light.soft + ' 0%,' + pal.light.brand + ' 100%)"></span>' +
+          '<span class="theme-card__body"><span class="theme-card__name">' + esc(it.name) + '</span>' +
+          '<span class="theme-card__meta">' + (active ? '사용 중' : owned ? '눌러서 적용' : icon('lock', 'ic--sm') + ' ' + num(it.price) + '별') + '</span></span>' +
+          (active ? '<span class="theme-card__check">' + icon('check', 'ic--sm') + '</span>' : '') +
+          '</button>';
+      }).join('') + '</div></section>';
   }
 
   function roomSlotPanel() {
     var slot = ui.roomSlot;
     var slotDef = null;
     ND.ROOM_SLOTS.forEach(function (s) { if (s.id === slot) slotDef = s; });
-    var items = ND.itemsBySlot(slot).filter(function (it) { return L.owns(state, it.id); });
+    var all = ND.itemsBySlot(slot);
+    var ownedItems = all.filter(function (it) { return L.owns(state, it.id); });
+    var items = ui.roomOwn === 'all' ? all : ownedItems;
     var current = state.inventory.room[slot];
     var optional = ['decorA', 'decorB', 'light', 'chair', 'desk', 'bed'].indexOf(slot) >= 0;
 
-    var html = '<div class="carousel">';
+    var html = '<div class="item-panel">' +
+      '<div class="item-panel__head"><span class="item-panel__title">' + (slotDef ? slotDef.icon + ' ' + esc(slotDef.label) : '아이템') +
+      ' 아이템</span><span class="muted text-sm">보유 ' + ownedItems.length + ' / 전체 ' + all.length + '</span></div>' +
+      '<div class="filter-row filter-row--tight">' +
+      '<button class="opt' + (ui.roomOwn === 'owned' ? ' is-active' : '') + '" type="button" data-act="room-own" data-value="owned">보유 중 ' + ownedItems.length + '</button>' +
+      '<button class="opt' + (ui.roomOwn === 'all' ? ' is-active' : '') + '" type="button" data-act="room-own" data-value="all">전체 ' + all.length + '</button>' +
+      '</div>';
+
+    html += '<div class="carousel">';
     if (optional) {
       html += '<button class="item-card' + (!current ? ' is-on' : '') + '" type="button" data-act="room-clear" data-slot="' + slot + '">' +
         '<span class="item-card__art" style="font-size:26px;color:var(--text-mute)">—</span>' +
@@ -582,11 +657,22 @@
     }
     html += items.map(function (it) {
       var on = current === it.id;
-      return '<button class="item-card' + (on ? ' is-on' : '') + '" type="button" data-act="room-set" data-id="' + it.id + '">' +
+      var owned = L.owns(state, it.id);
+      if (!owned) {
+        return '<button class="item-card is-locked" type="button" data-act="item-shop" data-cat="' + it.cat + '" data-id="' + it.id + '">' +
+          '<span class="item-card__art">' + A.itemPreview(it, state) + '</span>' +
+          '<span class="item-card__name">' + esc(it.name) + '</span>' +
+          '<span class="item-card__state">' + icon('lock', 'ic--sm') + ' ' + num(it.price) + '별 · 상점</span></button>';
+      }
+      return '<button class="item-card' + (on ? ' is-on' : '') + '" type="button" data-act="room-place" data-id="' + it.id + '">' +
         '<span class="item-card__art">' + A.itemPreview(it, state) + '</span>' +
         '<span class="item-card__name">' + esc(it.name) + '</span>' +
         '<span class="item-card__state">' + (on ? '사용 중' : '눌러서 적용') + '</span></button>';
     }).join('');
+    html += '</div>';
+    if (!items.length) {
+      html += '<p class="muted text-sm mt-8">이 슬롯에 놓을 수 있는 아이템이 아직 없어요. 상점에서 구매할 수 있어요.</p>';
+    }
     html += '</div>';
     return html;
   }
@@ -637,6 +723,7 @@
     });
 
     var html = topbar('마음과 하루의 기록', '기록',
+      '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
     html += '<div class="filter-row">' + filters.map(function (f) {
@@ -653,7 +740,9 @@
       '</div></section>';
 
     html += '<section class="section"><div class="section-head"><h2>하루 기록</h2>' +
-      '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + today + '">오늘 기록</button></div>';
+      '<div class="section-head__right">' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="share-open">' + icon('share', 'ic--sm') + '공유 카드</button>' +
+      '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + today + '">오늘 기록</button></div></div>';
 
     if (!filtered.length) {
       html += '<div class="empty"><span class="empty__icon">🫧</span><span class="empty__title">아직 기록이 없어요</span><span class="empty__desc">기분과 한 줄 일기를 남기면<br>여기에 차곡차곡 쌓여요.</span></div>';
@@ -732,6 +821,7 @@
     var achievedCount = Object.keys(state.achievements).length;
 
     var html = topbar('성장과 성취', '통계',
+      '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="achievements-open" aria-label="업적">' + icon('trophy') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
@@ -922,6 +1012,7 @@
     else if (m.type === 'review') html = modalReview();
     else if (m.type === 'goals') html = modalGoals();
     else if (m.type === 'goal') html = modalGoal();
+    else if (m.type === 'share') html = modalShare();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -1500,6 +1591,70 @@
     return modalShell({ title: '설정', body: body });
   }
 
+  /* ── 오늘의 달성 공유 카드 ─────────────────────────── */
+  function openShare() {
+    if (!ND.ShareCard) {
+      toast('공유 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    ui.share = { status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.shareToken = (ui.shareToken || 0) + 1;
+    var token = ui.shareToken;
+    openModal('share', {});
+    ND.ShareCard.png(state).then(function (info) {
+      if (token !== ui.shareToken || !ui.modal || ui.modal.type !== 'share') return;
+      ui.share = { status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.shareToken || !ui.modal || ui.modal.type !== 'share') return;
+      ui.share = { status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalShare() {
+    var sh = ui.share || { status: 'loading' };
+    var s = ND.ShareCard ? ND.ShareCard.stats(state) : null;
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="오늘의 달성 공유 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        icon('check', 'ic--sm') + ' 할 일 ' + s.done + '/' + s.total,
+        '🌿 습관 ' + s.habitsDone + '/' + s.habitsTotal,
+        s.moodLabel ? s.moodEmoji + ' ' + s.moodLabel : '🙂 기분 미기록',
+        '🐾 ' + esc(s.characterName) + ' Lv.' + s.level,
+        '🎯 ' + s.goalYear + ' 목표 ' + s.goals.length + '개'
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · 오늘 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 “이미지 저장”을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="share-open">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">오늘의 달성 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = '';
+    if (sh.status === 'ready') {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        (ND.ShareCard && ND.ShareCard.canSystemShare() ? '<button class="btn btn--soft" type="button" data-act="share-system">공유</button>' : '') +
+        '<button class="btn btn--primary" type="button" data-act="share-save">PNG 저장</button>';
+    } else {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+    }
+
+    return modalShell({
+      title: '오늘의 달성 공유 카드',
+      sub: '오늘 기록을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
+  }
+
   /* ── 상점 ────────────────────────────────────────────── */
   function modalShop() {
     var group = ui.shopGroup;
@@ -1511,20 +1666,37 @@
     if (!cats.some(function (c) { return c.id === ui.shopCat; })) ui.shopCat = cats.length ? cats[0].id : 'hat';
     var allNew = ND.SHOP.filter(function (it) { return it.isNew; });
     if (!allNew.length) ui.shopNewOnly = false;
-    var items = ui.shopNewOnly ? allNew : ND.itemsByCat(ui.shopCat);
+    var base = ui.shopNewOnly ? allNew : ND.itemsByCat(ui.shopCat);
+    var ownedInBase = base.filter(function (it) { return L.owns(state, it.id); });
+    var unownedInBase = base.filter(function (it) { return !L.owns(state, it.id); });
+    var items = ui.shopOwn === 'owned' ? ownedInBase : (ui.shopOwn === 'unowned' ? unownedInBase : base);
     var lv = ND.levelInfo(state.progress.xp).level;
+    var catLabel = '';
+    ND.SHOP_CATS.forEach(function (c) { if (c.id === ui.shopCat) catLabel = c.label; });
 
     var body = '<div class="points-bar"><span>' + icon('star', 'ic--sm ic--fill') + ' 별 포인트 ' + num(state.progress.points) + '개</span>' +
       '<span>Lv.' + lv + '</span></div>' +
       '<div class="shop-bar">' +
       '<button class="shop-new-toggle' + (ui.shopNewOnly ? ' is-active' : '') + '" type="button" data-act="shop-new-toggle" aria-pressed="' + (ui.shopNewOnly ? 'true' : 'false') + '">✨ 새 아이템 ' + allNew.length + '종</button>' +
-      '<span class="shop-bar__count">전체 ' + ND.SHOP.length + '종</span></div>' +
+      '<span class="shop-bar__count">' + (ui.shopNewOnly ? '새 아이템' : catLabel) + ' ' + items.length + '종 보기 · 내 보유 ' + ownedInBase.length + '종</span></div>' +
       '<div class="shop-tabs">' + ND.SHOP_GROUPS.map(function (g) {
         return '<button class="seg__btn' + (!ui.shopNewOnly && group === g.id ? ' is-active' : '') + '" type="button" data-act="shop-group" data-value="' + g.id + '">' + g.label + '</button>';
       }).join('') + '</div>' +
       '<div class="shop-cats"' + (ui.shopNewOnly ? ' hidden' : '') + '>' + cats.map(function (c) {
         return '<button class="shop-cat' + (!ui.shopNewOnly && ui.shopCat === c.id ? ' is-active' : '') + '" type="button" data-act="shop-cat" data-value="' + c.id + '">' + c.label + '</button>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="filter-row filter-row--tight">' +
+      '<button class="opt' + (ui.shopOwn === 'all' ? ' is-active' : '') + '" type="button" data-act="shop-own" data-value="all">전체 ' + base.length + '</button>' +
+      '<button class="opt' + (ui.shopOwn === 'owned' ? ' is-active' : '') + '" type="button" data-act="shop-own" data-value="owned">보유 중 ' + ownedInBase.length + '</button>' +
+      '<button class="opt' + (ui.shopOwn === 'unowned' ? ' is-active' : '') + '" type="button" data-act="shop-own" data-value="unowned">미보유 ' + unownedInBase.length + '</button>' +
+      '</div>';
+
+    if (!items.length) {
+      body += '<div class="empty"><span class="empty__icon">🛍️</span><span class="empty__title">' +
+        (ui.shopOwn === 'owned' ? '아직 보유한 아이템이 없어요' : ui.shopOwn === 'unowned' ? '이 카테고리를 다 모았어요' : '아이템이 없어요') +
+        '</span><span class="empty__desc">필터를 바꾸거나 다른 카테고리를 살펴 보세요.</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="shop-own" data-value="all">전체 보기</button></div>';
+    }
 
     body += '<div class="shop-grid">' + items.map(function (it) {
       var st = shopItemState(it);
@@ -1545,7 +1717,7 @@
       } else {
         action = st.equipped
           ? '<button class="btn btn--soft btn--sm" type="button" data-act="room-clear" data-slot="' + it.slot + '">비우기</button>'
-          : '<button class="btn btn--soft btn--sm" type="button" data-act="room-set" data-id="' + it.id + '">놓기</button>';
+          : '<button class="btn btn--soft btn--sm" type="button" data-act="room-place" data-id="' + it.id + '">놓기</button>';
       }
       return '<div class="shop-item' + (st.owned ? ' is-owned' : '') + (st.locked && !st.owned ? ' is-locked' : '') + '">' +
         (it.isNew && !st.owned ? '<span class="shop-item__badge">NEW</span>' : '') +
@@ -2175,7 +2347,7 @@
       Sound.play('tap');
       render();
     },
-    'room-set': function (el) {
+    'room-place': function (el) {
       var res = L.equipRoom(state, el.getAttribute('data-id'));
       if (!res.ok) { toast(res.error, { tone: 'danger', icon: '⚠️' }); return; }
       Sound.play('buy');
@@ -2192,22 +2364,77 @@
       if (ui.modal && ui.modal.type === 'shop') renderModal();
     },
     'room-set': function (el) {
-      var res = L.applyRoomSet(state, el.getAttribute('data-id'));
+      var setId = el.getAttribute('data-id');
+      var res = L.applyRoomSet(state, setId);
       if (!res.ok) {
         if (res.code === 'missing' && res.set) {
           var names = res.missing.map(function (id) {
             var it = ND.itemById(id);
             return it ? it.name : id;
           });
-          toast(res.set.name + ' 세트에 ' + res.missing.length + '개가 부족해요 · ' + names.join(', '), { tone: 'warn', icon: '🛍️', duration: 4600 });
+          ui.setPreview = res.set.id;
+          toast(res.set.name + ' 세트에 ' + res.missing.length + '개가 부족해요 · ' + names.join(', '), { tone: 'warn', icon: '🛍️', duration: 4400 });
+          commit({ scroll: 'keep' });
         } else {
           toast(res.error || '세트를 적용하지 못했어요.', { tone: 'danger', icon: '⚠️' });
         }
         return;
       }
       Sound.play('buy');
+      ui.setPreview = null;
       toast('방 테마를 바꿨어요', { tone: 'good', icon: '🏠' });
       commit({ scroll: 'keep' });
+    },
+    'room-preview': function (el) {
+      var id = el.getAttribute('data-id');
+      ui.setPreview = ui.setPreview === id ? null : id;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'room-preview-close': function () {
+      ui.setPreview = null;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'set-shop': function (el) {
+      var set = ND.roomSetById(el.getAttribute('data-id'));
+      if (!set) return;
+      var st = L.roomSetStatus(state, set.id);
+      var firstId = st.missing[0];
+      var first = firstId ? ND.itemById(firstId) : null;
+      ui.setPreview = set.id;
+      ui.shopNewOnly = false;
+      if (first) {
+        ui.shopCat = first.cat;
+        ND.SHOP_GROUPS.forEach(function (g) { if (g.cats.indexOf(first.cat) >= 0) ui.shopGroup = g.id; });
+      }
+      ui.shopOwn = 'unowned';
+      openModal('shop');
+      toast(set.name + ' 세트에 ' + st.missing.length + '개가 부족해요. 미보유 아이템만 보여드릴게요.', { tone: 'warn', icon: '🛍️', duration: 3600 });
+    },
+    'room-own': function (el) {
+      ui.roomOwn = el.getAttribute('data-value');
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+    },
+    'item-shop': function (el) {
+      var it = ND.itemById(el.getAttribute('data-id'));
+      if (!it) return;
+      ui.shopNewOnly = false;
+      ui.shopCat = it.cat;
+      ND.SHOP_GROUPS.forEach(function (g) { if (g.cats.indexOf(it.cat) >= 0) ui.shopGroup = g.id; });
+      ui.shopOwn = 'unowned';
+      openModal('shop');
+    },
+    'theme-shop': function (el) {
+      var it = ND.itemById(el.getAttribute('data-id'));
+      if (!it) return;
+      ui.shopNewOnly = false;
+      ui.shopGroup = 'theme';
+      ui.shopCat = 'theme';
+      ui.shopOwn = 'unowned';
+      openModal('shop');
+      toast(it.name + ' 테마는 상점에서 ' + it.price + '별에 살 수 있어요.', { icon: '🎨', duration: 3400 });
     },
     'room-reset': function () {
       askConfirm({
@@ -2285,7 +2512,10 @@
       var cat = el.getAttribute('data-cat');
       if (cat) {
         ui.shopCat = cat;
-        ui.shopGroup = 'wear';
+        var grp = null;
+        ND.SHOP_GROUPS.forEach(function (g) { if (g.cats.indexOf(cat) >= 0) grp = g.id; });
+        if (grp) ui.shopGroup = grp;
+        ui.shopNewOnly = false;
       }
       openModal('shop');
     },
@@ -2301,6 +2531,11 @@
     'shop-cat': function (el) {
       ui.shopCat = el.getAttribute('data-value');
       ui.shopNewOnly = false;
+      Sound.play('tap');
+      renderModal();
+    },
+    'shop-own': function (el) {
+      ui.shopOwn = el.getAttribute('data-value') || 'all';
       Sound.play('tap');
       renderModal();
     },
@@ -2339,6 +2574,37 @@
 
     /* 업적 */
     'achievements-open': function () { openModal('achievements'); },
+
+    /* 오늘의 달성 공유 카드 */
+    'share-open': function () { openShare(); },
+    'share-save': function () {
+      var sh = ui.share;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.fileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.fileName(state), { tone: 'good', icon: '🖼️', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
+    'share-system': function () {
+      ND.ShareCard.systemShare(state).then(function () {
+        toast('공유 화면을 열었어요', { icon: '📤' });
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('이 브라우저에서는 바로 공유할 수 없어요. PNG로 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      });
+    },
 
     /* 설정 */
     'settings-open': function () { openModal('settings'); },

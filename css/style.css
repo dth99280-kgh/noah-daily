@@ -2273,27 +2273,147 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
 .tpl-chip__desc { font-size: 10px; color: var(--text-mute); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── 방 테마 세트 ─────────────────────────────────────────────── */
+.set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .set-card {
-  flex: 0 0 auto;
-  width: 152px;
   border-radius: var(--r-md);
-  border: 1px solid var(--line);
+  border: 1.5px solid var(--line);
   background: var(--surface);
   overflow: hidden;
-  cursor: pointer;
-  padding: 0;
-  text-align: left;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  box-shadow: var(--shadow-sm);
 }
-.set-card:active { transform: scale(0.98); }
 .set-card.is-active { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-tint); }
+.set-card.is-previewing { border-color: var(--brand-strong); background: var(--brand-tint); }
+.set-card__hit {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+}
+.set-card__hit:active { transform: scale(0.985); }
 .set-card__art { background: var(--surface-2); overflow: hidden; }
 .set-card__art svg { width: 100%; height: auto; display: block; }
-.set-card__body { padding: 8px 10px 10px; display: grid; gap: 3px; min-width: 0; }
+.set-card__body { padding: 8px 10px 6px; display: grid; gap: 3px; min-width: 0; }
 .set-card__name { font-size: 12.5px; font-weight: 850; }
-.set-card__meta { font-size: 10px; font-weight: 700; color: var(--text-mute); }
+.set-card__meta { font-size: 10px; font-weight: 700; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-card.is-active .set-card__meta { color: var(--brand-ink); }
+.set-card__actions { display: flex; gap: 6px; padding: 0 8px 9px; }
+.set-card__actions .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 11px; min-height: 32px; gap: 3px; }
+.set-card__actions .btn .ic { width: 14px; height: 14px; }
+
+/* 방 세트 미리보기 배너 */
+.preview-banner {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--brand);
+  background: var(--brand-tint);
+  display: grid;
+  gap: 4px;
+}
+.preview-banner__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.preview-banner__title { font-size: 13px; font-weight: 850; color: var(--brand-ink); display: inline-flex; align-items: center; gap: 5px; }
+.preview-banner__meta { font-size: 11px; font-weight: 800; color: var(--brand-strong); white-space: nowrap; }
+.preview-banner__desc { font-size: 11.5px; font-weight: 600; color: var(--text-soft); line-height: 1.45; }
+.room-stage.is-preview .room-svg { filter: saturate(1.02); }
+.room-stage__preview-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: 11px;
+  font-weight: 850;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 방 아이템 패널 */
+.item-panel { display: grid; gap: 6px; }
+.item-panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.item-panel__title { font-size: 13px; font-weight: 850; }
+.filter-row--tight { padding: 0 0 2px; }
+
+/* 앱 테마 그리드 */
+.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.theme-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 9px 11px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+}
+.theme-card:active { transform: scale(0.98); }
+.theme-card.is-active { border-color: var(--brand); background: var(--brand-tint); box-shadow: 0 0 0 2px var(--brand-tint); }
+.theme-card.is-locked { background: var(--surface-2); }
+.theme-card.is-locked .theme-card__name { color: var(--text-soft); }
+.theme-card__chip { width: 34px; height: 34px; border-radius: 12px; flex: 0 0 auto; border: 1.5px solid rgba(255, 255, 255, 0.7); }
+.theme-card__body { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.theme-card__name { font-size: 12.5px; font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-card__meta { font-size: 10.5px; font-weight: 700; color: var(--text-mute); display: inline-flex; align-items: center; gap: 3px; }
+.theme-card.is-active .theme-card__meta { color: var(--brand-ink); }
+.theme-card__check { color: var(--brand-strong); display: inline-flex; flex: 0 0 auto; }
+
+/* ── 공유 카드 ───────────────────────────────────────────────── */
+.share-preview {
+  max-width: 340px;
+  margin: 2px auto 0;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(80, 54, 40, 0.18);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.share-preview img { display: block; width: 100%; height: auto; }
+.share-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; justify-content: center; }
+.share-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 800;
+}
+.share-loading {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 44px 12px;
+  text-align: center;
+  color: var(--text-soft);
+}
+.share-loading__ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--brand-soft);
+  border-top-color: var(--brand);
+  animation: shareSpin 0.9s linear infinite;
+}
+@keyframes shareSpin { to { transform: rotate(360deg); } }
 
 /* ── 상점: 새 아이템 ──────────────────────────────────────────── */
 .shop-item { position: relative; }
@@ -2344,7 +2464,9 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
   .review-stat__value { font-size: 17px; }
   .review-hero__line { font-size: 15px; }
   .tpl-grid { grid-template-columns: 1fr; }
-  .set-card { width: 138px; }
+  .set-card { width: auto; }
   .review-mood { grid-template-columns: 20px 46px 1fr 24px; }
   .shop-item__desc { min-height: 24px; }
+  .theme-grid { grid-template-columns: 1fr; }
+  .set-card__actions .btn { font-size: 10.5px; }
 }
