@@ -3,12 +3,17 @@
  */
 'use strict';
 
-const VERSION = 'noah-daily-v1.4.1-1';
+const VERSION = 'noah-daily-v1.5.0-1';
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './assets/characters/rabbit.webp',
+  './assets/characters/cat.webp',
+  './assets/characters/dog.webp',
+  './assets/characters/bear.webp',
+  './assets/characters/fox.webp',
   './js/data.js',
   './js/storage.js',
   './js/logic.js',

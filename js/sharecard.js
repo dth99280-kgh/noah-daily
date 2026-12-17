@@ -140,7 +140,8 @@
       pose: 'idle',
       equipped: state.inventory.equipped,
       flat: true,
-      reduced: true
+      reduced: true,
+      embed: true
     });
     var pw = 300, ph = Math.round(pw * 210 / 200);
     var px = PAD + 205 - pw / 2;
@@ -277,24 +278,27 @@
 
   /* Promise 또는 콜백으로 PNG 데이터를 돌려줍니다. */
   function png(state, cb) {
-    var promise = new Promise(function (resolve, reject) {
-      var svg;
-      try { svg = build(state); } catch (e) { reject(e); return; }
-      rasterize(svg, function (err, canvas) {
-        if (err) { reject(err); return; }
-        var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
-        function okBlob(blob) {
-          info.blob = blob;
-          info.bytes = blob ? blob.size : 0;
-          try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
-          resolve(info);
-        }
-        if (canvas.toBlob) {
-          canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
-        } else {
-          okBlob(null);
-          info.dataUrl = canvas.toDataURL('image/png');
-        }
+    var ready = (ND.Art && ND.Art.ensureCharImages) ? ND.Art.ensureCharImages() : Promise.resolve(true);
+    var promise = ready.then(function () {
+      return new Promise(function (resolve, reject) {
+        var svg;
+        try { svg = build(state); } catch (e) { reject(e); return; }
+        rasterize(svg, function (err, canvas) {
+          if (err) { reject(err); return; }
+          var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
+          function okBlob(blob) {
+            info.blob = blob;
+            info.bytes = blob ? blob.size : 0;
+            try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
+            resolve(info);
+          }
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
+          } else {
+            okBlob(null);
+            info.dataUrl = canvas.toDataURL('image/png');
+          }
+        });
       });
     });
     if (cb) {

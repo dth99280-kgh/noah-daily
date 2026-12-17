@@ -516,8 +516,8 @@
     var t = it.tint || '#8A6B57';
     var s = '<g class="glasses">';
     if (it.art === 'round') {
-      s += '<circle cx="82" cy="92" r="15" fill="#FFFFFF" opacity="0.10" stroke="' + t + '" stroke-width="3.4"/>' +
-        '<circle cx="118" cy="92" r="15" fill="#FFFFFF" opacity="0.10" stroke="' + t + '" stroke-width="3.4"/>' +
+      s += '<circle cx="82" cy="92" r="15" fill="#FFFFFF" opacity="0.04" stroke="' + t + '" stroke-width="3.2"/>' +
+        '<circle cx="118" cy="92" r="15" fill="#FFFFFF" opacity="0.04" stroke="' + t + '" stroke-width="3.2"/>' +
         '<path d="M97 92 L103 92" stroke="' + t + '" stroke-width="3.4"/>';
     } else if (it.art === 'sun') {
       s += '<rect x="66" y="80" width="30" height="22" rx="9" fill="' + t + '" opacity="0.9"/>' +
@@ -534,8 +534,8 @@
         '<path d="' + starPath(118, 92, 16, 7) + '" fill="' + t + '" opacity="0.85"/>' +
         '<path d="M96 92 L104 92" stroke="' + t + '" stroke-width="3"/>';
     } else if (it.art === 'snow') {
-      s += '<circle cx="82" cy="92" r="15" fill="#FFFFFF" opacity="0.22" stroke="' + t + '" stroke-width="3"/>' +
-        '<circle cx="118" cy="92" r="15" fill="#FFFFFF" opacity="0.22" stroke="' + t + '" stroke-width="3"/>' +
+      s += '<circle cx="82" cy="92" r="15" fill="#FFFFFF" opacity="0.06" stroke="' + t + '" stroke-width="3"/>' +
+        '<circle cx="118" cy="92" r="15" fill="#FFFFFF" opacity="0.06" stroke="' + t + '" stroke-width="3"/>' +
         '<path d="M97 92 L103 92" stroke="' + t + '" stroke-width="3"/>' +
         '<g stroke="' + t + '" stroke-width="1.6" stroke-linecap="round" opacity="0.9">' +
         '<path d="M82 86 v12 M76.5 89 l11 6 M87.5 89 l-11 6"/>' +
@@ -557,6 +557,112 @@
     return s;
   }
 
+  /* ── 파스텔 일러스트 에셋 (1.5.0) ─────────────────────
+   * 200×200 로컬 좌표계에 맞춰 정규화된 512px WebP. 좌표계는 기존 도형 캐릭터와
+   * 같으므로(발끝 y=188, 머리 꼭대기 y≈36, 몸 중심 x=100) 의상·소품 SVG를
+   * 캐릭터별 앵커로 변환해 그대로 얹습니다.
+   *   eyes : [눈 중심 x, 눈 y, 눈 반간격]   (도형 캐릭터 기준 100, 92, 18)
+   *   head : [머리 중심 x, 머리 꼭대기 y, 머리 폭]  (도형 기준 100, 39, 104)
+   *   body : [몸 중심 x, 어깨 y, 몸 폭]     (도형 기준 100, 118, 84, 발끝 188)
+   */
+  var CHAR_ART = {
+    rabbit: { eyes: [99.9, 85.9, 19.3], head: [99.9, 36, 76], body: [100, 122, 64] },
+    cat: { eyes: [97.2, 82.8, 16.1], head: [97.2, 36, 92], body: [100, 116, 72] },
+    dog: { eyes: [98.9, 86.6, 16.9], head: [98.9, 43, 82], body: [100, 118, 70] },
+    bear: { eyes: [99.6, 86.3, 17.5], head: [99.6, 40, 92], body: [100, 118, 76] },
+    fox: { eyes: [95.5, 93.4, 16.8], head: [95.5, 42, 78], body: [100, 124, 64] }
+  };
+
+  /* 이미지 주소: 화면은 상대 경로(캐시 재사용), 단일 파일(dist)·공유 카드는 data URI */
+  function charArtSrc(id, embed) {
+    var inline = ND.CHAR_IMAGES && ND.CHAR_IMAGES[id];
+    if (inline && (embed || ND.CHAR_EMBED_ONLY)) return inline;
+    return 'assets/characters/' + id + '.webp';
+  }
+
+  function artOf(ch) {
+    return CHAR_ART[ch.id] || CHAR_ART.rabbit;
+  }
+
+  /* 도형 캐릭터 좌표 → 일러스트의 같은 부위로 옮기는 transform */
+  function anchorTransform(kind, art) {
+    if (kind === 'glasses') {
+      var e = art.eyes;
+      var sg = Math.min(e[2] / 18, 1);
+      return 'translate(' + (e[0] - 100 * sg).toFixed(2) + ' ' + (e[1] - 92 * sg).toFixed(2) + ') scale(' + sg.toFixed(3) + ')';
+    }
+    if (kind === 'head') {
+      var h = art.head;
+      var sh = h[2] / 104;
+      return 'translate(' + (h[0] - 100 * sh).toFixed(2) + ' ' + (h[1] - 39 * sh).toFixed(2) + ') scale(' + sh.toFixed(3) + ')';
+    }
+    var b = art.body;
+    var sx = (b[2] / 84) * 0.92;
+    var sy = (178 - b[1]) / 70;
+    return 'translate(' + (b[0] - 100 * sx).toFixed(2) + ' ' + (b[1] - 118 * sy).toFixed(2) + ') scale(' + sx.toFixed(3) + ' ' + sy.toFixed(3) + ')';
+  }
+
+  function artImage(ch, embed) {
+    var src = charArtSrc(ch.id, embed);
+    return '<image class="char-art" x="0" y="0" width="200" height="200" preserveAspectRatio="none" ' +
+      'href="' + esc(src) + '"/>';
+  }
+
+  /* 눈 위에 얹는 눈꺼풀 (잠·위로 표정) — 눈 좌표는 CHAR_ART.eyes 기준 */
+  function eyelidMarkup(ch, expression, art) {
+    if (expression !== 'sleep' && expression !== 'comfort') return '';
+    var e = art.eyes;
+    var k = Math.min(e[2] / 18, 1);
+    var r = 6.4 * k;
+    var y = e[1];
+    var fur = ch.colors.fur;
+    var line = ch.colors.line;
+    var s = '<g class="eyelids">';
+    [e[0] - e[2], e[0] + e[2]].forEach(function (x) {
+      s += '<ellipse cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" rx="' + r.toFixed(2) +
+        '" ry="' + (r * 0.95).toFixed(2) + '" fill="' + fur + '"/>';
+      if (expression === 'sleep') {
+        s += '<path d="M' + (x - r * 0.62).toFixed(2) + ' ' + (y + r * 0.1).toFixed(2) +
+          ' Q' + x.toFixed(2) + ' ' + (y + r * 0.5).toFixed(2) + ' ' + (x + r * 0.62).toFixed(2) + ' ' + (y + r * 0.1).toFixed(2) +
+          '" fill="none" stroke="' + line + '" stroke-width="' + (1.5 * k).toFixed(2) + '" stroke-linecap="round" opacity="0.85"/>';
+      } else {
+        s += '<path d="M' + (x - r * 0.6).toFixed(2) + ' ' + (y + r * 0.26).toFixed(2) +
+          ' Q' + x.toFixed(2) + ' ' + (y - r * 0.16).toFixed(2) + ' ' + (x + r * 0.6).toFixed(2) + ' ' + (y + r * 0.26).toFixed(2) +
+          '" fill="none" stroke="' + line + '" stroke-width="' + (1.5 * k).toFixed(2) + '" stroke-linecap="round" opacity="0.85"/>';
+      }
+    });
+    s += '</g>';
+    return s;
+  }
+
+  /* 표정은 그림 위에 얹는 작은 표정 모티프로 표현합니다 (얼굴은 일러스트 그대로) */
+  function expressionMotif(ch, expression, art) {
+    var e = art.eyes, h = art.head;
+    var topY = h[1];
+    var rightX = h[0] + h[2] * 0.42;
+    var leftX = h[0] - h[2] * 0.42;
+    var s = '';
+    function heart(x, y, size, cls) {
+      var k = size / 10;
+      return '<g class="' + cls + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(2) + ')">' +
+        '<path d="M0 6 C-8 -2 -14 -2 -14 -7 C-14 -12 -8 -13 -4 -9 L0 -5 L4 -9 C8 -13 14 -12 14 -7 C14 -2 8 -2 0 6 Z" fill="#F08C9B" opacity="0.92"/>' +
+        '</g>';
+    }
+    if (expression === 'happy' || expression === 'joy' || expression === 'celebrate') {
+      s += heart(rightX + 8, topY - 8, 9, 'expr-heart expr-heart--1');
+      if (expression !== 'happy') s += heart(leftX - 10, topY - 16, 7, 'expr-heart expr-heart--2');
+    } else if (expression === 'comfort') {
+      s += '<g class="expr-drop" transform="translate(' + (e[0] + e[2] + 6).toFixed(1) + ' ' + (e[1] - 4).toFixed(1) + ')">' +
+        '<path d="M0 0 C4 6 7 10 7 13 A7 7 0 0 1 -7 13 C-7 10 -4 6 0 0 Z" fill="#9CC2DC" opacity="0.85"/>' +
+        '<path d="M-2 11 a3 3 0 0 0 2 3" fill="none" stroke="#EAF5FB" stroke-width="1.6" stroke-linecap="round"/></g>';
+      s += heart(leftX - 6, topY + 2, 7, 'expr-heart expr-heart--2');
+    } else if (expression === 'sleep') {
+      s += '<g class="expr-moon" fill="#F7D774" opacity="0.9">' +
+        '<path d="M' + (h[0] + h[2] * 0.62).toFixed(1) + ' ' + (topY - 14).toFixed(1) + ' a9 9 0 1 0 8 12 a7 7 0 1 1 -8 -12 Z"/></g>';
+    }
+    return s;
+  }
+
   /* ── 캐릭터 조립 ────────────────────────────────────── */
   var EXPR_BY_STATE = {
     idle: 'open', greet: 'happy', done: 'happy', celebrate: 'joy',
@@ -568,41 +674,27 @@
     var expression = opts.expression || 'open';
     var pose = opts.pose || 'idle';
     var equipped = opts.equipped || {};
-    var c = ch.colors;
     var reduced = !!opts.reduced;
+    var art = artOf(ch);
 
     var cls = 'nd-char pose-' + pose + (reduced ? ' is-static' : '');
     var s = '<g class="' + cls + '">';
 
     s += '<g class="char-breathe">';
-    s += accessoryMarkup(ch, equipped.accessory, 'back');
+    var accItem = equipped.accessory ? ND.itemById(equipped.accessory) : null;
+    var backAnchor = (accItem && accItem.art === 'halo') ? 'head' : 'body';
+    s += '<g class="acc-back" transform="' + anchorTransform(backAnchor, art) + '">' + accessoryMarkup(ch, equipped.accessory, 'back') + '</g>';
     s += '<g class="char-body-group">';
-    s += '<g class="tail-wrap">' + tailMarkup(ch) + '</g>';
-    s += '<ellipse class="char-foot" cx="84" cy="184" rx="14" ry="8" fill="' + c.furShade + '"/>';
-    s += '<ellipse class="char-foot" cx="118" cy="184" rx="14" ry="8" fill="' + c.furShade + '"/>';
-    s += bodyShape(ch);
-    s += topMarkup(ch, equipped.top);
-
-    s += '<g class="arms">';
-    s += '<g transform="rotate(-8 64 142)"><g class="arm arm-left" transform-origin="64 142">' +
-      '<ellipse cx="54" cy="150" rx="11.5" ry="21" fill="' + c.fur + '" stroke="' + shade(c.furShade, -6) + '" stroke-opacity="0.5" stroke-width="1.4"/>' +
-      '</g></g>';
-    s += '<g transform="rotate(8 136 142)"><g class="arm arm-right" transform-origin="136 142">' +
-      '<ellipse cx="146" cy="150" rx="11.5" ry="21" fill="' + c.fur + '" stroke="' + shade(c.furShade, -6) + '" stroke-opacity="0.5" stroke-width="1.4"/>' +
-      '</g></g>';
-    s += '</g>';
-
-    s += accessoryMarkup(ch, equipped.accessory, 'front');
+    s += artImage(ch, opts.embed);
+    s += '<g class="outfit" transform="' + anchorTransform('body', art) + '">' + topMarkup(ch, equipped.top) + '</g>';
+    s += '<g class="acc-front" transform="' + anchorTransform('body', art) + '">' + accessoryMarkup(ch, equipped.accessory, 'front') + '</g>';
 
     s += '<g class="head-group">';
-    s += '<g class="head-tilt">';
-    s += earsBack(ch);
-    s += headShape(ch);
-    s += earsFront(ch);
-    s += faceMarkup(ch, expression);
-    s += glassesMarkup(ch, equipped.glasses);
-    s += hatMarkup(ch, equipped.hat);
-    s += '</g></g>';
+    s += eyelidMarkup(ch, expression, art);
+    s += '<g class="face" transform="' + anchorTransform('glasses', art) + '">' + glassesMarkup(ch, equipped.glasses) + '</g>';
+    s += '<g class="headwear" transform="' + anchorTransform('head', art) + '">' + hatMarkup(ch, equipped.hat) + '</g>';
+    s += expressionMotif(ch, expression, art);
+    s += '</g>';
 
     s += '</g></g>';
 
@@ -1258,6 +1350,11 @@
       '<stop offset="0%" stop-color="#FFF3D0" stop-opacity="0.55"/>' +
       '<stop offset="100%" stop-color="#FFF3D0" stop-opacity="0"/>' +
       '</radialGradient>' +
+      '<radialGradient id="' + u + 'shadow" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="#6B4B38" stop-opacity="0.22"/>' +
+      '<stop offset="62%" stop-color="#6B4B38" stop-opacity="0.10"/>' +
+      '<stop offset="100%" stop-color="#6B4B38" stop-opacity="0"/>' +
+      '</radialGradient>' +
       '</defs>';
 
     s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + u + 'wall)"/>';
@@ -1296,7 +1393,7 @@
     var feetY = 266;
     var tx = 160 - 100 * scale;
     var ty = feetY - 188 * scale;
-    s += '<ellipse cx="160" cy="' + (feetY - 2) + '" rx="' + (46 * scale) + '" ry="9" fill="#6B4B38" opacity="0.14"/>';
+    s += '<ellipse cx="160" cy="' + (feetY - 1) + '" rx="' + (52 * scale) + '" ry="' + (13 * scale) + '" fill="url(#' + u + 'shadow)"/>';
     var charGroup = '<g class="char-wrap" transform="translate(' + tx.toFixed(2) + ',' + ty.toFixed(2) + ') scale(' + scale + ')">' +
       figure(ch, {
         expression: expression,
@@ -1327,13 +1424,21 @@
         '<stop offset="0%" stop-color="' + bgFrom + '"/><stop offset="100%" stop-color="' + bgTo + '"/>' +
         '</linearGradient></defs>';
       s += '<rect x="0" y="0" width="200" height="210" fill="url(#' + u + 'bg)"/>';
+      s += '<defs><radialGradient id="' + u + 'shd" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0%" stop-color="#6B4B38" stop-opacity="0.20"/>' +
+        '<stop offset="62%" stop-color="#6B4B38" stop-opacity="0.09"/>' +
+        '<stop offset="100%" stop-color="#6B4B38" stop-opacity="0"/>' +
+        '</radialGradient></defs>';
+      s += '<ellipse cx="100" cy="187" rx="52" ry="13" fill="url(#' + u + 'shd)"/>';
+    } else {
+      s += '<ellipse cx="100" cy="187" rx="48" ry="11" fill="#6B4B38" opacity="0.09"/>';
     }
-    s += '<ellipse cx="100" cy="188" rx="46" ry="9" fill="#6B4B38" opacity="0.12"/>';
     s += figure(ch, {
       expression: opts.expression || 'open',
       pose: opts.pose || 'idle',
       equipped: opts.equipped || {},
-      reduced: opts.reduced
+      reduced: opts.reduced,
+      embed: opts.embed
     });
     s += '</svg>';
     return s;
@@ -1408,6 +1513,38 @@
     return roomSvg(fake, { scale: 0.52, expression: 'happy' });
   }
 
+  /* 공유 카드는 SVG를 이미지로 구워 캔버스에 그리기 때문에, 그 안에서는
+   * 상대 경로 이미지를 읽지 못합니다. 미리 data URI로 받아 둡니다. */
+  var imgPromise = null;
+  function ensureCharImages() {
+    if (imgPromise) return imgPromise;
+    var list = []
+    for (var i = 0; i < ND.CHARACTERS.length; i++) list.push(ND.CHARACTERS[i].id);
+    var jobs = [];
+    for (var j = 0; j < list.length; j++) {
+      (function (id) {
+        if (ND.CHAR_IMAGES && ND.CHAR_IMAGES[id]) return;
+        jobs.push(fetch('assets/characters/' + id + '.webp').then(function (r) {
+          if (!r.ok) throw new Error('char art ' + id);
+          return r.blob();
+        }).then(function (blob) {
+          return new Promise(function (resolve) {
+            var fr = new FileReader();
+            fr.onload = function () {
+              ND.CHAR_IMAGES = ND.CHAR_IMAGES || {};
+              ND.CHAR_IMAGES[id] = String(fr.result);
+              resolve(true);
+            };
+            fr.onerror = function () { resolve(false); };
+            fr.readAsDataURL(blob);
+          });
+        }).catch(function () { return false; }));
+      })(list[j]);
+    }
+    imgPromise = Promise.all(jobs).then(function () { return true; });
+    return imgPromise;
+  }
+
   /* ── 화면용 헬퍼 ───────────────────────────────────── */
   ND.Art = {
     figure: figure,
@@ -1415,6 +1552,9 @@
     roomSetPreview: roomSetPreview,
     portraitSvg: portraitSvg,
     itemPreview: itemPreview,
+    charArtSrc: charArtSrc,
+    ensureCharImages: ensureCharImages,
+    charArt: CHAR_ART,
     shade: shade,
     starPath: starPath,
     escape: esc,
