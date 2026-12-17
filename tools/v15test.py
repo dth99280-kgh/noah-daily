@@ -316,6 +316,26 @@ def main():
         else:
             bad('축하 상태 연출 이상')
 
+        # 하트가 캐릭터 머리 옆에 실제로 놓이는지 (CSS transform이 위치를 덮어쓰지 않는지)
+        page.evaluate(SEED, ['cat', {}])
+        page.wait_for_timeout(300)
+        page.click('.nav-item[data-tab="character"]')
+        page.wait_for_timeout(480)
+        heart_box = page.evaluate("""() => {
+          const svg = document.querySelector('.room-stage svg');
+          const h = svg && svg.querySelector('.expr-heart');
+          const i = svg && svg.querySelector('.char-art');
+          if (!h || !i) return null;
+          const hb = h.getBoundingClientRect(), ib = i.getBoundingClientRect();
+          return {inside: hb.left > ib.left - 30 && hb.right < ib.right + 40 &&
+                          hb.top > ib.top - 10 && hb.bottom < ib.bottom * 1 &&
+                  true, hb: [Math.round(hb.left), Math.round(hb.top)], ib: [Math.round(ib.left), Math.round(ib.top)]};
+        }""")
+        if heart_box and heart_box.get('inside'):
+            ok('기쁨 하트가 캐릭터 머리 옆에 위치')
+        else:
+            bad('기쁨 하트 위치 이상: %s' % heart_box)
+
         # ── 7. 의상·소품 앵커 (캐릭터별 변환 적용)
         mark('7. 의상 앵커')
         anchors = page.evaluate("""() => {

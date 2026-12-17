@@ -7193,11 +7193,14 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     var rightX = h[0] + h[2] * 0.42;
     var leftX = h[0] - h[2] * 0.42;
     var s = '';
+    /* 바깥 g가 위치를 잡고, 안쪽 g가 CSS 애니메이션(transform)을 맡습니다.
+     * (SVG에서 CSS transform은 transform 속성을 덮어쓰기 때문에 분리해야 합니다) */
     function heart(x, y, size, cls) {
       var k = size / 10;
-      return '<g class="' + cls + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(2) + ')">' +
+      return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + k.toFixed(2) + ')">' +
+        '<g class="' + cls + '">' +
         '<path d="M0 6 C-8 -2 -14 -2 -14 -7 C-14 -12 -8 -13 -4 -9 L0 -5 L4 -9 C8 -13 14 -12 14 -7 C14 -2 8 -2 0 6 Z" fill="#F08C9B" opacity="0.92"/>' +
-        '</g>';
+        '</g></g>';
     }
     if (expression === 'happy' || expression === 'joy' || expression === 'celebrate') {
       s += heart(rightX + 8, topY - 8, 9, 'expr-heart expr-heart--1');
