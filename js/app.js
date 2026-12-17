@@ -111,6 +111,103 @@
     }
   }
 
+  /* ── 완료 연출 (말풍선 + 별가루) ────────────────────── */
+  var cheerTimer = null;
+
+  function motionReduced() {
+    if (!state) return false;
+    if (state.settings && state.settings.animations === 'reduced') return true;
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+
+  function cheerBubble(text) {
+    var bubble = $('.hero__bubble');
+    if (!bubble || !text) return;
+    if (!bubble.getAttribute('data-origin')) bubble.setAttribute('data-origin', bubble.textContent);
+    bubble.textContent = text;
+    bubble.classList.add('is-cheer');
+    if (cheerTimer) clearTimeout(cheerTimer);
+    cheerTimer = setTimeout(function () {
+      if (!bubble.parentNode) return;
+      bubble.classList.remove('is-cheer');
+      bubble.textContent = bubble.getAttribute('data-origin') || bubble.textContent;
+    }, 2600);
+  }
+
+  function sparkleBurst() {
+    if (motionReduced()) return;
+    var stage = $('.hero__stage');
+    if (!stage) return;
+    var glyphs = ['✦', '✧', '⭐', '✨', '⋆'];
+    for (var i = 0; i < 10; i++) {
+      var s = document.createElement('span');
+      s.className = 'spark';
+      s.textContent = glyphs[i % glyphs.length];
+      var ang = (Math.PI * 2 * i) / 10 + (i % 3) * 0.18;
+      var dist = 42 + (i % 5) * 9;
+      s.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+      s.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 20) + 'px');
+      s.style.fontSize = (10 + (i % 4) * 3) + 'px';
+      s.style.animationDelay = ((i % 4) * 0.05).toFixed(2) + 's';
+      stage.appendChild(s);
+      (function (node) {
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1200);
+      })(s);
+    }
+  }
+
+  function floatGain(text) {
+    if (motionReduced()) return;
+    var stage = $('.hero__stage');
+    if (!stage || !text) return;
+    var el = document.createElement('span');
+    el.className = 'hero__float';
+    el.textContent = text;
+    stage.appendChild(el);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
+  }
+
+  /* 캐릭터 반응 말풍선 + 별/반짝이 + 획득 표시 */
+  function celebrateDone(res) {
+    if (!state) return;
+    var line = L.characterLine(state, 'done');
+    cheerBubble(line);
+    sparkleBurst();
+    if (res && res.award) floatGain('+' + res.award.xp + ' XP');
+  }
+
+  /* 연속 달성 배지 축하 배너 */
+  function showStreakMilestone(entry) {
+    var root = $('#fx-root');
+    if (!root || !entry) return;
+    var m = entry.milestone;
+    var div = document.createElement('div');
+    div.className = 'streak-banner';
+    div.setAttribute('data-act', 'banner-close');
+    div.setAttribute('role', 'status');
+    div.innerHTML = '<div class="streak-banner__card">' +
+      '<span class="streak-banner__badge">' + m.icon + '</span>' +
+      '<div class="streak-banner__label">연속 달성 배지</div>' +
+      '<div class="streak-banner__title">' + m.days + '일 연속!</div>' +
+      '<div class="streak-banner__desc">' + esc(m.name) + ' 배지를 열고<br>별 ' + m.points + '개를 받았어요</div>' +
+      '</div>';
+    root.appendChild(div);
+    Sound.play('levelup');
+    burstConfetti(24);
+    setTimeout(function () { if (div.parentNode) div.parentNode.removeChild(div); }, 3400);
+  }
+
+  function announceStreak(entries) {
+    if (!entries || !entries.length) return;
+    var top = entries[entries.length - 1];
+    entries.slice(0, -1).forEach(function (e, i) {
+      setTimeout(function () {
+        toast(e.milestone.days + '일 연속 배지 획득! +' + e.milestone.points + ' 별', { tone: 'good', icon: e.milestone.icon, duration: 3000 });
+      }, 500 + i * 550);
+    });
+    setTimeout(function () { showStreakMilestone(top); }, 600 + Math.max(0, entries.length - 1) * 550);
+  }
+
   /* ── 테마 ────────────────────────────────────────────── */
   function resolvedMode() {
     var m = state.settings.mode;
@@ -355,6 +452,14 @@
       (important.length ? '<button class="pill pill--brand" type="button" data-act="scroll-important">' + icon('flag', 'ic--sm') + '중요 ' + important.length + '개</button>' : '') +
       (next ? '<span class="pill pill--xp">' + icon('bell', 'ic--sm') + esc(next.time) + ' ' + esc(next.title) + '</span>' : '') +
       '</div></div></section>';
+
+    /* 주간 리포트 바로가기 */
+    var wr = L.weekReport(state);
+    html += '<button class="week-link" type="button" data-act="weekly-report">' +
+      '<span class="week-link__icon">📊</span>' +
+      '<span class="week-link__body"><span class="week-link__title">이번 주 리포트</span>' +
+      '<span class="week-link__sub">최근 7일 ' + wr.totalDone + '개 완료 · 평균 ' + pct(wr.avgRate) + '% · 최고 ' + wr.bestStreak + '일 연속</span></span>' +
+      icon('right') + '</button>';
 
     /* 오늘의 할 일 */
     html += '<section class="section">' +
@@ -813,12 +918,48 @@
       '</svg>';
   }
 
+  /* ── 주간 리포트 (최근 7일 날짜별 루틴 달성률 + 연속 배지) ── */
+  function weeklyReportHtml() {
+    var r = L.weekReport(state);
+    var badges = L.streakBadges(state);
+    var today = L.todayKey();
+    return '<section class="section" id="weekly-report">' +
+      '<div class="section-head"><h2>이번 주 리포트</h2><span class="muted">최근 7일 · 루틴 달성률</span></div>' +
+      '<div class="card weekly-report">' +
+      '<div class="wr-sum">' +
+      '<div class="wr-sum__item"><span class="wr-sum__label">총 완료</span><span class="wr-sum__value">' + r.totalDone + '<small>개</small></span><span class="wr-sum__sub">할 일+습관</span></div>' +
+      '<div class="wr-sum__item"><span class="wr-sum__label">최고 연속</span><span class="wr-sum__value">' + r.bestStreak + '<small>일</small></span><span class="wr-sum__sub">' + (r.currentStreak > 0 ? '지금 ' + r.currentStreak + '일째' : '오늘부터 시작') + '</span></div>' +
+      '<div class="wr-sum__item"><span class="wr-sum__label">평균 달성률</span><span class="wr-sum__value">' + pct(r.avgRate) + '<small>%</small></span><span class="wr-sum__sub">루틴 있던 ' + r.activeDays + '일</span></div>' +
+      '</div>' +
+      '<div class="wr-chart" role="img" aria-label="최근 7일 날짜별 루틴 달성률 차트">' +
+      r.days.map(function (d) {
+        var h = d.total ? Math.max(d.done ? 6 : 0, Math.round(d.rate * 100)) : 0;
+        return '<div class="wr-col' + (d.key === today ? ' is-today' : '') + (d.total ? '' : ' is-empty') + '">' +
+          '<span class="wr-col__pct">' + (d.total ? pct(d.rate) + '%' : '–') + '</span>' +
+          '<div class="wr-col__track"><div class="wr-col__fill" style="height:' + h + '%"></div></div>' +
+          '<span class="wr-col__day">' + d.weekday + '</span>' +
+          '<span class="wr-col__date">' + d.label + '</span>' +
+          '</div>';
+      }).join('') +
+      '</div>' +
+      '<p class="wr-note">날마다의 루틴 달성률 · 7일 합계 ' + r.totalDone + '/' + r.totalAll + ' 완료' +
+      (r.bestDay ? ' · 최고 ' + r.bestDay.weekday + '요일 ' + pct(r.bestDay.rate) + '%' : '') + '</p>' +
+      '</div>' +
+      '<div class="wr-badges">' + badges.map(function (b) {
+        return '<div class="wr-badge' + (b.unlocked ? ' is-on' : '') + '" title="' + esc(b.desc) + '">' +
+          '<span class="wr-badge__icon">' + (b.unlocked ? b.icon : '🔒') + '</span>' +
+          '<span class="wr-badge__name">' + b.days + '일 연속</span>' +
+          '<span class="wr-badge__pts">+' + b.points + ' 별</span></div>';
+      }).join('') + '</div>' +
+      '<p class="muted text-sm mt-8">3·7·14·30일 연속을 채우면 배지와 보너스 별을 한 번씩 받아요.</p>' +
+      '</section>';
+  }
+
   /* ── 통계 ────────────────────────────────────────────── */
   function viewStats() {
     var o = L.overview(state);
     var lv = o.level;
-    var bars = L.weekBars(state);
-    var achievedCount = Object.keys(state.achievements).length;
+    var achievedCount = L.achievementList(state).filter(function (a) { return a.unlocked; }).length;
 
     var html = topbar('성장과 성취', '통계',
       '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
@@ -848,16 +989,8 @@
       statCard('이번 달 습관', pct(o.habitMonth.rate) + '<small>%</small>', o.habitMonth.done + '/' + o.habitMonth.scheduled) +
       '</div>';
 
-    /* 주간 그래프 */
-    html += '<section class="section"><div class="section-head"><h2>최근 7일</h2><span class="muted">완료 / 전체</span></div>' +
-      '<div class="card"><div class="bars">' + bars.map(function (b) {
-        var rate = b.total ? b.done / b.total : 0;
-        var height = b.total ? (b.done ? Math.max(8, Math.round(rate * 100)) : 0) : 0;
-        return '<div class="bar-col' + (b.key === L.todayKey() ? ' is-today' : '') + '">' +
-          '<span class="bar-col__val">' + (b.total ? b.done + '/' + b.total : '·') + '</span>' +
-          '<div class="bar-col__track' + (b.total ? '' : ' is-empty') + '"><div class="bar-col__fill" style="height:' + height + '%"></div></div>' +
-          '<span class="bar-col__label">' + b.weekday + '</span></div>';
-      }).join('') + '</div></div></section>';
+    /* 주간 리포트: 7일 날짜별 달성률 차트 + 이번 주 요약 + 연속 배지 */
+    html += weeklyReportHtml();
 
     /* 기분 추이 */
     var moodSeries = L.moodSeries(state, 14);
@@ -1117,6 +1250,20 @@
 
     body += '<div class="field"><label class="field__label" for="t-title">할 일</label>' +
       '<input class="input" id="t-title" type="text" data-field="title" data-autofocus value="' + esc(f.title) + '" placeholder="예: 물 1L 마시기" maxlength="120" enterkeyhint="done"></div>';
+
+    if (!f.id) {
+      body += '<div class="field pack-field"><span class="field__label">추천 루틴 팩</span>' +
+        '<div class="pack-row">' + ND.ROUTINE_PACKS.map(function (p) {
+          var items = L.packItems(state, p.id, f.date);
+          var have = items.filter(function (x) { return x.exists; }).length;
+          var full = have === items.length;
+          return '<button class="pack-btn' + (full ? ' is-done' : '') + '" type="button" data-act="pack-add" data-pack="' + p.id + '" aria-label="' + esc(p.name) + ' 팩 추가">' +
+            '<span class="pack-btn__icon">' + p.icon + '</span>' +
+            '<span class="pack-btn__body"><span class="pack-btn__name">' + esc(p.name) + '</span>' +
+            '<span class="pack-btn__meta">' + (full ? '모두 추가됨' : items.length + '종 · ' + esc(p.desc)) + '</span></span></button>';
+        }).join('') + '</div>' +
+        '<span class="field__hint">한 번 탭하면 선택한 날짜에 바로 추가되고, 이미 있는 항목은 건너뛰어요.</span></div>';
+    }
 
     body += '<div class="field__row">' +
       '<div class="field"><label class="field__label" for="t-date">날짜</label><input class="input" id="t-date" type="date" data-field="date" value="' + esc(f.date) + '"></div>' +
@@ -1751,6 +1898,13 @@
     var list = L.achievementList(state);
     var done = list.filter(function (a) { return a.unlocked; }).length;
     var body = '<p class="muted text-sm" style="margin-bottom:10px">' + done + ' / ' + list.length + ' 개 달성</p>' +
+      '<div class="wr-badges wr-badges--modal">' + L.streakBadges(state).map(function (b) {
+        return '<div class="wr-badge' + (b.unlocked ? ' is-on' : '') + '">' +
+          '<span class="wr-badge__icon">' + (b.unlocked ? b.icon : '🔒') + '</span>' +
+          '<span class="wr-badge__name">' + b.days + '일 연속</span>' +
+          '<span class="wr-badge__pts">+' + b.points + ' 별</span></div>';
+      }).join('') + '</div>' +
+      '<p class="muted text-sm" style="margin:6px 0 12px">연속 달성 배지는 3·7·14·30일마다 한 번씩 열려요.</p>' +
       '<div class="ach-list">' + list.map(function (a) {
         return '<div class="ach-row' + (a.unlocked ? '' : ' is-locked') + '">' +
           '<span class="ach-row__icon">' + a.def.icon + '</span>' +
@@ -1954,6 +2108,41 @@
       var el = document.getElementById('important-section');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     },
+    'weekly-report': function () {
+      ui.tab = 'stats';
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+      setTimeout(function () {
+        var el = document.getElementById('weekly-report');
+        if (el) el.scrollIntoView({ behavior: motionReduced() ? 'auto' : 'smooth', block: 'start' });
+      }, 60);
+    },
+    'banner-close': function (el) {
+      var overlay = el.closest('.streak-banner');
+      if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    },
+
+    /* 추천 루틴 팩: 한 번 태료 3종 추가 (중복 제외) */
+    'pack-add': function (el) {
+      var packId = el.getAttribute('data-pack');
+      var dateKey = (ui.form && ui.form.date) || L.todayKey();
+      if (ui.modal && ui.modal.type === 'task') readTaskForm();
+      dateKey = (ui.form && ui.form.date) || dateKey;
+      var res = L.addRoutinePack(state, packId, dateKey);
+      if (!res.ok) {
+        toast((res.errors && res.errors[0]) || '루틴 팩을 추가하지 못했어요', { tone: 'danger', icon: '⚠️' });
+        return;
+      }
+      Sound.play('open');
+      if (res.added.length) {
+        toast(res.pack.name + ' ' + res.added.length + '개를 추가했어요' + (res.skipped.length ? ' (이미 있던 ' + res.skipped.length + '개 제외)' : ''), { tone: 'good', icon: res.pack.icon, duration: 3200 });
+        burstConfetti(12);
+      } else {
+        toast('이미 이 팩의 항목이 모두 있어요', { icon: 'ℹ️' });
+      }
+      commit({ scroll: 'keep' });
+      if (ui.modal && ui.modal.type === 'task') renderModal();
+    },
 
     /* 할 일 */
     'task-new': function (el) {
@@ -1986,6 +2175,8 @@
         }
         handleAchievements(res.achievements);
         commit({ scroll: 'keep' });
+        celebrateDone(res);
+        if (res.streakMilestones && res.streakMilestones.length) announceStreak(res.streakMilestones);
         if (res.levelUp) setTimeout(function () { showLevelUp(res.levelUp); }, 260);
       } else if (res.ok) {
         Sound.play('tap');
@@ -2161,6 +2352,8 @@
         setPose('done', 1500);
         handleAchievements(res.achievements);
         commit({ scroll: 'keep' });
+        celebrateDone(res);
+        if (res.streakMilestones && res.streakMilestones.length) announceStreak(res.streakMilestones);
         if (res.levelUp) setTimeout(function () { showLevelUp(res.levelUp); }, 240);
       } else if (res.ok) {
         Sound.play('tap');

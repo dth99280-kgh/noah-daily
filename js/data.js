@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.2.0',
+    version: '1.3.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -265,6 +265,47 @@
     return ND.CATEGORIES[ND.CATEGORIES.length - 1];
   };
 
+  /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) ─────── */
+  ND.ROUTINE_PACKS = [
+    {
+      id: 'morning', icon: '☀️', name: '모닝 루틴', desc: '하루를 여는 3가지',
+      items: [
+        { title: '물 한 잔 마시기', category: 'health', priority: 'normal', time: '07:00' },
+        { title: '5분 스트레칭', category: 'health', priority: 'normal', time: '07:10' },
+        { title: '오늘 할 일 3개 정하기', category: 'self', priority: 'important', time: '07:20' }
+      ]
+    },
+    {
+      id: 'health', icon: '💪', name: '건강·물마시기', desc: '몸을 챙기는 3가지',
+      items: [
+        { title: '물 1L 마시기', category: 'health', priority: 'normal', time: '10:00' },
+        { title: '20분 산책하기', category: 'health', priority: 'important', time: '18:30' },
+        { title: '자기 전 스트레칭', category: 'health', priority: 'normal', time: '22:00' }
+      ]
+    },
+    {
+      id: 'focus', icon: '📚', name: '집중·정리', desc: '머리와 공간을 비우는 3가지',
+      items: [
+        { title: '책상 10분 정리', category: 'home', priority: 'normal', time: '09:30' },
+        { title: '25분 집중 2회', category: 'work', priority: 'important', time: '10:00' },
+        { title: '내일 할 일 정리', category: 'self', priority: 'normal', time: '21:30' }
+      ]
+    }
+  ];
+
+  ND.packById = function (id) {
+    for (var i = 0; i < ND.ROUTINE_PACKS.length; i++) if (ND.ROUTINE_PACKS[i].id === id) return ND.ROUTINE_PACKS[i];
+    return null;
+  };
+
+  /* ── 연속 달성 마일스톤 (배지 + 보너스 별, 1회씩) ──── */
+  ND.STREAK_MILESTONES = [
+    { days: 3, points: 15, icon: '🌱', name: '사흘의 시작', desc: '3일 연속으로 루틴을 지켰어요' },
+    { days: 7, points: 30, icon: '🔥', name: '일주일의 힘', desc: '7일 연속으로 루틴을 지켰어요' },
+    { days: 14, points: 60, icon: '💫', name: '2주의 습관', desc: '14일 연속으로 루틴을 지켰어요' },
+    { days: 30, points: 120, icon: '👑', name: '한 달의 왕관', desc: '30일 연속으로 루틴을 지켰어요' }
+  ];
+
   /* ── 반복 유형 ──────────────────────────────────────── */
   ND.REPEAT_TYPES = [
     { id: 'daily', label: '매일' },
@@ -290,6 +331,7 @@
     weeklyGoal: { xp: 50, points: 30 },
     levelUpPoints: 20,
     welcomeStars: 50,
+    streakMilestoneBonus: true,
     weeklyGoalRate: 0.8,
     weeklyGoalMinTasks: 3
   };
@@ -577,9 +619,10 @@
     { id: 'level_10', name: '든든한 친구', desc: '레벨 10을 달성했어요', icon: '🌳', points: 70, check: 'level10' },
     { id: 'first_purchase', name: '첫 선물', desc: '상점에서 첫 아이템을 샀어요', icon: '🎁', points: 20, check: 'firstPurchase' },
     { id: 'decorator', name: '방 꾸미기', desc: '방 소품을 5종 이상 모았어요', icon: '🏠', points: 40, check: 'decorator' },
-    { id: 'star_collector', name: '별 수집가', desc: '별 포인트를 200개 모았어요', icon: '⭐', points: 50, check: 'starCollector' },
-    { id: 'streak_3', name: '3일 연속', desc: '3일 연속으로 할 일을 완료했어요', icon: '📅', points: 30, check: 'streak3' }
+    { id: 'star_collector', name: '별 수집가', desc: '별 포인트를 200개 모았어요', icon: '⭐', points: 50, check: 'starCollector' }
   ];
+  /* 3일 연속 업적(streak_3)은 1.3.0부터 연속 달성 배지(ND.STREAK_MILESTONES)로 옮겼습니다.
+     기존 저장분의 state.achievements.streak_3 기록은 그대로 두고 화면에서만 새 배지로 보여 줍니다. */
 
   ND.achievementById = function (id) {
     for (var i = 0; i < ND.ACHIEVEMENTS.length; i++) if (ND.ACHIEVEMENTS[i].id === id) return ND.ACHIEVEMENTS[i];

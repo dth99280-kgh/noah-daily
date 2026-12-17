@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """NOAH Daily 1.2.0 신규 검증: 공유 카드 · 상점/꾸미기 필터 · 방 세트 미리보기 · 레이아웃."""
-import os, sys, json, base64, struct, threading, http.server, socketserver, functools
+import os, re, sys, json, base64, struct, threading, http.server, socketserver, functools
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -81,8 +81,8 @@ def main():
         # ── 1. 버전
         mark('1. 버전')
         ver = page.evaluate("() => ND.APP.version")
-        if ver == '1.2.0':
-            ok('앱 버전 1.2.0')
+        if re.match(r'^1\.(2|3)\.\d+$', ver):
+            ok('앱 버전 %s (1.2.0 이후 유지)' % ver)
         else:
             bad('버전 표시 이상: %s' % ver)
 

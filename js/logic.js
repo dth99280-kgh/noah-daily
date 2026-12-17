@@ -455,7 +455,7 @@
       }
       var done = !currentDone;
       var xp = 0, points = 0;
-      var result = { ok: true, done: done, award: null, already: false, daily: null, weekly: null, achievements: [], levelUp: null };
+      var result = { ok: true, done: done, award: null, already: false, daily: null, weekly: null, achievements: [], streakMilestones: [], levelUp: null };
 
       if (view.isOccurrence) {
         var rec = state.occurrences[view.id] || {
@@ -487,6 +487,7 @@
         result.daily = Logic.grantDailyBonus(state, view.date);
         result.weekly = Logic.grantWeeklyBonus(state, view.date);
         result.achievements = Logic.evaluateAchievements(state);
+        result.streakMilestones = Logic.grantStreakMilestones(state);
         var after = ND.levelInfo(state.progress.xp).level;
         if (after > before) {
           var levels = [];
@@ -609,7 +610,7 @@
       rec.done = done;
       rec.doneAt = done ? now : null;
       state.habitLog[k] = rec;
-      var result = { ok: true, done: done, award: null, already: false, achievements: [], levelUp: null };
+      var result = { ok: true, done: done, award: null, already: false, achievements: [], streakMilestones: [], levelUp: null };
 
       if (done) {
         var before = ND.levelInfo(state.progress.xp).level;
@@ -617,6 +618,7 @@
         if (!award) result.already = true;
         else result.award = award;
         result.achievements = Logic.evaluateAchievements(state);
+        result.streakMilestones = Logic.grantStreakMilestones(state);
         var after = ND.levelInfo(state.progress.xp).level;
         if (after > before) result.levelUp = { level: after };
       }
@@ -827,6 +829,135 @@
       return out;
     },
 
+    /* ── 주간 리포트 (할 일 + 습관 = 루틴) ──────────── */
+    routineStats: function (state, key) {
+      var tasks = Logic.tasksForDate(state, key);
+      var tasksDone = tasks.filter(function (t) { return t.done; }).length;
+      var habits = Logic.habitsForDate(state, key);
+      var habitsDone = habits.filter(function (h) { return h.done; }).length;
+      var total = tasks.length + habits.length;
+      var done = tasksDone + habitsDone;
+      return {
+        key: key, total: total, done: done, rate: total ? done / total : 0,
+        tasksTotal: tasks.length, tasksDone: tasksDone,
+        habitsTotal: habits.length, habitsDone: habitsDone
+      };
+    },
+
+    /* 최근 7일 날짜별 루틴 달성률 + 이번 주 요약 */
+    weekReport: function (state, endKey) {
+      var end = endKey || todayKey();
+      var days = [];
+      var totalDone = 0, totalAll = 0;
+      for (var i = 6; i >= 0; i--) {
+        var k = addDays(end, -i);
+        var s = Logic.routineStats(state, k);
+        var d = parseKey(k);
+        days.push({
+          key: k,
+          weekday: ND.WEEKDAYS[d.getDay()],
+          label: (d.getMonth() + 1) + '/' + d.getDate(),
+          dayNum: d.getDate(),
+          total: s.total, done: s.done, rate: s.rate,
+          tasksTotal: s.tasksTotal, tasksDone: s.tasksDone,
+          habitsTotal: s.habitsTotal, habitsDone: s.habitsDone
+        });
+        totalDone += s.done;
+        totalAll += s.total;
+      }
+
+      var active = days.filter(function (d) { return d.total > 0; });
+      var avgRate = 0;
+      if (active.length) {
+        avgRate = active.reduce(function (a, d) { return a + d.rate; }, 0) / active.length;
+      }
+
+      /* 이번 주 안에서 가장 길게 이어진 '완료한 날' 연속 */
+      var bestStreak = 0, run = 0;
+      days.forEach(function (d) {
+        if (d.done > 0) { run++; if (run > bestStreak) bestStreak = run; }
+        else run = 0;
+      });
+
+      var bestDay = null;
+      days.forEach(function (d) {
+        if (!d.total || d.done === 0) return;
+        if (!bestDay || d.rate > bestDay.rate || (d.rate === bestDay.rate && d.key > bestDay.key)) bestDay = d;
+      });
+
+      return {
+        from: days[0].key, to: end,
+        days: days,
+        totalDone: totalDone,
+        totalAll: totalAll,
+        rate: totalAll ? totalDone / totalAll : 0,
+        avgRate: avgRate,
+        activeDays: active.length,
+        bestStreak: bestStreak,
+        currentStreak: Logic.dayStreak(state),
+        bestDay: bestDay
+      };
+    },
+
+    /* ── 연속 달성 배지 (중복 없이 1회씩) ────────────── */
+    grantStreakMilestones: function (state) {
+      var streak = Logic.dayStreak(state);
+      var out = [];
+      for (var i = 0; i < ND.STREAK_MILESTONES.length; i++) {
+        var m = ND.STREAK_MILESTONES[i];
+        if (streak < m.days) continue;
+        var award = Logic.awardOnce(state, 'streak:' + m.days, 0, m.points, 'streak', m.days + '일 연속 달성', todayKey());
+        if (award) out.push({ milestone: m, award: award });
+      }
+      return out;
+    },
+
+    streakBadges: function (state) {
+      return ND.STREAK_MILESTONES.map(function (m) {
+        var rec = state.ledger['streak:' + m.days] || null;
+        return { days: m.days, points: m.points, icon: m.icon, name: m.name, desc: m.desc, unlocked: !!rec, at: rec ? rec.at : null };
+      });
+    },
+
+    hasStreakBadge: function (state, days) {
+      return Logic.hasAward(state, 'streak:' + days);
+    },
+
+    /* ── 추천 루틴 팩 ───────────────────────────────── */
+    normalizeTitle: function (title) {
+      return String(title || '').replace(/\s+/g, '').toLowerCase();
+    },
+
+    packItems: function (state, packId, key) {
+      var pack = ND.packById(packId);
+      if (!pack) return [];
+      var existing = {};
+      Logic.tasksForDate(state, key).forEach(function (t) { existing[Logic.normalizeTitle(t.title)] = true; });
+      return pack.items.map(function (it) {
+        return { item: it, exists: !!existing[Logic.normalizeTitle(it.title)] };
+      });
+    },
+
+    addRoutinePack: function (state, packId, key) {
+      var pack = ND.packById(packId);
+      if (!pack) return { ok: false, errors: ['추천 루틴 팩을 찾지 못했어요.'] };
+      var dateKey = key || todayKey();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return { ok: false, errors: ['날짜를 골라 주세요.'] };
+      var existing = {};
+      Logic.tasksForDate(state, dateKey).forEach(function (t) { existing[Logic.normalizeTitle(t.title)] = true; });
+      var added = [], skipped = [];
+      pack.items.forEach(function (it) {
+        var nk = Logic.normalizeTitle(it.title);
+        if (existing[nk]) { skipped.push(it.title); return; }
+        var res = Logic.saveTask(state, {
+          title: it.title, date: dateKey, time: it.time || '', priority: it.priority || 'normal',
+          category: it.category || 'etc', memo: '', notify: false, repeat: null
+        });
+        if (res.ok) { added.push(it.title); existing[nk] = true; }
+      });
+      return { ok: true, pack: pack, date: dateKey, added: added, skipped: skipped };
+    },
+
     /* ── 업적 ───────────────────────────────────────── */
     evaluateAchievements: function (state) {
       var newly = [];
@@ -902,7 +1033,6 @@
         case 'firstPurchase': return ctx.purchases >= 1;
         case 'decorator': return ctx.roomOwned >= 5;
         case 'starCollector': return ctx.lifetimePoints >= 200;
-        case 'streak3': return ctx.dayStreak >= 3;
         default: return false;
       }
     },
@@ -1591,7 +1721,7 @@
       state.progress.bestLevel = 1;
       state.achievements = {};
       Object.keys(state.ledger).forEach(function (k) {
-        if (['level', 'achv', 'daily', 'weekly', 'welcome'].indexOf(state.ledger[k].kind) >= 0) delete state.ledger[k];
+        if (['level', 'achv', 'daily', 'weekly', 'welcome', 'streak'].indexOf(state.ledger[k].kind) >= 0) delete state.ledger[k];
       });
       return true;
     },
