@@ -2870,7 +2870,8 @@ html[data-mode="dark"] .cal-cell[data-heat="3"] .cal-cell__day { color: #FFE7DC;
   pointer-events: none;
   animation: hintPulse 2.6s ease-in-out infinite;
 }
-.pat-hint .ic { color: var(--brand); }
+.pat-hint .ic,
+.pat-hint svg { width: 12px; height: 12px; flex: 0 0 auto; color: var(--brand); }
 .pat-hint--room { right: 10px; bottom: 10px; }
 html[data-mode="dark"] .pat-hint { background: rgba(30, 26, 27, 0.74); color: #FFD9C9; }
 @keyframes hintPulse {
