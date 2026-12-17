@@ -223,7 +223,7 @@
   function patReaction(target) {
     var line = L.patLine(state, target || 'char');
     var award = L.patBonus(state);
-    setPose(target === 'char' ? 'comfort' : 'celebrate', 1800);
+    setPose(target === 'char' ? 'greet' : 'celebrate', 1800);
     Sound.play('habit');
     commit({ scroll: 'keep' });
     if ($('.room-bubble')) roomBubble(line);
