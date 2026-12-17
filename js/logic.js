@@ -693,6 +693,163 @@
       return out;
     },
 
+    /* 습관 반복 요일 문구/프리셋 */
+    habitDaysLabel: function (days) {
+      var set = (days || []).slice().sort(function (a, b) { return a - b; });
+      var key = set.join(',');
+      if (key === '0,1,2,3,4,5,6') return '매일';
+      if (key === '1,2,3,4,5') return '평일';
+      if (key === '0,6') return '주말';
+      var order = [1, 2, 3, 4, 5, 6, 0];
+      var picked = order.filter(function (d) { return set.indexOf(d) >= 0; });
+      if (!picked.length) return '요일 없음';
+      return picked.map(function (d) { return ND.WEEKDAYS[d]; }).join('·') + '요일';
+    },
+
+    habitPresetOf: function (days) {
+      var key = (days || []).slice().sort(function (a, b) { return a - b; }).join(',');
+      if (key === '0,1,2,3,4,5,6') return 'daily';
+      if (key === '1,2,3,4,5') return 'weekday';
+      if (key === '0,6') return 'weekend';
+      return 'custom';
+    },
+
+    /* ── 월간 달성 히트맵 ──────────────────────────── */
+    /* 그날 루틴(할 일+습관) 달성 정도를 0~4 단계로 */
+    dayHeat: function (state, key) {
+      var s = Logic.routineStats(state, key);
+      var level = 0;
+      if (s.total > 0 && s.done > 0) level = Math.max(1, Math.min(4, Math.round(s.rate * 4)));
+      return { level: level, rate: s.rate, total: s.total, done: s.done, empty: s.total === 0 };
+    },
+
+    /* 한 달 히트맵 요약 (실천한 날·평균·완벽한 날) */
+    monthHeat: function (state, year, month) {
+      var last = new Date(year, month + 1, 0).getDate();
+      var today = todayKey();
+      var days = [], active = 0, perfect = 0, rateSum = 0, scheduledDays = 0, doneSum = 0, totalSum = 0;
+      for (var i = 1; i <= last; i++) {
+        var k = year + '-' + pad2(month + 1) + '-' + pad2(i);
+        if (k > today) break;
+        var h = Logic.dayHeat(state, k);
+        days.push({ key: k, level: h.level, rate: h.rate, total: h.total, done: h.done });
+        totalSum += h.total;
+        doneSum += h.done;
+        if (h.done > 0) active++;
+        if (h.level === 4) perfect++;
+        if (h.total > 0) { scheduledDays++; rateSum += h.rate; }
+      }
+      return {
+        year: year, month: month, days: days,
+        active: active, perfect: perfect, scheduledDays: scheduledDays,
+        avgRate: scheduledDays ? rateSum / scheduledDays : 0,
+        rate: totalSum ? doneSum / totalSum : 0,
+        total: totalSum, done: doneSum
+      };
+    },
+
+    /* ── 할 일 내일로 미루기 ────────────────────────── */
+    canPostpone: function (task, key) {
+      if (!task || task.done) return false;
+      return (task.date || '') <= (key || todayKey());
+    },
+
+    postponeTask: function (state, view, targetKey) {
+      if (!view) return { ok: false, error: '할 일을 찾지 못했어요.' };
+      var now = new Date().toISOString();
+      var today = todayKey();
+      var from = view.date || today;
+      var to = targetKey || addDays(from > today ? from : today, 1);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(to)) return { ok: false, error: '날짜를 확인해 주세요.' };
+
+      /* 반복 일정의 한 회차: 그 날짜만 건너뛰고 내일로 별도 할 일을 만듭니다 */
+      if (view.isOccurrence) {
+        var occId = view.id;
+        var parts = String(occId).split('|');
+        var series = Logic.findTask(state, parts[0]);
+        if (!series) return { ok: false, error: '반복 일정을 찾지 못했어요.' };
+        var rec = state.occurrences[occId] || {
+          id: occId, seriesId: series.id, date: parts[1], done: false, doneAt: null,
+          skipped: false, createdAt: now
+        };
+        rec.skipped = true;
+        state.occurrences[occId] = rec;
+        /* 내일에 같은 반복 회차가 이미 있으면 옮길 것이 없으니 오늘 회차만 건너뜁니다 */
+        var nextOccId = Logic.occurrenceId(series.id, to);
+        var nextRec = state.occurrences[nextOccId];
+        if (to >= today && Logic.matchesRepeat(series, to) && !(nextRec && nextRec.skipped)) {
+          return { ok: true, mode: 'occurrence-merge', from: from, to: to, occurrenceId: occId, seriesId: series.id };
+        }
+        var moved = {
+          id: uid('t'), title: view.title, date: to, time: view.time || null,
+          priority: view.priority || 'normal', category: view.category || 'etc',
+          memo: view.memo || '', done: false, doneAt: null, notify: !!(view.notify),
+          createdAt: now, updatedAt: now, repeat: null, seriesId: null, isSeries: false
+        };
+        state.tasks.push(moved);
+        return { ok: true, mode: 'occurrence', from: from, to: to, id: moved.id, occurrenceId: occId, seriesId: series.id };
+      }
+
+      var t = Logic.findTask(state, view.id);
+      if (!t) return { ok: false, error: '할 일을 찾지 못했어요.' };
+      t.date = to;
+      t.updatedAt = now;
+      return { ok: true, mode: 'task', from: from, to: to, id: t.id };
+    },
+
+    undoPostpone: function (state, res) {
+      if (!res || !res.ok) return { ok: false };
+      if (res.mode === 'task') {
+        var t = Logic.findTask(state, res.id);
+        if (!t) return { ok: false };
+        t.date = res.from;
+        t.updatedAt = new Date().toISOString();
+        return { ok: true, mode: 'task', date: res.from };
+      }
+      if (res.mode === 'occurrence-merge') {
+        var mrec = state.occurrences[res.occurrenceId];
+        if (mrec) {
+          mrec.skipped = false;
+          if (!mrec.done && !mrec.doneAt && !mrec.title && !mrec.memo && mrec.notify === null && !mrec.priority && !mrec.category) {
+            delete state.occurrences[res.occurrenceId];
+          }
+        }
+        return { ok: true, mode: 'occurrence-merge', date: res.from };
+      }
+      if (res.mode === 'occurrence') {
+        var movedId = res.id;
+        for (var i = 0; i < state.tasks.length; i++) {
+          if (state.tasks[i].id === movedId) { state.tasks.splice(i, 1); break; }
+        }
+        var rec = state.occurrences[res.occurrenceId];
+        if (rec) {
+          rec.skipped = false;
+          if (!rec.done && !rec.doneAt && !rec.title && !rec.memo && rec.notify === null && !rec.priority && !rec.category) {
+            delete state.occurrences[res.occurrenceId];
+          }
+        }
+        return { ok: true, mode: 'occurrence', date: res.from };
+      }
+      return { ok: false };
+    },
+
+    /* ── 쓰다듬기·가구 터치 (하루 1회 보너스) ──────── */
+    patBonus: function (state, key) {
+      var k = key || todayKey();
+      var award = Logic.awardOnce(state, 'pat:' + k, ND.REWARDS.pat.xp, ND.REWARDS.pat.points, 'pat', '쓰다듬기 보너스', k);
+      return award;
+    },
+
+    patDone: function (state, key) {
+      return Logic.hasAward(state, 'pat:' + (key || todayKey()));
+    },
+
+    patLine: function (state, target) {
+      var pool = (ND.PAT_LINES && ND.PAT_LINES[target]) || ND.PAT_LINES.generic;
+      var seed = state.progress.xp + new Date().getMinutes() + (target ? target.length : 0) + Math.floor(Math.random() * 3);
+      return pool[Math.abs(seed) % pool.length];
+    },
+
     /* ── 기분 & 한 줄 일기 ─────────────────────────── */
     getLog: function (state, key) {
       return state.logs[key] || null;

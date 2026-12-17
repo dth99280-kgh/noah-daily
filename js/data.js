@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.3.0',
+    version: '1.4.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -86,6 +86,33 @@
   /* ── 2027 목표 ─────────────────────────────────────── */
   ND.GOAL_LIMIT = 3;
   ND.GOAL_DEFAULT_DUE = '2027-12-31';
+
+  /* ── 습관 반복 요일 프리셋 ─────────────────────────── */
+  ND.HABIT_PRESETS = [
+    { id: 'daily', label: '매일', days: [0, 1, 2, 3, 4, 5, 6], desc: '매일 챙겨요' },
+    { id: 'weekday', label: '평일', days: [1, 2, 3, 4, 5], desc: '월~금만' },
+    { id: 'weekend', label: '주말', days: [0, 6], desc: '토·일만' }
+  ];
+
+  /* ── 쓰다듬기·가구 터치 반응 대사 ──────────────────── */
+  ND.PAT_LINES = {
+    hint: '저를 쓰다듬거나 방의 가구를 눌러 보세요.',
+    char: [
+      '히히, 간지러워요!',
+      '조금 더 쓰다듬어 주세요.',
+      '기분이 몽글몽글해졌어요.',
+      '오늘도 제가 옆에 있을게요.',
+      '따뜻한 손길, 최고예요!',
+      '머리카락이 복슬복슬해졌어요.'
+    ],
+    bed: ['폭신폭신, 여기서 낮잠 자고 싶어요.', '이불 냄새가 좋아요.', '밤에 푹 자고 일어났어요!'],
+    desk: ['책상 위가 반짝반짝 정리됐어요.', '여기 앉으면 집중이 잘 돼요.', '오늘 할 일을 여기에 적어 둘까요?'],
+    chair: ['의자가 몸에 쏙 맞아요.', '앉아서 잠깐 쉬어갈까요?'],
+    light: ['불을 켜니 방이 포근해졌어요.', '은은한 빛이 좋아요.', '밤에도 이 정도면 충분해요.'],
+    decorA: ['초록이가 오늘도 쑥쑥 자랐어요.', '잎에 물방울이 맺혔어요.', '방에 생기가 돌아요!'],
+    decorB: ['이 친구는 항상 여기 있어요.', '살짝 안아 봤어요.', '귀여운 친구를 만지작만지작.'],
+    generic: ['방이 아늑해요.', '여기도 마음에 들어요!']
+  };
 
   /* 추천 습관 템플릿 (한 탭으로 습관에 추가) */
   ND.HABIT_TEMPLATES = [
@@ -329,6 +356,7 @@
     habit: { xp: 10, points: 5 },
     dailyGoal: { xp: 20, points: 15 },
     weeklyGoal: { xp: 50, points: 30 },
+    pat: { xp: 5, points: 0 },
     levelUpPoints: 20,
     welcomeStars: 50,
     streakMilestoneBonus: true,

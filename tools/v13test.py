@@ -145,19 +145,20 @@ def main():
         ver = page.evaluate("() => ND.APP.version")
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_txt = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-        if ver == '1.3.0':
-            ok('앱 버전 1.3.0')
+        dist_ver = re.search(r"version: '([0-9.]+)'", dist_txt)
+        if re.match(r'^1\.[3-9]\.\d+$', ver):
+            ok('앱 버전 %s (1.3.0 이후 유지)' % ver)
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.3.0-4':
-            ok('서비스워커 캐시 noah-daily-v1.3.0-4')
+        if m and m.group(1).startswith('noah-daily-v' + ver + '-'):
+            ok('서비스워커 캐시 %s' % m.group(1))
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
-        if "version: '1.3.0'" in dist_txt and 'ROUTINE_PACKS' in dist_txt and 'STREAK_MILESTONES' in dist_txt:
-            ok('dist 단일 파일에 1.3.0 · 루틴 팩 · 연속 배지 포함')
+        if dist_ver and dist_ver.group(1) == ver and 'ROUTINE_PACKS' in dist_txt and 'STREAK_MILESTONES' in dist_txt:
+            ok('dist 단일 파일에 %s · 루틴 팩 · 연속 배지 포함' % ver)
         else:
-            bad('dist 단일 파일이 1.3.0 내용과 다릅니다')
+            bad('dist 단일 파일이 %s 내용과 다릅니다' % ver)
 
         # ── 2. 주간 리포트 계산
         mark('2. 주간 리포트 계산')

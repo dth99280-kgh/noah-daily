@@ -178,6 +178,64 @@
     if (res && res.award) floatGain('+' + res.award.xp + ' XP');
   }
 
+  /* ── 쓰다듬기·가구 터치 반응 ─────────────────────── */
+  var roomBubbleTimer = null;
+
+  function activeStage() {
+    return $('.room-stage') || $('.hero__stage');
+  }
+
+  function roomBubble(text) {
+    var el = $('.room-bubble');
+    if (!el || !text) return;
+    if (!el.getAttribute('data-origin')) el.setAttribute('data-origin', el.textContent);
+    el.textContent = text;
+    el.classList.add('is-cheer');
+    if (roomBubbleTimer) clearTimeout(roomBubbleTimer);
+    roomBubbleTimer = setTimeout(function () {
+      if (!el.parentNode) return;
+      el.classList.remove('is-cheer');
+      el.textContent = el.getAttribute('data-origin') || el.textContent;
+    }, 2800);
+  }
+
+  function heartBurst(host, count) {
+    if (motionReduced()) return;
+    var stage = host || activeStage();
+    if (!stage) return;
+    var glyphs = ['💛', '💗', '♥', '💖'];
+    var n = count || 6;
+    for (var i = 0; i < n; i++) {
+      var h = document.createElement('span');
+      h.className = 'pat-heart';
+      h.textContent = glyphs[i % glyphs.length];
+      h.style.left = (28 + Math.random() * 44).toFixed(1) + '%';
+      h.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 60) + 'px');
+      h.style.fontSize = (13 + Math.round(Math.random() * 8)) + 'px';
+      h.style.animationDelay = (i * 0.08).toFixed(2) + 's';
+      stage.appendChild(h);
+      (function (node) {
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1700);
+      })(h);
+    }
+  }
+
+  function patReaction(target) {
+    var line = L.patLine(state, target || 'char');
+    var award = L.patBonus(state);
+    setPose(target === 'char' ? 'comfort' : 'celebrate', 1800);
+    Sound.play('habit');
+    commit({ scroll: 'keep' });
+    if ($('.room-bubble')) roomBubble(line);
+    else cheerBubble(line);
+    heartBurst();
+    if (award) {
+      sparkleBurst();
+      toast('+' + award.xp + ' XP · 오늘의 쓰다듬기 보너스', { tone: 'good', icon: '💛', duration: 3000 });
+    }
+    return { line: line, award: award };
+  }
+
   /* 연속 달성 배지 축하 배너 */
   function showStreakMilestone(entry) {
     var root = $('#fx-root');
@@ -298,12 +356,16 @@
     if (task.time) extra += '<span class="tag tag--time">' + icon('clock', 'ic--sm') + L.formatTime(task.time) + '</span>';
     if (task.repeat) extra += '<span class="tag tag--repeat">' + icon('repeat', 'ic--sm') + esc(L.repeatLabel(task.repeat)) + '</span>';
     if (task.memo) extra += '<span class="tag">' + icon('note', 'ic--sm') + '메모</span>';
+    var later = L.canPostpone(task)
+      ? '<button class="task-later" type="button" data-act="task-postpone" data-id="' + esc(task.id) + '" aria-label="' + esc(task.title) + ' 내일로 미루기" title="내일로 미루기">' +
+        '<span class="task-later__txt">내일</span>' + icon('right', 'ic--sm') + '</button>'
+      : '';
     return '<div class="task-row' + (task.done ? ' is-done' : '') + '" data-id="' + esc(task.id) + '">' +
       '<button class="task-check" type="button" data-act="task-toggle" data-id="' + esc(task.id) + '" aria-pressed="' + (task.done ? 'true' : 'false') + '" aria-label="' + esc(task.title) + ' 완료 표시">' + icon('check') + '</button>' +
       '<button class="task-main" type="button" data-act="task-edit" data-id="' + esc(task.id) + '">' +
       '<span class="task-title">' + esc(task.title) + '</span>' +
       '<span class="task-meta">' + meta.join('') + extra + '</span>' +
-      '</button></div>';
+      '</button>' + later + '</div>';
   }
 
   function taskEmptyHtml(compact) {
@@ -319,9 +381,11 @@
     if (!habits.length) return '';
     return '<div class="habit-list">' + habits.map(function (h) {
       var streak = L.habitStreak(state, h.habit, dateKey);
+      var label = L.habitDaysLabel(h.habit.days);
       return '<button class="habit-chip' + (h.done ? ' is-done' : '') + '" type="button" data-act="habit-toggle" data-id="' + esc(h.habit.id) + '" aria-pressed="' + (h.done ? 'true' : 'false') + '">' +
         '<span class="habit-chip__check">' + icon('check') + '</span>' +
         '<span>' + esc(h.habit.title) + '</span>' +
+        (label !== '매일' ? '<span class="habit-chip__days">' + esc(label) + '</span>' : '') +
         (streak > 1 ? '<span class="habit-chip__streak">🔥 ' + streak + '</span>' : '') +
         '</button>';
     }).join('') + '</div>';
@@ -418,13 +482,15 @@
     /* 캐릭터 카드 */
     html += '<section class="hero">' +
       '<p class="hero__bubble" aria-live="polite">' + esc(line) + '</p>' +
-      '<div class="hero__stage">' + A.portraitSvg(ch.id, {
+      '<div class="hero__stage is-tappable" data-act="char-pat" role="button" tabindex="0" aria-label="' + esc(name) + ' 쓰다듬기">' + A.portraitSvg(ch.id, {
         expression: expression,
         pose: pose === 'idle' ? 'idle' : pose,
         equipped: state.inventory.equipped,
         reduced: state.settings.animations === 'reduced',
         flat: true
-      }) + '</div>' +
+      }) +
+      (L.patDone(state, t) ? '' : '<span class="pat-hint" aria-hidden="true">' + icon('heart', 'ic--sm') + '쓰다듬기</span>') +
+      '</div>' +
       '<div class="hero__info">' +
       '<div class="hero__row">' +
       '<div class="hero__name">' + esc(name) + '<span class="badge">Lv.' + lv.level + '</span></div>' +
@@ -543,6 +609,14 @@
       '<button class="icon-btn" type="button" data-act="cal-next" aria-label="다음 달">' + icon('right') + '</button>' +
       '</div></div>';
 
+    /* 이번 달 히트맵 요약 */
+    var mh = L.monthHeat(state, y, m);
+    html += '<div class="heat-sum">' +
+      '<span class="heat-sum__item"><b>' + mh.active + '</b>일 실천</span>' +
+      '<span class="heat-sum__item">평균 <b>' + pct(mh.avgRate) + '%</b></span>' +
+      '<span class="heat-sum__item">완벽한 날 <b>' + mh.perfect + '</b></span>' +
+      '</div>';
+
     html += '<div class="cal"><div class="cal-weekdays">' + order.map(function (d) {
       var cls = d === 0 ? ' is-sun' : (d === 6 ? ' is-sat' : '');
       return '<span class="' + cls.trim() + '">' + ND.WEEKDAYS[d] + '</span>';
@@ -551,6 +625,7 @@
     weeks.forEach(function (week) {
       week.forEach(function (cell) {
         var info = L.calendarDots(state, cell.key);
+        var heat = L.dayHeat(state, cell.key);
         var wk = L.weekdayOf(cell.key);
         var cls = ['cal-cell'];
         if (!cell.inMonth) cls.push('is-out');
@@ -566,32 +641,58 @@
         if (info.tasks > 3) dots += '<i class="is-more">+</i>';
         if (info.mood) dots += '<i class="is-mood" style="background:' + ND.moodByValue(info.mood).color + '"></i>';
         dots += '</span>';
-        html += '<button class="' + cls.join(' ') + ' " type="button" data-act="cal-select" data-key="' + cell.key + '" aria-label="' + esc(L.humanDate(cell.key)) + '">' +
+        html += '<button class="' + cls.join(' ') + ' " type="button" data-act="cal-select" data-key="' + cell.key + '" data-heat="' + heat.level + '" aria-label="' + esc(L.humanDate(cell.key)) + ' 달성 ' + pct(heat.rate) + '%">' +
           '<span class="cal-cell__day">' + cell.day + '</span>' + dots +
           '</button>';
       });
     });
     html += '</div></div>';
 
+    /* 히트맵 범례 */
+    html += '<div class="cal-legend cal-legend--heat">' +
+      '<span class="cal-legend__label">' + icon('sparkle', 'ic--sm') + '달성 히트맵</span>' +
+      '<i class="cal-legend__sw" data-heat="0"></i>' +
+      '<i class="cal-legend__sw" data-heat="1"></i>' +
+      '<i class="cal-legend__sw" data-heat="2"></i>' +
+      '<i class="cal-legend__sw" data-heat="3"></i>' +
+      '<i class="cal-legend__sw" data-heat="4"></i>' +
+      '<span class="cal-legend__hint">진할수록 많이 완료</span>' +
+      '</div>';
+
     /* 선택한 날 상세 */
+    var selHeat = L.dayHeat(state, sel);
+    var selMood = day.log && day.log.mood ? ND.moodByValue(day.log.mood) : null;
     html += '<div class="day-panel">' +
       '<div class="day-panel__head"><div><div class="day-panel__date">' + esc(L.humanDate(sel)) + (day.isToday ? ' · 오늘' : '') + '</div>' +
       '<div class="day-panel__sub">' + (day.tasks.length ? '할 일 ' + day.doneCount + '/' + day.tasks.length + ' 완료' : '할 일 없음') +
       (day.habits.length ? ' · 습관 ' + day.habitDone + '/' + day.habits.length : '') + '</div></div>' +
       '<button class="btn btn--soft btn--sm" type="button" data-act="task-new" data-date="' + sel + '">' + icon('plus', 'ic--sm') + '할 일</button></div>';
 
-    html += '<div class="task-list">' + (day.tasks.length ? day.tasks.map(taskRowHtml).join('') : '<div class="empty" style="padding:18px"><span class="empty__title">이 날은 비어 있어요</span><span class="empty__desc">일정을 추가해 보세요.</span></div>') + '</div>';
-
-    if (day.habits.length) html += habitListHtml(day.habits, sel);
-
-    /* 기분/일기 */
-    var mood = day.log ? day.log.mood : null;
-    html += '<div class="card mood-card">' +
-      '<div class="row row--between"><div class="strong text-sm">기분 · 한 줄 일기</div>' +
-      '<button class="btn btn--ghost btn--sm" type="button" data-act="diary-open" data-key="' + sel + '">' + (day.log ? '수정' : '기록') + '</button></div>' +
-      moodRowHtml(mood, sel) +
-      (day.log && day.log.note ? '<p class="note-card__text">' + esc(day.log.note) + '</p>' : '<p class="note-card__text is-empty">아직 기록이 없어요.</p>') +
+    html += '<div class="day-chips">' +
+      '<span class="day-chip day-chip--rate" data-heat="' + selHeat.level + '">' + icon('sparkle', 'ic--sm') + '달성 <b>' + pct(selHeat.rate) + '%</b></span>' +
+      '<span class="day-chip">' + icon('check', 'ic--sm') + '할 일 <b>' + day.doneCount + '/' + day.tasks.length + '</b></span>' +
+      '<span class="day-chip">🌿 습관 <b>' + day.habitDone + '/' + day.habits.length + '</b></span>' +
+      (selMood ? '<span class="day-chip is-mood">' + selMood.emoji + ' ' + esc(selMood.label) + '</span>' : '') +
+      (day.log && day.log.note ? '<span class="day-chip">' + icon('note', 'ic--sm') + '한 줄 일기</span>' : '') +
       '</div>';
+
+    html += (day.tasks.length
+      ? '<div class="dd-sec"><div class="dd-sec__head">할 일 <span>' + day.doneCount + '/' + day.tasks.length + '</span></div>' +
+        '<div class="task-list">' + day.tasks.map(taskRowHtml).join('') + '</div></div>'
+      : '<div class="empty" style="padding:18px"><span class="empty__title">이 날은 비어 있어요</span><span class="empty__desc">일정을 추가해 보세요.</span></div>');
+
+    if (day.habits.length) {
+      html += '<div class="dd-sec"><div class="dd-sec__head">습관 <span>' + day.habitDone + '/' + day.habits.length + '</span></div>' +
+        habitListHtml(day.habits, sel) + '</div>';
+    }
+
+    html += '<div class="dd-sec"><div class="dd-sec__head">기분 · 한 줄 일기 <span>' + (day.log ? '기록됨' : '미기록') + '</span></div>' +
+      '<div class="card mood-card">' +
+      '<div class="row row--between"><div class="strong text-sm">' + esc(L.relativeDay(sel)) + '의 마음</div>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="diary-open" data-key="' + sel + '">' + (day.log ? '수정' : '기록') + '</button></div>' +
+      moodRowHtml(day.log ? day.log.mood : null, sel) +
+      (day.log && day.log.note ? '<p class="note-card__text">' + esc(day.log.note) + '</p>' : '<p class="note-card__text is-empty">아직 기록이 없어요.</p>') +
+      '</div></div>';
     html += '</div>';
 
     return html;
@@ -617,12 +718,15 @@
       '<button class="icon-btn" type="button" data-act="shop-open" aria-label="상점">' + icon('bag') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
+    var roomLine = L.patDone(state, t) ? L.characterLine(state, 'greet') : ND.PAT_LINES.hint;
     html += '<div class="room-card">' +
       '<div class="room-stage' + (previewSet ? ' is-preview' : '') + '">' +
-      A.roomSvg(previewSet ? previewState(previewSet) : state, { pose: pose, expression: expression, reduced: state.settings.animations === 'reduced' }) +
+      A.roomSvg(previewSet ? previewState(previewSet) : state, { pose: pose, expression: expression, reduced: state.settings.animations === 'reduced', interactive: !previewSet }) +
       '<span class="room-stage__badge">' + esc(ch.species) + ' · ' + esc(name) + '</span>' +
       (previewSet ? '<span class="room-stage__preview-tag">' + icon('eye', 'ic--sm') + '미리보기</span>' : '') +
+      (previewSet || L.patDone(state, t) ? '' : '<span class="pat-hint pat-hint--room" aria-hidden="true">' + icon('heart', 'ic--sm') + '쓰다듬기</span>') +
       '</div>' +
+      '<p class="room-bubble" aria-live="polite">' + esc(roomLine) + '</p>' +
       '<div class="char-meta">' +
       '<div class="hero__row"><div><div class="hero__name">' + esc(name) + '<span class="badge">Lv.' + lv.level + '</span></div>' +
       '<div class="muted text-sm">' + esc(ch.personality) + ' · ' + esc(ch.emotion) + '</div></div>' +
@@ -1329,14 +1433,19 @@
   /* ── 습관 편집 ───────────────────────────────────────── */
   function modalHabit() {
     var f = ui.form;
+    var preset = L.habitPresetOf(f.days);
     var body = '<div class="form-stack">' +
       '<div class="field"><label class="field__label" for="h-title">습관 이름</label>' +
       '<input class="input" id="h-title" type="text" data-field="title" data-autofocus value="' + esc(f.title) + '" placeholder="예: 하루 20분 운동" maxlength="80"></div>' +
-      '<div class="field"><span class="field__label">목표 요일</span><div class="opt-row">' +
+      '<div class="field"><span class="field__label">반복</span><div class="opt-row">' +
+      ND.HABIT_PRESETS.map(function (p) {
+        return '<button class="opt' + (preset === p.id ? ' is-active' : '') + '" type="button" data-act="habit-preset" data-preset="' + p.id + '">' + esc(p.label) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="opt-row mt-8">' +
       [1, 2, 3, 4, 5, 6, 0].map(function (d) {
         return '<button class="opt opt--day' + (f.days.indexOf(d) >= 0 ? ' is-active' : '') + '" type="button" data-act="habit-day" data-day="' + d + '">' + ND.WEEKDAYS[d] + '</button>';
       }).join('') + '</div>' +
-      '<span class="field__hint">고른 요일에만 달성률이 계산돼요.</span></div>' +
+      '<span class="field__hint">' + esc(L.habitDaysLabel(f.days)) + '에만 오늘의 습관과 달성률에 들어가요. 요일을 직접 고르면 자유롭게 바뀌어요.</span></div>' +
       '<div class="field"><span class="field__label">카테고리</span><div class="opt-row">' + ND.CATEGORIES.map(function (c) {
         return '<button class="opt' + (f.category === c.id ? ' is-active' : '') + '" type="button" data-act="habit-category" data-value="' + c.id + '">' + c.icon + ' ' + esc(c.label) + '</button>';
       }).join('') + '</div></div>' +
@@ -1371,7 +1480,7 @@
           '</div>' +
           '<div class="habit-stat__bar bar"><i style="width:' + Math.round(week.rate * 100) + '%"></i></div>' +
           '<div class="row row--between" style="grid-column:1/-1"><span class="habit-stat__nums">' +
-          h.days.map(function (d) { return ND.WEEKDAYS[d]; }).join('·') + '요일</span>' +
+          esc(L.habitDaysLabel(h.days)) + '</span>' +
           '<span class="habit-stat__nums">' + (streak > 0 ? '🔥 ' + streak + '일 연속 · ' : '') + '주 ' + pct(week.rate) + '%</span></div>' +
           '</div>';
       });
@@ -2152,6 +2261,29 @@
       openTaskEditor(null, date || L.todayKey());
     },
     'task-edit': function (el) { openTaskEditor(el.getAttribute('data-id')); },
+    'task-postpone': function (el) {
+      var id = el.getAttribute('data-id');
+      var view = findTaskView(id);
+      if (!view) return;
+      var res = L.postponeTask(state, view);
+      if (!res.ok) { toast(res.error || '미루지 못했어요', { tone: 'danger', icon: '⚠️' }); return; }
+      Sound.play('tap');
+      commit({ scroll: 'keep' });
+      toast(res.mode === 'occurrence-merge'
+        ? '내일 같은 반복 일정이 이미 있어 오늘 회차만 건너뛰었어요'
+        : L.relativeDay(res.to) + '로 옮겼어요', {
+        tone: 'good', icon: '🌤️', duration: 4200,
+        onClick: function () {
+          L.undoPostpone(state, res);
+          commit({ scroll: 'keep' });
+          toast('원래 날짜로 되돌렸어요', { icon: '↩️' });
+        }
+      });
+    },
+
+    /* 캐릭터 쓰다듬기 · 방 가구 터치 */
+    'char-pat': function () { patReaction('char'); },
+    'furniture-tap': function (el) { patReaction(el.getAttribute('data-slot') || 'decorA'); },
     'task-toggle': function (el) {
       var id = el.getAttribute('data-id');
       var view = findTaskView(id);
@@ -2312,6 +2444,16 @@
       var i = ui.form.days.indexOf(d);
       if (i >= 0) ui.form.days.splice(i, 1);
       else ui.form.days.push(d);
+      Sound.play('tap');
+      renderModal();
+    },
+    'habit-preset': function (el) {
+      readHabitForm();
+      var id = el.getAttribute('data-preset');
+      var def = null;
+      ND.HABIT_PRESETS.forEach(function (p) { if (p.id === id) def = p; });
+      if (!def) return;
+      ui.form.days = def.days.slice();
       Sound.play('tap');
       renderModal();
     },
@@ -3259,6 +3401,17 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && ui.modal) closeModal();
+    });
+
+    /* role="button"인 요소(방 가구·캐릭터)도 키보드로 반응 */
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Spacebar') return;
+      var el = e.target && e.target.closest ? e.target.closest('[data-act][role="button"]') : null;
+      if (!el) return;
+      var fn = ACTIONS[el.getAttribute('data-act')];
+      if (!fn) return;
+      e.preventDefault();
+      fn(el, e);
     });
 
     /* 시스템 다크모드 변화 */

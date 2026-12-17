@@ -1267,12 +1267,29 @@
     s += floorLayer(state, u);
     s += '<rect x="0" y="' + (FLOOR_Y - 4) + '" width="' + W + '" height="6" fill="' + shade(def.floor, 8) + '" opacity="0.9"/>';
 
-    s += furnitureMarkup('light', room.light, u);
-    s += furnitureMarkup('decorA', room.decorA, u);
-    s += furnitureMarkup('bed', room.bed, u);
-    s += furnitureMarkup('desk', room.desk, u);
-    s += furnitureMarkup('chair', room.chair, u);
-    s += furnitureMarkup('decorB', room.decorB, u);
+    /* 가구: interactive면 탭 반응용 그룹으로 감쌈니다 */
+    var HIT_BOX = {
+      bed: [4, 192, 116, 70], desk: [228, 188, 88, 30], chair: [240, 216, 48, 48],
+      light: [128, 2, 64, 70], decorA: [18, 42, 72, 56], decorB: [4, 226, 84, 68]
+    };
+    function furniHit(slot) {
+      var itemId = room[slot];
+      var inner = furnitureMarkup(slot, itemId, u);
+      if (!opts.interactive || !itemId) return inner;
+      var item = ND.itemById(itemId);
+      var slotInfo = null;
+      for (var si = 0; si < ND.ROOM_SLOTS.length; si++) if (ND.ROOM_SLOTS[si].id === slot) slotInfo = ND.ROOM_SLOTS[si];
+      var label = item ? item.name : (slotInfo ? slotInfo.label : slot);
+      var box = HIT_BOX[slot];
+      var area = box ? '<rect class="furni-hit__area" x="' + box[0] + '" y="' + box[1] + '" width="' + box[2] + '" height="' + box[3] + '" fill="none" pointer-events="all"/>' : '';
+      return '<g class="furni-hit" data-act="furniture-tap" data-slot="' + slot + '" role="button" tabindex="0" aria-label="' + esc(label) + ' 만져보기">' + area + inner + '</g>';
+    }
+    s += furniHit('light');
+    s += furniHit('decorA');
+    s += furniHit('bed');
+    s += furniHit('desk');
+    s += furniHit('chair');
+    s += furniHit('decorB');
 
     /* 캐릭터 */
     var scale = opts.scale || 0.88;
@@ -1280,14 +1297,18 @@
     var tx = 160 - 100 * scale;
     var ty = feetY - 188 * scale;
     s += '<ellipse cx="160" cy="' + (feetY - 2) + '" rx="' + (46 * scale) + '" ry="9" fill="#6B4B38" opacity="0.14"/>';
-    s += '<g class="char-wrap" transform="translate(' + tx.toFixed(2) + ',' + ty.toFixed(2) + ') scale(' + scale + ')">';
-    s += figure(ch, {
-      expression: expression,
-      pose: pose,
-      equipped: state.inventory.equipped,
-      reduced: opts.reduced
-    });
-    s += '</g>';
+    var charGroup = '<g class="char-wrap" transform="translate(' + tx.toFixed(2) + ',' + ty.toFixed(2) + ') scale(' + scale + ')">' +
+      figure(ch, {
+        expression: expression,
+        pose: pose,
+        equipped: state.inventory.equipped,
+        reduced: opts.reduced
+      }) +
+      '</g>';
+    if (opts.interactive) {
+      charGroup = '<g class="char-hit" data-act="char-pat" role="button" tabindex="0" aria-label="' + esc(state.profile.characterName || ch.defaultName) + ' 쓰다듬기">' + charGroup + '</g>';
+    }
+    s += charGroup;
 
     s += '</svg>';
     return s;
