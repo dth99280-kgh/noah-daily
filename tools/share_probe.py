@@ -103,6 +103,16 @@ def main():
                 s.profile.characterId='rabbit'; s.profile.characterName='몽글'; ND.Storage.save(s); ND.App.render(); }"""),
             ('fresh', """() => { const s=ND.createState(); s.onboarded=true;
                 s.profile={nickname:'',characterId:'dog',characterName:'콩이'}; ND.Storage.save(s); ND.App.setState(s); }"""),
+            ('one-goal', """() => { const s=ND.createState(); s.onboarded=true;
+                const t=ND.Logic.todayKey();
+                s.profile={nickname:'기헌',characterId:'cat',characterName:'나비'};
+                function task(id,title,cat,done){ s.tasks.push({id:id,title:title,date:t,time:null,priority:'normal',category:cat,memo:'',done:!!done,doneAt:done?t+'T09:00:00.000Z':null,notify:false,createdAt:t+'T08:00:00.000Z',updatedAt:t+'T09:00:00.000Z',repeat:null,seriesId:null,isSeries:false}); }
+                task('a','아침 스트레칭','health',true); task('b','보고서','work',true);
+                ND.Logic.saveHabit(s,{title:'물 2L',days:[0,1,2,3,4,5,6],category:'health'});
+                ND.Logic.setMood(s,t,4);
+                ND.Logic.saveGoal(s,{title:'체력 키우고 건강하게 보내기',category:'health',dueDate:'2027-12-31',habitIds:[s.habits[0].id],linkCategory:true});
+                s.progress.xp=860; s.progress.points=520;
+                ND.Storage.save(s); ND.App.setState(s); }"""),
         ]
         for name, js in variants:
             page.evaluate(js)

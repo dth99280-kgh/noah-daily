@@ -6878,6 +6878,13 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
   }
 
   /* ── 카드에 들어갈 수치 (테스트·미리보기에서도 사용) ── */
+  function characterLine(state, day) {
+    try {
+      var kind = (day.tasks.length && day.doneCount === day.tasks.length) ? 'done' : (day.tasks.length || day.habits.length ? 'greet' : 'empty');
+      return ND.Logic.characterLine(state, kind) || '';
+    } catch (e) { return ''; }
+  }
+
   function stats(state) {
     var L = ND.Logic;
     var t = L.todayKey();
@@ -6924,6 +6931,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       moodEmoji: mood ? mood.emoji : '',
       moodColor: mood ? mood.color : '',
       note: log && log.note ? log.note : '',
+      characterLine: characterLine(state, day),
       goalYear: ND.SEASON.goalYear,
       goals: goals
     };
@@ -7063,11 +7071,22 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       rowY -= 10;
     }
 
-    /* 한 줄 일기 (자리가 남을 때만) */
-    if (s.note && rowY + 92 < 1320) {
-      out.push('<rect x="' + PAD + '" y="' + (rowY + 16) + '" width="' + INNER + '" height="76" rx="26" fill="' + soft + '" opacity="0.7"/>');
-      out.push('<text x="' + (PAD + 26) + '" y="' + (rowY + 50) + '" font-size="21" font-weight="700" fill="' + ink + '">오늘의 한 줄</text>');
-      out.push('<text x="' + (PAD + 26) + '" y="' + (rowY + 78) + '" font-size="23" font-weight="700" fill="' + INK + '">' + esc(clip(s.note.replace(/\s+/g, ' '), 38)) + '</text>');
+    /* 한 줄 일기 · 캐릭터 한미디 (자리가 남을 때만) */
+    var cursor = rowY;
+    if (s.note && cursor + 92 < 1310) {
+      out.push('<rect x="' + PAD + '" y="' + (cursor + 16) + '" width="' + INNER + '" height="76" rx="26" fill="' + soft + '" opacity="0.7"/>');
+      out.push('<text x="' + (PAD + 26) + '" y="' + (cursor + 50) + '" font-size="21" font-weight="700" fill="' + ink + '">오늘의 한 줄</text>');
+      out.push('<text x="' + (PAD + 26) + '" y="' + (cursor + 78) + '" font-size="23" font-weight="700" fill="' + INK + '">' + esc(clip(s.note.replace(/\s+/g, ' '), 38)) + '</text>');
+      cursor += 100;
+    }
+    if (s.characterLine && cursor + 150 < 1330) {
+      var bubbleH = (cursor + 210 < 1330) ? 176 : 112;
+      var bubbleTop = cursor + 22;
+      var labelY = bubbleTop + Math.round(bubbleH * 0.42);
+      var lineY = bubbleTop + Math.round(bubbleH * 0.72);
+      out.push('<rect x="' + PAD + '" y="' + bubbleTop + '" width="' + INNER + '" height="' + bubbleH + '" rx="32" fill="' + soft + '" opacity="0.72"/>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + labelY + '" font-size="21" font-weight="700" fill="' + ink + '">' + esc(clip(s.characterName, 10)) + '의 한마디</text>');
+      out.push('<text x="' + (PAD + 32) + '" y="' + lineY + '" font-size="27" font-weight="700" fill="' + INK + '">“ ' + esc(clip(s.characterLine, 32)) + ' ”</text>');
     }
 
     /* 푸터 */
