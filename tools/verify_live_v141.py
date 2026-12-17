@@ -7,6 +7,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 BASE = 'https://dth99280-kgh.github.io/noah-daily/'
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(os.path.dirname(os.path.dirname(ROOT)), 'downloads', 'art')
 os.makedirs(OUT, exist_ok=True)
 
