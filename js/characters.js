@@ -696,7 +696,7 @@
     s += eyelidMarkup(ch, expression, art);
     s += '<g class="face" transform="' + anchorTransform('glasses', art) + '">' + glassesMarkup(ch, equipped.glasses) + '</g>';
     s += '<g class="headwear" transform="' + anchorTransform('head', art) + '">' + hatMarkup(ch, equipped.hat) + '</g>';
-    s += expressionMotif(ch, expression, art);
+    if (opts.motif !== false) s += expressionMotif(ch, expression, art);
     s += '</g>';
 
     s += '</g></g>';
@@ -1441,7 +1441,8 @@
       pose: opts.pose || 'idle',
       equipped: opts.equipped || {},
       reduced: opts.reduced,
-      embed: opts.embed
+      embed: opts.embed,
+      motif: opts.motif
     });
     s += '</svg>';
     return s;

@@ -2391,7 +2391,7 @@
     var body = '<div class="pick-grid">' + ND.CHARACTERS.map(function (ch) {
       var on = sel === ch.id;
       return '<button class="pick-card' + (on ? ' is-active' : '') + '" type="button" data-act="char-pick" data-id="' + ch.id + '">' +
-        '<span class="pick-card__art">' + A.portraitSvg(ch.id, { expression: 'happy', pose: 'idle' }) + '</span>' +
+        '<span class="pick-card__art">' + A.portraitSvg(ch.id, { expression: 'happy', pose: 'idle', motif: false }) + '</span>' +
         '<span class="pick-card__name">' + esc(ch.species) + '</span>' +
         '<span class="pick-card__meta">' + esc(ch.personality) + '</span></button>';
     }).join('') + '</div>' +

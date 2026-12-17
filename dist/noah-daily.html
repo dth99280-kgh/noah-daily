@@ -7247,7 +7247,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     s += eyelidMarkup(ch, expression, art);
     s += '<g class="face" transform="' + anchorTransform('glasses', art) + '">' + glassesMarkup(ch, equipped.glasses) + '</g>';
     s += '<g class="headwear" transform="' + anchorTransform('head', art) + '">' + hatMarkup(ch, equipped.hat) + '</g>';
-    s += expressionMotif(ch, expression, art);
+    if (opts.motif !== false) s += expressionMotif(ch, expression, art);
     s += '</g>';
 
     s += '</g></g>';
@@ -7992,7 +7992,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       pose: opts.pose || 'idle',
       equipped: opts.equipped || {},
       reduced: opts.reduced,
-      embed: opts.embed
+      embed: opts.embed,
+      motif: opts.motif
     });
     s += '</svg>';
     return s;
@@ -11006,7 +11007,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     var body = '<div class="pick-grid">' + ND.CHARACTERS.map(function (ch) {
       var on = sel === ch.id;
       return '<button class="pick-card' + (on ? ' is-active' : '') + '" type="button" data-act="char-pick" data-id="' + ch.id + '">' +
-        '<span class="pick-card__art">' + A.portraitSvg(ch.id, { expression: 'happy', pose: 'idle' }) + '</span>' +
+        '<span class="pick-card__art">' + A.portraitSvg(ch.id, { expression: 'happy', pose: 'idle', motif: false }) + '</span>' +
         '<span class="pick-card__name">' + esc(ch.species) + '</span>' +
         '<span class="pick-card__meta">' + esc(ch.personality) + '</span></button>';
     }).join('') + '</div>' +
