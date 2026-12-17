@@ -139,15 +139,17 @@
     var stage = $('.hero__stage');
     if (!stage) return;
     var glyphs = ['✦', '✧', '⭐', '✨', '⋆'];
+    var tones = ['#F2B45F', '#E8927C', '#8FC7A4', '#9A8CD8', '#F2A0A8'];
     for (var i = 0; i < 10; i++) {
       var s = document.createElement('span');
       s.className = 'spark';
       s.textContent = glyphs[i % glyphs.length];
       var ang = (Math.PI * 2 * i) / 10 + (i % 3) * 0.18;
-      var dist = 42 + (i % 5) * 9;
+      var dist = 58 + (i % 5) * 12;
       s.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
-      s.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 20) + 'px');
-      s.style.fontSize = (10 + (i % 4) * 3) + 'px';
+      s.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 24) + 'px');
+      s.style.fontSize = (12 + (i % 4) * 4) + 'px';
+      s.style.color = tones[i % tones.length];
       s.style.animationDelay = ((i % 4) * 0.05).toFixed(2) + 's';
       stage.appendChild(s);
       (function (node) {
