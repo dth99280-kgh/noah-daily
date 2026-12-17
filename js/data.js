@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.4.0',
+    version: '1.4.1',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -292,6 +292,23 @@
     return ND.CATEGORIES[ND.CATEGORIES.length - 1];
   };
 
+  /* ── 집중 타이머 프리셋 ──────────────────────────────── */
+  ND.FOCUS_PRESETS = [
+    { id: 'focus25', min: 25, kind: 'focus', label: '25분 집중', short: '25분' },
+    { id: 'focus15', min: 15, kind: 'focus', label: '15분 집중', short: '15분' },
+    { id: 'break5', min: 5, kind: 'break', label: '5분 휴식', short: '5분' }
+  ];
+
+  ND.focusPresetById = function (id) {
+    for (var i = 0; i < ND.FOCUS_PRESETS.length; i++) if (ND.FOCUS_PRESETS[i].id === id) return ND.FOCUS_PRESETS[i];
+    return ND.FOCUS_PRESETS[0];
+  };
+
+  ND.FOCUS_LINES = {
+    focus: ['집중 완료! 스스로 약속을 지켰어요.', '집중한 시간을 통째로 채웠어요. 멋져요!', '집중력이 반짝였어요. 잘했어요!'],
+    break: ['휴식 완료! 다시 힘내 볼까요?', '잠깐 쉬었으니 머리가 맑아졌어요.', '쉬는 것도 실천이에요. 좋아요!']
+  };
+
   /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) ─────── */
   ND.ROUTINE_PACKS = [
     {
@@ -357,6 +374,7 @@
     dailyGoal: { xp: 20, points: 15 },
     weeklyGoal: { xp: 50, points: 30 },
     pat: { xp: 5, points: 0 },
+    focus: { xp: 5, points: 0 },
     levelUpPoints: 20,
     welcomeStars: 50,
     streakMilestoneBonus: true,

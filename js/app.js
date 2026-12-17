@@ -46,7 +46,8 @@
     pose: 'idle',
     poseUntil: 0,
     greetingDone: false,
-    pendingImport: null
+    pendingImport: null,
+    focus: null
   };
 
   /* ── 작은 도구들 ─────────────────────────────────────── */
@@ -360,12 +361,15 @@
       ? '<button class="task-later" type="button" data-act="task-postpone" data-id="' + esc(task.id) + '" aria-label="' + esc(task.title) + ' 내일로 미루기" title="내일로 미루기">' +
         '<span class="task-later__txt">내일</span>' + icon('right', 'ic--sm') + '</button>'
       : '';
+    var focusBtn = task.done
+      ? ''
+      : '<button class="task-focus" type="button" data-act="focus-open" data-id="' + esc(task.id) + '" aria-label="' + esc(task.title) + ' 집중 타이머 열기" title="집중 타이머">' + icon('bolt', 'ic--sm') + '</button>';
     return '<div class="task-row' + (task.done ? ' is-done' : '') + '" data-id="' + esc(task.id) + '">' +
       '<button class="task-check" type="button" data-act="task-toggle" data-id="' + esc(task.id) + '" aria-pressed="' + (task.done ? 'true' : 'false') + '" aria-label="' + esc(task.title) + ' 완료 표시">' + icon('check') + '</button>' +
       '<button class="task-main" type="button" data-act="task-edit" data-id="' + esc(task.id) + '">' +
       '<span class="task-title">' + esc(task.title) + '</span>' +
       '<span class="task-meta">' + meta.join('') + extra + '</span>' +
-      '</button>' + later + '</div>';
+      '</button>' + focusBtn + later + '</div>';
   }
 
   function taskEmptyHtml(compact) {
@@ -520,6 +524,9 @@
       (important.length ? '<button class="pill pill--brand" type="button" data-act="scroll-important">' + icon('flag', 'ic--sm') + '중요 ' + important.length + '개</button>' : '') +
       (next ? '<span class="pill pill--xp">' + icon('bell', 'ic--sm') + esc(next.time) + ' ' + esc(next.title) + '</span>' : '') +
       '</div></div></section>';
+
+    /* 오늘의 집중 타이머 바로가기 */
+    html += focusLinkHtml();
 
     /* 주간 리포트 바로가기 */
     var wr = L.weekReport(state);
@@ -1105,6 +1112,10 @@
       '<div class="card mood-chart">' + moodChartSvg(moodSeries) +
       '<div class="mood-chart__axis"><span>' + esc(L.humanDate(moodSeries[0].key)) + '</span><span>오늘</span></div></div></section>';
 
+    /* 이번 달 기분 분포 + 카테고리별 달성률 */
+    html += moodDistHtml();
+    html += categoryRateHtml();
+
     /* 습관별 통계 */
     if (state.habits.length) {
       html += '<section class="section"><div class="section-head"><h2>습관별 기록</h2><span class="muted">주간 / 월간</span></div><div class="stack">';
@@ -1145,6 +1156,58 @@
       '</div></section>';
 
     return html;
+  }
+
+  /* ── 이번 달 기분 분포 카드 ─────────────────────── */
+  function moodDistHtml() {
+    var d = L.moodMonthStats(state);
+    var html = '<section class="section" id="mood-dist"><div class="section-head"><h2>이번 달 기분 분포</h2>' +
+      '<span class="muted">' + (d.total ? d.total + '일 기록 · 평균 ' + d.average.toFixed(1) : '기록 없음') + '</span></div>';
+    if (!d.total) {
+      return html + '<div class="card card--pad empty" style="padding:18px">' +
+        '<span class="empty__icon">🙂</span>' +
+        '<span class="empty__title">이번 달 기분을 아직 기록하지 않았어요</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + L.todayKey() + '">오늘 기분 남기기</button>' +
+        '</div></section>';
+    }
+    var rows = d.rows.map(function (r) {
+      var p = Math.round(r.ratio * 100);
+      return '<div class="mood-dist__row' + (r.count ? '' : ' is-zero') + '" data-mood="' + r.value + '">' +
+        '<span class="mood-dist__emoji" aria-hidden="true">' + r.emoji + '</span>' +
+        '<span class="mood-dist__label">' + esc(r.short) + '</span>' +
+        '<span class="bar mood-dist__bar"><i style="width:' + (r.count ? Math.max(4, p) : 0) + '%;background:' + r.color + '"></i></span>' +
+        '<span class="mood-dist__count">' + r.count + '<small>회</small></span>' +
+        '</div>';
+    }).join('');
+    var top = d.top ? '<p class="mood-dist__top">이번 달은 <b>' + d.top.emoji + ' ' + esc(d.top.label) + '</b>이 가장 많았어요 · ' + d.top.count + '회</p>' : '';
+    return html + '<div class="card card--pad mood-dist">' + rows + top + '</div></section>';
+  }
+
+  /* ── 이번 달 카테고리별 완료율 카드 ─────────────── */
+  function categoryRateHtml() {
+    var c = L.categoryMonthStats(state);
+    var html = '<section class="section" id="cat-rate"><div class="section-head"><h2>카테고리별 달성률</h2>' +
+      '<span class="muted">이번 달 할 일 ' + c.done + '/' + c.total + '</span></div>';
+    if (!c.rows.length) {
+      return html + '<div class="card card--pad empty" style="padding:18px">' +
+        '<span class="empty__icon">🗂️</span>' +
+        '<span class="empty__title">이번 달 할 일이 아직 없어요</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="task-new">할 일 추가</button>' +
+        '</div></section>';
+    }
+    var rows = c.rows.map(function (r) {
+      var p = Math.round(r.rate * 100);
+      return '<div class="cat-stat" data-cat="' + r.id + '" data-rate="' + p + '">' +
+        '<div class="cat-stat__top">' +
+        '<span class="cat-stat__name">' + r.icon + ' ' + esc(r.label) + '</span>' +
+        '<span class="cat-stat__num"><b>' + p + '%</b> · ' + r.done + '/' + r.total + '</span></div>' +
+        '<div class="bar cat-stat__bar"><i style="width:' + (r.done ? Math.max(4, p) : 0) + '%"></i></div>' +
+        '</div>';
+    }).join('');
+    var best = c.rows[0].rate > 0
+      ? '<p class="cat-stat__best">가장 잘 지킨 카테고리는 <b>' + c.rows[0].icon + ' ' + esc(c.rows[0].label) + '</b> (' + Math.round(c.rows[0].rate * 100) + '%)이에요</p>'
+      : '<p class="cat-stat__best">아직 완료한 할 일이 없어요. 하나만 끝내도 달라져요.</p>';
+    return html + '<div class="card card--pad cat-rate">' + rows + best + '</div></section>';
   }
 
   function statCard(label, value, sub) {
@@ -1252,6 +1315,7 @@
     else if (m.type === 'goals') html = modalGoals();
     else if (m.type === 'goal') html = modalGoal();
     else if (m.type === 'share') html = modalShare();
+    else if (m.type === 'focus') html = modalFocus();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -1778,6 +1842,297 @@
     return modalShell({ title: '기분과 한 줄 일기', sub: esc(L.relativeDay(key)), body: body, foot: foot });
   }
 
+  /* ── 오늘의 집중 타이머 (뽀모도로) ──────────────────────── */
+  var focusTimer = null;
+
+  function focusEnsure() {
+    if (!ui.focus) {
+      var p0 = ND.FOCUS_PRESETS[0];
+      ui.focus = {
+        presetId: p0.id, kind: p0.kind, duration: p0.min * 60, remaining: p0.min * 60,
+        endsAt: 0, running: false, status: 'idle', taskId: null, taskTitle: '',
+        award: null, doneKind: null, completedAt: null
+      };
+    }
+    return ui.focus;
+  }
+
+  function focusPresetOf(f) { return ND.focusPresetById((f || focusEnsure()).presetId); }
+
+  /* 남은 시간은 끝나는 시각(endsAt)에서 계산해 탭이 느려져도 틀어지지 않습니다 */
+  function focusRemainSec(f) {
+    if (!f) return 0;
+    if (f.running && f.endsAt) return Math.max(0, Math.ceil((f.endsAt - Date.now()) / 1000));
+    return Math.max(0, f.remaining || 0);
+  }
+
+  function focusClock(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    return L.pad2(Math.floor(s / 60)) + ':' + L.pad2(s % 60);
+  }
+
+  function focusStateLabel(f) {
+    if (!f) return '';
+    if (f.status === 'done') return f.doneKind === 'break' ? '휴식 끝!' : '집중 완료!';
+    if (f.running) return f.kind === 'break' ? '쉬는 중' : '집중하는 중';
+    if (f.status === 'paused') return '잠깐 멈췄어요';
+    return f.kind === 'break' ? '휴식 준비' : '준비됐어요';
+  }
+
+  function focusCheerLine(f) {
+    var pool = (ND.FOCUS_LINES && ND.FOCUS_LINES[f.doneKind === 'break' ? 'break' : 'focus']) || ND.FOCUS_LINES.focus;
+    var seed = Math.floor(Date.now() / 1000) + (state ? state.progress.xp : 0);
+    return pool[Math.abs(seed) % pool.length];
+  }
+
+  function focusOpen(opts) {
+    var f = focusEnsure();
+    opts = opts || {};
+    if (opts.taskId !== undefined) {
+      f.taskId = opts.taskId || null;
+      f.taskTitle = opts.taskTitle || '';
+    }
+    ui.focus = f;
+    Sound.play('open');
+    if (ui.modal && ui.modal.type === 'focus') renderModal();
+    else openModal('focus', {});
+    if (f.running) focusStartTicker();
+  }
+
+  function focusStartTicker() {
+    if (focusTimer) return;
+    focusTimer = setInterval(focusTick, 250);
+  }
+
+  function focusStopTicker() {
+    if (focusTimer) { clearInterval(focusTimer); focusTimer = null; }
+  }
+
+  function focusTick() {
+    var f = ui.focus;
+    if (!f || !f.running) { focusStopTicker(); return; }
+    var rem = focusRemainSec(f);
+    if (rem <= 0) { focusComplete(); return; }
+    if (rem !== f.remaining) {
+      f.remaining = rem;
+      focusPaint();
+    }
+  }
+
+  function focusPaint() {
+    var f = ui.focus;
+    if (!f) return;
+    var rem = focusRemainSec(f);
+    var timeEl = $('#focus-time');
+    if (timeEl) timeEl.textContent = focusClock(rem);
+    var ring = $('#focus-ring');
+    if (ring) {
+      var C = 2 * Math.PI * 54;
+      var ratio = f.duration ? clamp(rem / f.duration, 0, 1) : 0;
+      ring.setAttribute('stroke-dasharray', C.toFixed(1) + ' ' + C.toFixed(1));
+      ring.setAttribute('stroke-dashoffset', (C * (1 - ratio)).toFixed(1));
+    }
+    var label = $('#focus-state');
+    if (label) label.textContent = focusStateLabel(f);
+    var wrap = $('.focus');
+    if (wrap) {
+      wrap.setAttribute('data-status', f.status);
+      wrap.classList.toggle('is-break', f.kind === 'break');
+    }
+    var btn = $('#focus-toggle');
+    if (btn) {
+      var txt = f.running ? '일시정지' : (f.status === 'done' ? '다시 시작' : (rem < f.duration ? '이어서' : '시작'));
+      var span = $('#focus-toggle-label');
+      if (span) span.textContent = txt;
+      btn.setAttribute('aria-label', (f.kind === 'break' ? '휴식' : '집중') + ' 타이머 ' + txt);
+      btn.classList.toggle('is-running', !!f.running);
+    }
+    var linkTime = $('#focus-link-time');
+    if (linkTime) linkTime.textContent = focusClock(rem);
+    var linkTitle = $('#focus-link-title');
+    if (linkTitle) linkTitle.textContent = '오늘의 집중' + (f.running ? ' · 진행 중' : '');
+    var linkSub = $('#focus-link-sub');
+    if (linkSub) linkSub.textContent = focusLinkSub(f, rem);
+  }
+
+  function focusLinkSub(f, rem) {
+    if (f.status === 'done') return f.doneKind === 'break' ? '휴식 마쳤어요 · 다시 집중해 볼까요?' : '집중 완료 · 다음 집중도 준비됐어요';
+    if (f.running) return (f.kind === 'break' ? '쉬는 중 · ' : '집중 중 · ') + focusClock(rem) + ' 남음';
+    if (f.status === 'paused') return '잠깐 멈춤 · ' + focusClock(rem) + ' 남음';
+    var p = focusPresetOf(f);
+    return p.label + ' · ' + (L.focusDone(state) ? '오늘 집중 보너스 받음' : '오늘 첫 집중 +' + ND.REWARDS.focus.xp + ' XP');
+  }
+
+  function focusLinkHtml() {
+    var f = focusEnsure();
+    var rem = focusRemainSec(f);
+    return '<button class="focus-link" id="focus-link" type="button" data-act="focus-open">' +
+      '<span class="focus-link__icon" aria-hidden="true">' + icon('bolt') + '</span>' +
+      '<span class="focus-link__body">' +
+      '<span class="focus-link__title" id="focus-link-title">오늘의 집중' + (f.running ? ' · 진행 중' : '') + '</span>' +
+      '<span class="focus-link__sub" id="focus-link-sub">' + esc(focusLinkSub(f, rem)) + '</span></span>' +
+      '<span class="focus-link__time" id="focus-link-time">' + focusClock(rem) + '</span>' +
+      '</button>';
+  }
+
+  function focusStart() {
+    var f = focusEnsure();
+    var p = focusPresetOf(f);
+    f.kind = p.kind;
+    if (!f.duration) f.duration = p.min * 60;
+    if (!f.remaining || f.remaining <= 0) f.remaining = f.duration;
+    f.endsAt = Date.now() + f.remaining * 1000;
+    f.running = true;
+    f.status = 'running';
+    Sound.unlock();
+    Sound.play('focus');
+    focusStartTicker();
+    focusPaint();
+  }
+
+  function focusPause() {
+    var f = focusEnsure();
+    f.remaining = focusRemainSec(f);
+    f.running = false;
+    f.endsAt = 0;
+    f.status = 'paused';
+    focusStopTicker();
+    Sound.play('tap');
+    focusPaint();
+  }
+
+  function focusReset(silent) {
+    var f = focusEnsure();
+    var p = focusPresetOf(f);
+    f.kind = p.kind;
+    f.duration = p.min * 60;
+    f.remaining = f.duration;
+    f.running = false;
+    f.endsAt = 0;
+    f.status = 'idle';
+    f.award = null;
+    f.doneKind = null;
+    f.completedAt = null;
+    focusStopTicker();
+    if (!silent) Sound.play('tap');
+    if (ui.modal && ui.modal.type === 'focus') renderModal();
+    focusPaint();
+  }
+
+  function focusSetPreset(id) {
+    var f = focusEnsure();
+    if (!ND.focusPresetById(id)) return;
+    f.presetId = id;
+    focusReset(true);
+    Sound.play('tap');
+  }
+
+  function focusToggle() {
+    var f = focusEnsure();
+    if (f.running) { focusPause(); return; }
+    if (f.status === 'done') focusReset(true);
+    focusStart();
+  }
+
+  function focusComplete() {
+    var f = focusEnsure();
+    if (!f.running) return;
+    f.remaining = 0;
+    f.running = false;
+    f.endsAt = 0;
+    f.status = 'done';
+    f.doneKind = f.kind;
+    f.completedAt = new Date().toISOString();
+    focusStopTicker();
+
+    var mine = f.kind !== 'break';
+    var bonus = mine ? L.focusBonus(state) : null;
+    f.award = bonus ? { xp: bonus.xp, points: bonus.points } : null;
+    var p = focusPresetOf(f);
+
+    Sound.play(mine ? 'focusend' : 'breakend');
+    if (bonus) {
+      toast('첫 집중 완료! +' + bonus.xp + ' XP' + (bonus.points ? ' · 별 ' + bonus.points + '개' : ''), { tone: 'good', icon: '✨', duration: 3600 });
+    } else if (mine) {
+      toast(p.min + '분 집중 완료! ' + (L.focusDone(state) ? '오늘 첫 집중 보너스는 이미 받았어요' : ''), { tone: 'good', icon: '⏱️', duration: 3200 });
+    } else {
+      toast('휴식 완료! ' + p.min + '분 잘 쉬었어요', { tone: 'good', icon: '🌿', duration: 3000 });
+    }
+
+    if (mine) setPose('celebrate', 2200);
+
+    commit({ scroll: 'keep' });
+    if (ui.modal && ui.modal.type === 'focus') renderModal();
+    focusPaint();
+
+    /* 화면을 다시 그린 뒤에 축하 표시를 올려야 말풍선·별가루가 지워지지 않습니다 */
+    if (ui.tab === 'home') {
+      if ($('.hero__bubble')) cheerBubble(focusCheerLine(f));
+      sparkleBurst();
+      if (bonus) floatGain('+' + bonus.xp + ' XP');
+    }
+    burstConfetti(mine ? 18 : 10);
+    if (bonus && bonus.levelUp && bonus.newLevels && bonus.newLevels.length) {
+      setTimeout(function () { showLevelUp({ level: bonus.newLevels[bonus.newLevels.length - 1].level }); }, 320);
+    }
+  }
+
+  function modalFocus() {
+    var f = focusEnsure();
+    var p = focusPresetOf(f);
+    var rem = focusRemainSec(f);
+    var C = 2 * Math.PI * 54;
+    var ratio = f.duration ? clamp(rem / f.duration, 0, 1) : 0;
+    var tasks = L.tasksForDate(state, L.todayKey());
+    var hasTask = false;
+    var options = '<option value="">선택 안 함</option>' + tasks.map(function (t) {
+      if (t.id === f.taskId) hasTask = true;
+      return '<option value="' + esc(t.id) + '"' + (t.id === f.taskId ? ' selected' : '') + '>' +
+        ND.categoryById(t.category).icon + ' ' + esc(t.title) + (t.done ? ' (완료)' : '') + '</option>';
+    }).join('');
+    if (f.taskId && !hasTask) f.taskTitle = f.taskTitle || '';
+    var taskName = f.taskId ? (f.taskTitle || '고른 할 일') : '';
+
+    var doneChip = '';
+    if (f.status === 'done') {
+      doneChip = '<div class="focus__done">' +
+        '<span class="focus__done-emoji" aria-hidden="true">' + (f.doneKind === 'break' ? '🌿' : '🎉') + '</span>' +
+        '<span>' + (f.doneKind === 'break' ? '휴식 끝! 다시 집중해 볼까요?' : (f.award ? '집중 완료! +' + f.award.xp + ' XP 보너스' : '집중 완료! 오늘 보너스는 이미 받았어요')) + '</span></div>';
+    }
+
+    var body = '<div class="focus" data-status="' + f.status + (f.kind === 'break' ? ' is-break' : '') + '">' +
+      '<div class="seg focus__segs">' + ND.FOCUS_PRESETS.map(function (x) {
+        return '<button class="seg__btn' + (x.id === f.presetId ? ' is-active' : '') + '" type="button" data-act="focus-preset" data-preset="' + x.id + '" aria-pressed="' + (x.id === f.presetId) + '">' + esc(x.label) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="focus__stage">' +
+      '<svg class="focus__ring" viewBox="0 0 128 128" role="img" aria-label="남은 시간 ' + focusClock(rem) + '">' +
+      '<circle class="focus__ring-bg" cx="64" cy="64" r="54" fill="none" stroke-width="9"/>' +
+      '<circle id="focus-ring" class="focus__ring-fill" cx="64" cy="64" r="54" fill="none" stroke-width="9" stroke-linecap="round"' +
+      ' stroke-dasharray="' + C.toFixed(1) + ' ' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - ratio)).toFixed(1) + '"/>' +
+      '</svg>' +
+      '<div class="focus__center">' +
+      '<div class="focus__time" id="focus-time">' + focusClock(rem) + '</div>' +
+      '<div class="focus__state" id="focus-state">' + focusStateLabel(f) + '</div>' +
+      '</div></div>' +
+      '<div class="focus__taskbox">' +
+      '<label class="field__label" for="focus-task">무엇에 집중할까요? <span class="muted">(선택)</span></label>' +
+      '<select class="select" id="focus-task">' + options + '</select>' +
+      '<div class="focus__taskname" id="focus-taskname">' + esc(taskName || '할 일을 고르면 함께 보여 드려요') + '</div>' +
+      '</div>' +
+      doneChip +
+      '<div class="focus__btns">' +
+      '<button class="btn btn--primary' + (f.running ? ' is-running' : '') + '" id="focus-toggle" type="button" data-act="focus-toggle" aria-label="' + (f.kind === 'break' ? '휴식' : '집중') + ' 타이머 ' + (f.running ? '일시정지' : '시작') + '">' + icon('bolt', 'ic--sm') + '<span id="focus-toggle-label">' + (f.running ? '일시정지' : (f.status === 'done' ? '다시 시작' : (rem < f.duration ? '이어서' : '시작'))) + '</span></button>' +
+      '<button class="btn btn--ghost" type="button" data-act="focus-reset">초기화</button>' +
+      '</div>' +
+      '<p class="focus__hint">' + (f.kind === 'break'
+        ? '잠깐 쉬어 가는 시간이에요. 휴식에는 경험치가 없어요.'
+        : '집중을 마치면 축하 말풍선·효과음과 함께 <b>하루 첫 집중 +' + ND.REWARDS.focus.xp + ' XP</b>를 드려요.') +
+      '</p>' +
+      '</div>';
+
+    return modalShell({ title: '오늘의 집중', sub: esc(p.label) + ' · 뽀모도로', body: body });
+  }
+
   /* ── 설정 ────────────────────────────────────────────── */
   function modalSettings() {
     var perm = notifPermission();
@@ -2254,6 +2609,20 @@
       commit({ scroll: 'keep' });
       if (ui.modal && ui.modal.type === 'task') renderModal();
     },
+
+    /* 오늘의 집중 타이머 */
+    'focus-open': function (el) {
+      var id = el.getAttribute('data-id');
+      if (id) {
+        var v = findTaskView(id);
+        focusOpen({ taskId: id, taskTitle: v ? v.title : '' });
+      } else {
+        focusOpen();
+      }
+    },
+    'focus-preset': function (el) { focusSetPreset(el.getAttribute('data-preset')); },
+    'focus-toggle': function () { focusToggle(); },
+    'focus-reset': function () { focusReset(false); },
 
     /* 할 일 */
     'task-new': function (el) {
@@ -3398,6 +3767,14 @@
       if (input && input.getAttribute && input.getAttribute('data-field') === 'notify') {
         /* noop */
       }
+      if (input && input.id === 'focus-task') {
+        var f = focusEnsure();
+        f.taskId = input.value || null;
+        var v = f.taskId ? findTaskView(f.taskId) : null;
+        f.taskTitle = v ? v.title : '';
+        var nameEl = $('#focus-taskname');
+        if (nameEl) nameEl.textContent = f.taskTitle || '할 일을 고르면 함께 보여 드려요';
+      }
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && ui.modal) closeModal();
@@ -3498,7 +3875,30 @@
       ui: ui,
       actions: ACTIONS,
       showLevelUp: showLevelUp,
-      toast: toast
+      toast: toast,
+      focus: {
+        open: function (opts) { focusOpen(opts); },
+        close: function () { if (ui.modal && ui.modal.type === 'focus') closeModal(); },
+        snapshot: function () {
+          var f = ui.focus;
+          if (!f) return null;
+          return {
+            presetId: f.presetId, kind: f.kind, duration: f.duration,
+            remaining: focusRemainSec(f), running: !!f.running, status: f.status,
+            taskId: f.taskId, taskTitle: f.taskTitle, award: f.award, doneKind: f.doneKind,
+            doneToday: L.focusDone(state)
+          };
+        },
+        /* 남은 시간 조정 (테스트·시간을 당겨 볼 때) */
+        setRemaining: function (sec) {
+          var f = focusEnsure();
+          var s = Math.max(0, Math.floor(Number(sec) || 0));
+          f.remaining = s;
+          if (f.running) f.endsAt = Date.now() + s * 1000;
+          focusPaint();
+          if (f.running && s <= 0) focusComplete();
+        }
+      }
     };
   }
 

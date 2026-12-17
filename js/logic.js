@@ -844,6 +844,90 @@
       return Logic.hasAward(state, 'pat:' + (key || todayKey()));
     },
 
+    /* ── 집중 타이머 (하루 첫 집중 완료 +5 XP) ────────── */
+    focusBonus: function (state, key) {
+      var k = key || todayKey();
+      return Logic.awardOnce(state, 'focus:' + k, ND.REWARDS.focus.xp, ND.REWARDS.focus.points, 'focus', '첫 집중 완료 보너스', k);
+    },
+
+    focusDone: function (state, key) {
+      return Logic.hasAward(state, 'focus:' + (key || todayKey()));
+    },
+
+    /* ── 이번 달 기분 분포 ──────────────────────────── */
+    moodMonthStats: function (state, year, month) {
+      var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
+      var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var last = new Date(y, m + 1, 0).getDate();
+      var today = todayKey();
+      var counts = {};
+      var total = 0;
+      var sum = 0;
+      for (var d = 1; d <= last; d++) {
+        var key = y + '-' + pad(m + 1) + '-' + pad(d);
+        if (key > today) break;
+        var rec = state.logs[key];
+        if (!rec || !rec.mood) continue;
+        var v = Number(rec.mood);
+        if (!ND.moodByValue(v)) continue;
+        counts[v] = (counts[v] || 0) + 1;
+        total++;
+        sum += v;
+      }
+      var rows = ND.MOODS.map(function (mo) {
+        var c = counts[mo.value] || 0;
+        return {
+          value: mo.value, label: mo.label, short: mo.short, emoji: mo.emoji, color: mo.color,
+          count: c, ratio: total ? c / total : 0
+        };
+      });
+      var top = null;
+      rows.forEach(function (r) { if (r.count > 0 && (!top || r.count > top.count)) top = r; });
+      return {
+        year: y, month: m, total: total, average: total ? sum / total : 0, top: top, rows: rows,
+        days: last, until: today
+      };
+    },
+
+    /* ── 이번 달 할 일 카테고리별 완료율 ──────────────── */
+    categoryMonthStats: function (state, year, month) {
+      var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
+      var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var from = y + '-' + pad(m + 1) + '-01';
+      var to = y + '-' + pad(m + 1) + '-' + pad(new Date(y, m + 1, 0).getDate());
+      var today = todayKey();
+      if (today < to) to = today; /* 아직 오지 않은 날은 모수에서 뺍니다 */
+      var list = from > to ? [] : Logic.tasksInRange(state, from, to);
+      var by = {};
+      list.forEach(function (t) {
+        var id = t.category || 'etc';
+        if (!by[id]) by[id] = { id: id, total: 0, done: 0 };
+        by[id].total++;
+        if (t.done) by[id].done++;
+      });
+      var rows = ND.CATEGORIES.map(function (c) {
+        var b = by[c.id];
+        if (!b || !b.total) return null;
+        return {
+          id: c.id, label: c.label, icon: c.icon,
+          total: b.total, done: b.done, rate: b.total ? b.done / b.total : 0
+        };
+      }).filter(Boolean);
+      rows.sort(function (a, b) {
+        if (b.rate !== a.rate) return b.rate - a.rate;
+        if (b.total !== a.total) return b.total - a.total;
+        return a.label < b.label ? -1 : 1;
+      });
+      var total = 0, done = 0;
+      rows.forEach(function (r) { total += r.total; done += r.done; });
+      return {
+        year: y, month: m, from: from, to: to, rows: rows, total: total, done: done,
+        rate: total ? done / total : 0
+      };
+    },
+
     patLine: function (state, target) {
       var pool = (ND.PAT_LINES && ND.PAT_LINES[target]) || ND.PAT_LINES.generic;
       var seed = state.progress.xp + new Date().getMinutes() + (target ? target.length : 0) + Math.floor(Math.random() * 3);

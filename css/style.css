@@ -2916,3 +2916,208 @@ html[data-mode="dark"] .pat-hint { background: rgba(30, 26, 27, 0.74); color: #F
   .task-later { padding: 0 3px 0 5px; font-size: 10px; }
   .day-chip { font-size: 11px; padding: 4px 9px; }
 }
+/* ── 오늘의 집중 타이머 (1.4.1) ─────────────────────────────────── */
+.focus-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, var(--brand-tint) 0%, var(--surface) 72%);
+  color: var(--text);
+  text-align: left;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.focus-link:active { transform: scale(0.985); }
+.focus-link:hover { border-color: var(--brand-soft); }
+.focus-link__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.focus-link__icon .ic { width: 18px; height: 18px; }
+.focus-link__body { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.focus-link__title { font-size: 13.5px; font-weight: 850; }
+.focus-link__sub {
+  font-size: 11.5px;
+  color: var(--text-mute);
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus-link__time {
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--brand-ink);
+}
+
+/* 할 일 줄의 집중 버튼 */
+.task-focus {
+  position: relative;
+  flex: 0 0 auto;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text-mute);
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+.task-focus::after { content: ''; position: absolute; inset: -7px -4px; border-radius: 12px; }
+.task-focus .ic { width: 15px; height: 15px; }
+.task-focus:hover { border-color: var(--brand-soft); background: var(--brand-tint); color: var(--brand-ink); }
+.task-focus:active { transform: scale(0.94); }
+
+/* 집중 시트 */
+.focus { display: grid; gap: 14px; padding-top: 2px; }
+.focus__segs { display: flex; }
+.focus__segs .seg__btn { flex: 1; padding: 9px 4px; font-size: 12px; }
+.focus__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 4px 0 2px;
+}
+.focus__ring {
+  width: 176px;
+  height: 176px;
+  transform: rotate(-90deg);
+  max-width: 70vw;
+  max-height: 70vw;
+}
+.focus__ring-bg { stroke: var(--surface-3); }
+.focus__ring-fill {
+  stroke: var(--brand);
+  transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease;
+}
+.focus[data-status="done"] .focus__ring-fill { stroke: var(--good); }
+.focus.is-break .focus__ring-fill { stroke: var(--xp); }
+.focus__center {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  text-align: center;
+}
+.focus__time {
+  font-size: 34px;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  line-height: 1.1;
+}
+.focus__state { font-size: 11.5px; font-weight: 750; color: var(--text-mute); }
+.focus[data-status="running"] .focus__state { color: var(--brand-ink); }
+.focus__taskbox { display: grid; gap: 6px; }
+.focus__taskbox .select { width: 100%; }
+.focus__taskname {
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--brand-ink);
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-soft);
+  border-radius: 11px;
+  padding: 7px 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus__done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 13px;
+  background: var(--good-soft);
+  color: #33795A;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+html[data-mode="dark"] .focus__done { color: #A9E3C4; }
+.focus__done-emoji { font-size: 17px; }
+.focus__btns { display: flex; gap: 8px; }
+.focus__btns .btn { flex: 1; min-height: 46px; }
+.focus__btns .btn--primary.is-running { background: var(--surface-3); color: var(--text); border: 1px solid var(--line-strong); }
+.focus__hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--text-mute); font-weight: 650; text-align: center; }
+.focus__hint b { color: var(--brand-ink); }
+
+/* ── 이번 달 기분 분포 (1.4.1) ──────────────────────────────────── */
+.mood-dist { display: grid; gap: 8px; padding: 14px; }
+.mood-dist__row {
+  display: grid;
+  grid-template-columns: 22px 34px 1fr 38px;
+  align-items: center;
+  gap: 8px;
+}
+.mood-dist__row.is-zero { opacity: 0.55; }
+.mood-dist__emoji { font-size: 16px; line-height: 1; }
+.mood-dist__label { font-size: 11.5px; font-weight: 750; color: var(--text-soft); }
+.mood-dist__bar { height: 9px; }
+.mood-dist__count {
+  font-size: 12px;
+  font-weight: 850;
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.mood-dist__count small { font-size: 9.5px; font-weight: 700; color: var(--text-mute); margin-left: 1px; }
+.mood-dist__top {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+.mood-dist__top b { color: var(--text); font-weight: 850; }
+
+/* ── 카테고리별 달성률 (1.4.1) ──────────────────────────────────── */
+.cat-rate { display: grid; gap: 11px; padding: 14px; }
+.cat-stat { display: grid; gap: 5px; }
+.cat-stat__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cat-stat__name { font-size: 12.5px; font-weight: 800; color: var(--text); }
+.cat-stat__num {
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cat-stat__num b { color: var(--brand-ink); font-weight: 850; }
+.cat-stat__bar { height: 8px; }
+.cat-stat__best {
+  margin: 1px 0 0;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+.cat-stat__best b { color: var(--text); font-weight: 850; }
+
+@media (max-width: 360px) {
+  .focus__time { font-size: 29px; }
+  .focus__ring { width: 152px; height: 152px; }
+  .focus__segs .seg__btn { font-size: 11px; }
+  .mood-dist__row { grid-template-columns: 20px 30px 1fr 34px; gap: 6px; }
+  .task-focus { width: 38px; }
+}

@@ -129,6 +129,8 @@ def main():
                 ('goals', "document.querySelector('[data-act=\"goals-open\"]').click()", 'close'),
                 ('review', "document.querySelector('[data-act=\"review-open\"]').click()", 'close'),
                 ('share', "document.querySelector('[data-act=\"share-open\"]').click()", 'close'),
+                ('focus', "document.querySelector('.nav-item[data-tab=\\\"home\\\"]').click(); document.querySelector('[data-act=\\\"focus-open\\\"].focus-link').click()", 'close'),
+                ('focus-running', "document.querySelector('[data-act=\\\"focus-open\\\"].focus-link').click(); document.querySelector('[data-act=\\\"focus-preset\\\"][data-preset=\\\"break5\\\"]').click(); document.querySelector('#focus-toggle').click()", 'close'),
                 ('task-editor', "document.querySelector('.task-main').click()", 'close'),
                 ('diary', "document.querySelector('[data-act=\"diary-open\"]').click()", 'close'),
                 ('achievements', "document.querySelector('[data-act=\"achievements-open\"]').click()", 'close'),

@@ -81,6 +81,20 @@
           tone(1108.73, 0.06, 0.12, { type: 'triangle', gain: 0.055 });
           tone(1318.51, 0.13, 0.2, { type: 'sine', gain: 0.045 });
           break;
+        case 'focus':
+          tone(440, 0, 0.14, { type: 'sine', gain: 0.05 });
+          tone(587.33, 0.09, 0.2, { type: 'sine', gain: 0.045 });
+          break;
+        case 'focusend':
+          tone(523.25, 0, 0.22, { type: 'sine', gain: 0.07 });
+          tone(659.25, 0.14, 0.26, { type: 'sine', gain: 0.065 });
+          tone(783.99, 0.3, 0.32, { type: 'sine', gain: 0.055 });
+          tone(1046.5, 0.48, 0.5, { type: 'sine', gain: 0.045 });
+          break;
+        case 'breakend':
+          tone(880, 0, 0.18, { type: 'triangle', gain: 0.055 });
+          tone(659.25, 0.16, 0.3, { type: 'triangle', gain: 0.05 });
+          break;
         case 'levelup':
           tone(523.25, 0, 0.2, { type: 'sine', gain: 0.06 });
           tone(659.25, 0.1, 0.2, { type: 'sine', gain: 0.06 });

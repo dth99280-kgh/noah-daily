@@ -124,21 +124,21 @@ def main():
         ver = page.evaluate("() => ND.APP.version")
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_txt = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-        if ver == '1.4.0':
-            ok('앱 버전 1.4.0')
+        if ver in ('1.4.0','1.4.1'):
+            ok('앱 버전 %s' % ver)
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.4.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.4.0-1')
+        if m and m.group(1) in ('noah-daily-v1.4.0-1','noah-daily-v1.4.1-1'):
+            ok('서비스워커 캐시 %s' % (m.group(1) if m else ''))
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
-        need = ['HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'furni-hit', 'day-chip', "version: '1.4.0'"]
+        need = ['HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'furni-hit', 'day-chip', "version: '1.4.1'"]
         miss = [n for n in need if n not in dist_txt]
         if miss:
             bad('dist 단일 파일에 빠진 내용: %s' % ', '.join(miss))
         else:
-            ok('dist 단일 파일에 1.4.0 기능 6종 포함 (%.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+            ok('dist 단일 파일에 1.4.x 기능 6종 포함 (%.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
 
         # ── 2. 히트맵 계산
         mark('2. 히트맵 계산')
