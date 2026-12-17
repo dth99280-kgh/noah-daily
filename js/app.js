@@ -2158,7 +2158,7 @@
       if (!view) return;
       var res = L.toggleTask(state, view);
       if (res.ok && res.done) {
-        setPose('done', 1900);
+        setPose('celebrate', 2000);
         Sound.play('complete');
         if (res.award) {
           toast('+' + res.award.xp + ' XP · 별 ' + res.award.points + '개', { tone: 'good', icon: '✨' });
@@ -2351,7 +2351,7 @@
         Sound.play('habit');
         if (res.award) toast('+' + res.award.xp + ' XP · 별 ' + res.award.points + '개', { tone: 'good', icon: '🌿' });
         else if (res.already) toast('이미 보상을 받은 습관이에요', { icon: 'ℹ️' });
-        setPose('done', 1500);
+        setPose('celebrate', 1800);
         handleAchievements(res.achievements);
         commit({ scroll: 'keep' });
         celebrateDone(res);

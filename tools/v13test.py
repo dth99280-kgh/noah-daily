@@ -150,8 +150,8 @@ def main():
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.3.0-3':
-            ok('서비스워커 캐시 noah-daily-v1.3.0-3')
+        if m and m.group(1) == 'noah-daily-v1.3.0-4':
+            ok('서비스워커 캐시 noah-daily-v1.3.0-4')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         if "version: '1.3.0'" in dist_txt and 'ROUTINE_PACKS' in dist_txt and 'STREAK_MILESTONES' in dist_txt:
