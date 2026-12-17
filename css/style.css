@@ -980,7 +980,6 @@ html[data-mode="dark"] .cal-cell.is-today .cal-cell__day { color: var(--on-brand
   backdrop-filter: blur(6px);
 }
 html[data-mode="dark"] .room-stage__badge { background: rgba(30, 26, 27, 0.72); color: #F5EBE4; }
-
 .char-meta { padding: 14px 16px 16px; display: grid; gap: 10px; }
 
 .slot-strip {
@@ -2304,6 +2303,19 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
 .set-card__hit:active { transform: scale(0.985); }
 .set-card__art { background: var(--surface-2); overflow: hidden; }
 .set-card__art svg { width: 100%; height: auto; display: block; }
+
+/* 1.5.1: 상점·방 아이템·방 세트 미리보기 카드도 파스텔 방 톤과 맞춤 */
+.shop-item__art,
+.item-card__art,
+.set-card__art {
+  background: linear-gradient(180deg, #FFF8F1 0%, #F7E6D6 100%);
+}
+html[data-mode="dark"] .shop-item__art,
+html[data-mode="dark"] .item-card__art,
+html[data-mode="dark"] .set-card__art {
+  background: linear-gradient(180deg, #352D2F 0%, #2C2527 100%);
+}
+
 .set-card__body { padding: 8px 10px 6px; display: grid; gap: 3px; min-width: 0; }
 .set-card__name { font-size: 12.5px; font-weight: 850; }
 .set-card__meta { font-size: 10px; font-weight: 700; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

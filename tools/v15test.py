@@ -2,7 +2,7 @@
 """NOAH Daily 1.5.0 신규 검증: 파스텔 캐릭터 일러스트 5종 교체.
 
 확인 항목
-  · 버전 1.5.0 · 서비스워커 캐시 noah-daily-v1.5.0-1 · 캐시 목록에 캐릭터 에셋 포함
+  · 버전 1.5.1 · 서비스워커 캐시 noah-daily-v1.5.1-1 · 캐시 목록에 캐릭터 에셋 포함
   · dist 단일 파일에 캐릭터 내장(data URI) · 5종 모두 로드
   · 홈·방·캐릭터 변경 화면에서 일러스트 렌더 (실제 픽셀 확인)
   · 쓰다듬기 반응(포즈·하트·말풍선) 과 표정 모티프
@@ -136,13 +136,13 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
         dist = open(dist_path, encoding='utf-8').read()
-        if ver == '1.5.0':
-            ok('앱 버전 1.5.0')
+        if ver == '1.5.1':
+            ok('앱 버전 1.5.1')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.5.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.5.0-1')
+        if m and m.group(1) == 'noah-daily-v1.5.1-1':
+            ok('서비스워커 캐시 noah-daily-v1.5.1-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         miss = [cid for cid in IDS if ('./assets/characters/%s.webp' % cid) not in sw]
@@ -150,7 +150,7 @@ def main():
             bad('서비스워커 캐시 목록에 빠진 캐릭터: %s' % ', '.join(miss))
         else:
             ok('서비스워커 캐시에 캐릭터 5종 포함 (오프라인)')
-        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.5.0'"]
+        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.5.1'"]
         miss2 = [n for n in need if n not in dist]
         if miss2:
             bad('dist에 빠진 내용: %s' % ', '.join(miss2))
@@ -420,7 +420,7 @@ def main():
         for i in issues:
             print('  ✗', i)
         sys.exit(1)
-    print('1.5.0 신규 검증 통과 (%d개)' % len(checks))
+    print('1.5.1 환경 기준 1.5.0 신규 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':
