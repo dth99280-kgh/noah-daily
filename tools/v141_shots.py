@@ -11,7 +11,7 @@ import functools
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(os.path.dirname(ROOT), 'downloads', 'art')
+OUT = os.path.join(os.path.dirname(os.path.dirname(ROOT)), 'downloads', 'art')
 os.makedirs(OUT, exist_ok=True)
 
 SEED = """() => {

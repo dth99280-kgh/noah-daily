@@ -7,7 +7,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright
 
 BASE = 'https://dth99280-kgh.github.io/noah-daily/'
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'downloads', 'art')
+OUT = os.path.join(os.path.dirname(os.path.dirname(ROOT)), 'downloads', 'art')
 os.makedirs(OUT, exist_ok=True)
 
 ASSETS = ['', 'index.html', 'manifest.json', 'sw.js', 'css/style.css', 'js/data.js', 'js/storage.js',
