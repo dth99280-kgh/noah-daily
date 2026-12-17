@@ -138,7 +138,7 @@
     if (motionReduced()) return;
     var stage = $('.hero__stage');
     if (!stage) return;
-    var glyphs = ['✦', '✧', '⭐', '✨', '⋆'];
+    var glyphs = ['✦', '★', '✨', '✦', '⭐'];
     var tones = ['#F2B45F', '#E8927C', '#8FC7A4', '#9A8CD8', '#F2A0A8'];
     for (var i = 0; i < 10; i++) {
       var s = document.createElement('span');
@@ -150,10 +150,10 @@
       s.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 24) + 'px');
       s.style.fontSize = (12 + (i % 4) * 4) + 'px';
       s.style.color = tones[i % tones.length];
-      s.style.animationDelay = ((i % 4) * 0.05).toFixed(2) + 's';
+      s.style.animationDelay = ((i % 4) * 0.06).toFixed(2) + 's';
       stage.appendChild(s);
       (function (node) {
-        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1200);
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1400);
       })(s);
     }
   }

@@ -2603,12 +2603,19 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
   pointer-events: none;
   filter: drop-shadow(0 0 5px rgba(255, 214, 140, 0.75));
   text-shadow: 0 1px 2px rgba(120, 80, 40, 0.18);
-  animation: sparkFly 0.95s ease-out forwards;
+  animation: sparkFly 1.1s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
 }
 @keyframes sparkFly {
-  0% { transform: translate(-50%, 0) scale(0.4) rotate(0deg); opacity: 0; }
-  25% { opacity: 1; }
-  100% { transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, -40px)) scale(1.15) rotate(140deg); opacity: 0; }
+  0% { transform: translate(-50%, 6px) scale(0.35) rotate(0deg); opacity: 0; }
+  14% { opacity: 1; }
+  70% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, -40px)) scale(1.12) rotate(110deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(var(--dy, -40px) + 16px)) scale(0.85) rotate(170deg);
+  }
 }
 .hero__bubble.is-cheer {
   color: var(--brand-ink);
@@ -7842,7 +7849,7 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
     if (motionReduced()) return;
     var stage = $('.hero__stage');
     if (!stage) return;
-    var glyphs = ['✦', '✧', '⭐', '✨', '⋆'];
+    var glyphs = ['✦', '★', '✨', '✦', '⭐'];
     var tones = ['#F2B45F', '#E8927C', '#8FC7A4', '#9A8CD8', '#F2A0A8'];
     for (var i = 0; i < 10; i++) {
       var s = document.createElement('span');
@@ -7854,10 +7861,10 @@ html[data-mode="dark"] .goal-done-badge { color: var(--good); }
       s.style.setProperty('--dy', Math.round(Math.sin(ang) * dist - 24) + 'px');
       s.style.fontSize = (12 + (i % 4) * 4) + 'px';
       s.style.color = tones[i % tones.length];
-      s.style.animationDelay = ((i % 4) * 0.05).toFixed(2) + 's';
+      s.style.animationDelay = ((i % 4) * 0.06).toFixed(2) + 's';
       stage.appendChild(s);
       (function (node) {
-        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1200);
+        setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1400);
       })(s);
     }
   }
