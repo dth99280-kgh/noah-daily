@@ -566,11 +566,11 @@
    *   body : [몸 중심 x, 어깨 y, 몸 폭]     (도형 기준 100, 118, 84, 발끝 188)
    */
   var CHAR_ART = {
-    rabbit: { eyes: [99.9, 85.9, 19.3], head: [99.9, 36, 76], body: [100, 122, 64] },
-    cat: { eyes: [97.2, 82.8, 16.1], head: [97.2, 36, 92], body: [100, 116, 72] },
-    dog: { eyes: [98.9, 86.6, 16.9], head: [98.9, 43, 82], body: [100, 118, 70] },
-    bear: { eyes: [99.6, 86.3, 17.5], head: [99.6, 40, 92], body: [100, 118, 76] },
-    fox: { eyes: [95.5, 93.4, 16.8], head: [95.5, 42, 78], body: [100, 124, 64] }
+    rabbit: { eyes: [101.1, 113.6, 16.5], head: [101.1, 36, 74], body: [101, 130, 70] },
+    cat: { eyes: [98.8, 86.1, 19.3], head: [98.8, 36, 102], body: [100, 130, 76] },
+    dog: { eyes: [101.8, 80.6, 21.3], head: [101.8, 36, 104], body: [100, 130, 78] },
+    bear: { eyes: [101.2, 84.8, 22.0], head: [101.2, 36, 112], body: [101, 130, 80] },
+    fox: { eyes: [101.3, 91.6, 17.9], head: [101.3, 36, 100], body: [101, 132, 76] }
   };
 
   /* 이미지 주소: 화면은 상대 경로(캐시 재사용), 단일 파일(dist)·공유 카드는 data URI */
@@ -604,8 +604,9 @@
 
   function artImage(ch, embed) {
     var src = charArtSrc(ch.id, embed);
+    /* style 속성으로도 픽셀 유지 — 공유 카드처럼 SVG를 직렬화해 그릴 때도 도트가 뭉개지지 않게 */
     return '<image class="char-art" x="0" y="0" width="200" height="200" preserveAspectRatio="none" ' +
-      'href="' + esc(src) + '"/>';
+      'style="image-rendering:pixelated" href="' + esc(src) + '"/>';
   }
 
   /* 눈 위에 얹는 눈꺼풀 (잠·위로 표정) — 눈 좌표는 CHAR_ART.eyes 기준 */
@@ -745,10 +746,10 @@
     return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
 
-  /* ── 방 배경/벽지/바닥 (1.5.1 파스텔 수채화 톤) ─────────── */
+  /* ── 방 배경/벽지/바닥 (1.6.0 코지 레트로 톤) ─────────── */
   var W = 320, H = 300, FLOOR_Y = 196;
-  var INK = '#8E6A54';        /* 따뜻한 갈색 외곽선 — 방 전체 통일 */
-  var INK_SOFT = '#B08C72';
+  var INK = '#7A5540';        /* 코지 레트로 잉크 — 픽셀 캐릭터 외곽선과 같은 계열 */
+  var INK_SOFT = '#A17F63';
 
   /* 파스텔 그라데이션 팔레트 [위, 아래] — v1.5.0 캐릭터 일러스트와 같은 계열 */
   var PGRAD = {
@@ -810,14 +811,12 @@
       '<radialGradient id="' + u + 'sheen" cx="50%" cy="50%" r="50%">' +
       '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.62"/>' +
       '<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
-      '<pattern id="' + u + 'paper" width="30" height="30" patternUnits="userSpaceOnUse">' +
-      '<circle cx="4" cy="6" r="0.85" fill="#8E6A54" opacity="0.11"/>' +
-      '<circle cx="17" cy="3" r="0.6" fill="#8E6A54" opacity="0.08"/>' +
-      '<circle cx="11" cy="15" r="0.7" fill="#FFFFFF" opacity="0.55"/>' +
-      '<circle cx="25" cy="19" r="0.9" fill="#8E6A54" opacity="0.07"/>' +
-      '<circle cx="6" cy="24" r="0.7" fill="#8E6A54" opacity="0.10"/>' +
-      '<circle cx="21" cy="10" r="0.5" fill="#FFFFFF" opacity="0.5"/>' +
-      '<path d="M15 23 q3 -2 6 0" fill="none" stroke="#8E6A54" stroke-width="0.5" opacity="0.07"/>' +
+      /* 1.6.0: 수채화 종이 알갱이 → 2단위 사각 도트 디더 (16비트 질감) */
+      '<pattern id="' + u + 'paper" width="14" height="14" patternUnits="userSpaceOnUse">' +
+      '<rect x="2" y="2" width="2" height="2" fill="#7A5540" opacity="0.055"/>' +
+      '<rect x="10" y="6" width="2" height="2" fill="#7A5540" opacity="0.045"/>' +
+      '<rect x="6" y="10" width="2" height="2" fill="#FFFFFF" opacity="0.35"/>' +
+      '<rect x="12" y="12" width="2" height="2" fill="#7A5540" opacity="0.035"/>' +
       '</pattern>' +
       '</defs>';
   }
@@ -825,7 +824,7 @@
   function gurl(u, k) { return u ? 'url(#' + u + k + ')' : PGRAD[k][0]; }
 
   var BACKGROUNDS = {
-    room: { wallTop: '#FBEDE2', wallBottom: '#F6DFCE', floor: '#EBD3BC', accent: '#F4C9B4' },
+    room: { wallTop: '#FAEDE0', wallBottom: '#F1D8C2', floor: '#E4C6A8', accent: '#F4C9B4' },
     blossom: { wallTop: '#FDEDF1', wallBottom: '#F9D9E1', floor: '#E7D2C2', accent: '#F3B6C4' },
     night: { wallTop: '#3B3A5E', wallBottom: '#2C2B49', floor: '#3F3A50', accent: '#6E6B9E' },
     forest: { wallTop: '#E9F1E2', wallBottom: '#D6E5CB', floor: '#C9D6B4', accent: '#9CBC9C' },
@@ -1628,7 +1627,7 @@
     /* 가구: interactive면 탭 반응용 그룹으로 감쌈 */
     var HIT_BOX = {
       bed: [4, 192, 116, 70], desk: [228, 188, 88, 30], chair: [240, 216, 48, 48],
-      light: [128, 2, 64, 70], decorA: [18, 42, 72, 56], decorB: [4, 226, 84, 68]
+      light: [128, 2, 64, 32], decorA: [18, 42, 72, 56], decorB: [4, 226, 84, 68]
     };
     function furniHit(slot) {
       var itemId = room[slot];
@@ -1670,7 +1669,11 @@
       }) +
       '</g>';
     if (opts.interactive) {
-      charGroup = '<g class="char-hit" data-act="char-pat" role="button" tabindex="0" aria-label="' + esc(state.profile.characterName || ch.defaultName) + ' 쓰다듬기">' + charGroup + '</g>';
+      /* 1.6.0: 그림(image)은 pointer-events:none 이라 그룹만으로는 터치가 잡히지 않는다.
+       * 캐릭터 몸통을 덮는 투명 히트 영역을 둠 — 가구 히트(침대·책상 y≥188)와 겹치지 않게 발끝 위까지만. */
+      charGroup = '<g class="char-hit" data-act="char-pat" role="button" tabindex="0" aria-label="' + esc(state.profile.characterName || ch.defaultName) + ' 쓰다듬기">' +
+        '<rect class="char-hit__area" x="62" y="36" width="106" height="154" fill="none" pointer-events="all"/>' +
+        charGroup + '</g>';
     }
     s += charGroup;
 

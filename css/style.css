@@ -1749,10 +1749,20 @@ html[data-mode="dark"] .points-bar { color: var(--star); }
   transform-origin: 50% 100%;
   animation: breathe 5s ease-in-out infinite;
 }
-/* 파스텔 일러스트 캐릭터: 그림은 그대로 두고 몸 전체 반응으로 표정을 전합니다 */
+/* 1.6.0 코지 레트로 픽셀 캐릭터: 도트가 뭉개지지 않게 픽셀 그대로 확대합니다 */
 .nd-char .char-art {
   overflow: visible;
   pointer-events: none;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: pixelated;
+}
+/* 캐릭터 선택 카드·상점 미리보기·프로필 아바타도 같은 규칙 */
+.char-art, .portrait-svg image.char-art {
+  image-rendering: pixelated;
+}
+/* 캐릭터 쓰다듬기 히트 영역: 보이지 않지만 터치를 받습니다 */
+.nd-char + .char-hit__area, .char-hit__area {
+  cursor: pointer;
 }
 @keyframes breathe {
   0%, 100% { transform: scale(1, 1); }

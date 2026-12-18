@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.5.1 신규 검증: 방 배경·가구·소품 파스텔 수채화 톤 통일.
+"""NOAH Daily 1.6.0 환경 기준 1.5.1 신규 검증: 방 배경·가구·소품 파스텔 수채화 톤 통일.
 
 확인 항목
-  · 버전 1.5.1 · 서비스워커 캐시 noah-daily-v1.5.1-1 · dist 최신 (PGRAD/pastelDefs/fshadow/paper)
-  · 방 SVG 파스텔 스타일: 그라데이션 defs · 따뜻한 갈색 외곽선(#8E6A54) · 접촉 그림자 · 종이 질감
+  · 버전 1.6.0 · 서비스워커 캐시 noah-daily-v1.6.0-1 · dist 최신 (PGRAD/pastelDefs/fshadow/paper)
+  · 방 SVG 파스텔 스타일: 그라데이션 defs · 따뜻한 갈색 외곽선(#7A5540) · 접촉 그림자 · 종이 질감
   · 9개 테마(기본·벚꽃·바다·숲·밤·크리스마스·가을·카페·바닷가) 모두 렌더 + url(#id) 누락 0
   · 테마 미리보기·적용·바닥/벽지 전환 동작
   · 상점 미리보기 카드(가구 40종·벽지·바닥·배경·방 세트 6종) 파스텔 톤 + 참조 누락 0
@@ -26,7 +26,7 @@ OUT = os.path.join(os.path.dirname(ROOT), '.tmp', 'v151test')
 os.makedirs(OUT, exist_ok=True)
 
 IDS = ['rabbit', 'cat', 'dog', 'bear', 'fox']
-INK = '#8E6A54'
+INK = '#7A5540'
 issues, checks = [], []
 step = {'name': 'boot'}
 
@@ -86,8 +86,8 @@ ROOM_SVG_CHECK = """(room) => {
     wallTop: wall ? wall.getAttribute('stop-color') : '',
     hasClass: svg.classList.contains('room-svg'),
     grads: svg.querySelectorAll('linearGradient, radialGradient').length,
-    inks: furn.every(g => g.getAttribute('stroke') === '#8E6A54'),
-    badInk: furn.filter(g => g.getAttribute('stroke') !== '#8E6A54').map(g => g.getAttribute('class')),
+    inks: furn.every(g => g.getAttribute('stroke') === '#7A5540'),
+    badInk: furn.filter(g => g.getAttribute('stroke') !== '#7A5540').map(g => g.getAttribute('class')),
     fshadow: (str.match(/fshadow/g) || []).length,
     paper: /_paper\\)/.test(str),
     woodGrad: /url\\(#[^)]+wood\\)/.test(str)
@@ -113,7 +113,7 @@ STYLE_CHECK = """() => {
     missing: missing,
     furn: furn.length,
     placed: placed,
-    allInk: placed > 0 && furn.length === placed && furn.every(g => g.getAttribute('stroke') === '#8E6A54'),
+    allInk: placed > 0 && furn.length === placed && furn.every(g => g.getAttribute('stroke') === '#7A5540'),
     gradientCount: svg.querySelectorAll('linearGradient, radialGradient').length,
     haveGrads: haveGrads,
     fshadowCount: (str.match(/fshadow/g) || []).length,
@@ -143,7 +143,7 @@ ALL_PREVIEWS_CHECK = """() => {
     const missing = Array.from(refs).filter(id => !ids.has(id));
     return {ok: missing.length === 0, missing: missing, len: str.length,
             grads: svg.querySelectorAll('linearGradient, radialGradient').length,
-            furnInk: Array.from(svg.querySelectorAll('.furn')).every(g => g.getAttribute('stroke') === '#8E6A54')};
+            furnInk: Array.from(svg.querySelectorAll('.furn')).every(g => g.getAttribute('stroke') === '#7A5540')};
   }
   const bad = [];
   const cats = ['furniture', 'wallpaper', 'floor', 'background'];
@@ -165,7 +165,7 @@ ALL_PREVIEWS_CHECK = """() => {
   const bedStr = ND.Art.itemPreview(bed, window.__st);
   const setStr = ND.Art.roomSetPreview(ND.ROOM_SETS[0]);
   return {total: total, bad: bad, bedPastelBg: /_pvbg\\)/.test(bedStr), bedFshadow: /fshadow/.test(bedStr),
-          bedInk: bedStr.indexOf('stroke="#8E6A54"') >= 0, setHasDefs: /_paper\\)/.test(setStr),
+          bedInk: bedStr.indexOf('stroke="#7A5540"') >= 0, setHasDefs: /_paper\\)/.test(setStr),
           setHasFshadow: /fshadow/.test(setStr)};
 }"""
 
@@ -248,13 +248,13 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
         dist = open(dist_path, encoding='utf-8').read()
-        if ver == '1.5.1':
-            ok('앱 버전 1.5.1')
+        if ver == '1.6.0':
+            ok('앱 버전 1.6.0')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.5.1-1':
-            ok('서비스워커 캐시 noah-daily-v1.5.1-1')
+        if m and m.group(1) == 'noah-daily-v1.6.0-1':
+            ok('서비스워커 캐시 noah-daily-v1.6.0-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         miss = [cid for cid in IDS if ('./assets/characters/%s.webp' % cid) not in sw]
@@ -262,7 +262,7 @@ def main():
             bad('서비스워커 캐시 목록에 빠진 캐릭터: %s' % ', '.join(miss))
         else:
             ok('서비스워커 캐시에 캐릭터 5종 포함 (유지)')
-        need = ["version: '1.5.1'", 'PGRAD', 'pastelDefs', 'fshadow', 'paper', 'INK = ']
+        need = ["version: '1.6.0'", 'PGRAD', 'pastelDefs', 'fshadow', 'paper', 'INK = ']
         miss2 = [n for n in need if n not in dist]
         if miss2:
             bad('dist에 빠진 내용: %s' % ', '.join(miss2))
@@ -449,7 +449,7 @@ def main():
           const bg = items.length ? getComputedStyle(items[0].querySelector('.shop-item__art')).backgroundImage : '';
           return {items: items.length, svgs: arts.filter(Boolean).length,
                   pastel: arts.filter(s => s && /_pvbg\\)/.test(s.outerHTML)).length,
-                  inks: arts.filter(s => s && s.outerHTML.indexOf('stroke="#8E6A54"') >= 0).length,
+                  inks: arts.filter(s => s && s.outerHTML.indexOf('stroke="#7A5540"') >= 0).length,
                   bg: bg};
         }""")
         if shop['items'] >= 10 and shop['svgs'] == shop['items'] and shop['pastel'] == shop['items'] and shop['inks'] == shop['items']:
@@ -635,7 +635,7 @@ def main():
         for i in issues:
             print('  ✗', i)
         sys.exit(1)
-    print('1.5.1 신규 검증 통과 (%d개)' % len(checks))
+    print('1.6.0 환경 기준 1.5.1 신규 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':
