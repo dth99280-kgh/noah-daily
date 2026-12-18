@@ -41,6 +41,32 @@ char_js = ('<script>\n/* 캐릭터 일러스트 내장 (assets/characters/*.webp
 html = html.replace('</body>', char_js + '\n</body>')
 print('캐릭터 이미지 내장:', len(CHAR_IDS), '종')
 
+
+# 1.7.0: 쿼터뷰 방 배경 3종 + 픽셀 가구 스프라이트 40종도 파일 하나에 넣습니다 (data URI)
+ROOM_IDS = ['bg_room', 'bg_blossom', 'bg_night']
+room_parts = []
+for rid in ROOM_IDS:
+    path = os.path.join(ROOT, 'assets', 'rooms', rid + '.webp')
+    with open(path, 'rb') as f:
+        b64 = base64.b64encode(f.read()).decode('ascii')
+    room_parts.append("  %s: 'data:image/webp;base64,%s'" % (rid, b64))
+import glob as _glob
+furn_arts = sorted(os.path.splitext(os.path.basename(p))[0] for p in _glob.glob(os.path.join(ROOT, 'assets', 'furniture', '*.webp')))
+furn_parts = []
+for art in furn_arts:
+    path = os.path.join(ROOT, 'assets', 'furniture', art + '.webp')
+    with open(path, 'rb') as f:
+        b64 = base64.b64encode(f.read()).decode('ascii')
+    furn_parts.append("  %s: 'data:image/webp;base64,%s'" % (art, b64))
+room_js = ('<script>\n/* 쿼터뷰 픽셀 방 배경 내장 (assets/rooms/*.webp) + 가구 스프라이트 내장 (assets/furniture/*.webp) */\n'
+           'window.ND = window.ND || {};\n'
+           'ND.ROOM_EMBED_ONLY = true;\n'
+           'ND.FURN_EMBED_ONLY = true;\n'
+           'ND.ROOM_IMAGES = {\n' + ',\n'.join(room_parts) + '\n};\n'
+           'ND.FURN_IMAGES = {\n' + ',\n'.join(furn_parts) + '\n};\n</script>')
+html = html.replace('</body>', room_js + '\n</body>')
+print('방 배경 내장:', len(ROOM_IDS), '종 · 가구 스프라이트 내장:', len(furn_arts), '종')
+
 # 매니페스트/아이콘 링크는 단일 파일에서 의미 없음 → 주석 처리
 html = html.replace('<link rel="manifest" href="manifest.json" />', '<!-- 단일 파일 빌드: 매니페스트 없음 -->')
 html = re.sub(r'<link rel="icon"[^>]*/>', '', html)

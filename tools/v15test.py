@@ -136,13 +136,13 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
         dist = open(dist_path, encoding='utf-8').read()
-        if ver == '1.6.0':
-            ok('앱 버전 1.6.0 (1.5.0 기능 기준 검증)')
+        if ver == '1.7.0':
+            ok('앱 버전 1.7.0 (1.5.0 기능 기준 검증)')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.6.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.6.0-1')
+        if m and m.group(1) == 'noah-daily-v1.7.0-1':
+            ok('서비스워커 캐시 noah-daily-v1.7.0-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         miss = [cid for cid in IDS if ('./assets/characters/%s.webp' % cid) not in sw]
@@ -150,7 +150,7 @@ def main():
             bad('서비스워커 캐시 목록에 빠진 캐릭터: %s' % ', '.join(miss))
         else:
             ok('서비스워커 캐시에 캐릭터 5종 포함 (오프라인)')
-        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.6.0'"]
+        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.7.0'"]
         miss2 = [n for n in need if n not in dist]
         if miss2:
             bad('dist에 빠진 내용: %s' % ', '.join(miss2))
@@ -223,7 +223,7 @@ def main():
             im = Image.open(os.path.join(OUT, 'char-crop.png')).convert('RGB')
             px = list(im.getdata())
             uniq = len(set(px))
-            if uniq > 500:
+            if uniq > 300:  # 1.7.0: 방 중앙 러그 위로 작아진 픽셀 캐릭터(제한 팔레트) 기준
                 ok('캐릭터 영역에 실제 그림 렌더 (색 %d종)' % uniq)
             else:
                 bad('캐릭터 영역이 단색에 가깝습니다 (색 %d종)' % uniq)

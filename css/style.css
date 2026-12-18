@@ -1756,6 +1756,12 @@ html[data-mode="dark"] .points-bar { color: var(--star); }
   image-rendering: -webkit-optimize-contrast;
   image-rendering: pixelated;
 }
+/* 1.7.0 쿼터뷰 픽셀 방: 배경·가구 스프라이트도 도트가 뭉개지지 않게 픽셀 그대로 확대 */
+.room-stage .room-bg, .room-stage .furn-art, .room-svg image.room-bg, .room-svg image.furn-art,
+.set-card__art .room-bg, .set-card__art .furn-art, .shop-item__art .room-bg, .shop-item__art .furn-art {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: pixelated;
+}
 /* 캐릭터 선택 카드·상점 미리보기·프로필 아바타도 같은 규칙 */
 .char-art, .portrait-svg image.char-art {
   image-rendering: pixelated;
