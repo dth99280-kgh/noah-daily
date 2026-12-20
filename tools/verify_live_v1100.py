@@ -292,7 +292,7 @@ def main():
             bad('라이브 방 프리셋 삭제 이상: modal=%s n=%s' % (mtitle, n5))
 
         # 미보유 아이템 방어 (백업 복원 시나리오)
-        page.evaluate("""(room) => { const st = ND.App.getState(); const raw = JSON.parse(JSON.stringify(st));
+        page.evaluate("""([room]) => { const st = ND.App.getState(); const raw = JSON.parse(JSON.stringify(st));
           raw.inventory.room = Object.assign({}, room); raw.inventory.room.bed = 'fd_bed_basic';
           raw.inventory.owned = raw.inventory.owned.filter(x => x !== 'fd_bed_cloud');
           raw.roomPresets = [{ id: 'rp_miss', name: '구름 방', room: Object.assign({}, room, { bed: 'fd_bed_cloud' }) }];
@@ -377,7 +377,7 @@ def main():
             bad('라이브 코디 프리셋 적용 이상: %s / %s' % (after, ot2))
 
         # 미보유 코디 방어
-        page.evaluate("""(eqA) => { const st = ND.App.getState(); const raw = JSON.parse(JSON.stringify(st));
+        page.evaluate("""([eqA]) => { const st = ND.App.getState(); const raw = JSON.parse(JSON.stringify(st));
           ['hat','glasses','top','accessory'].forEach(k => { raw.inventory.equipped[k] = eqA[k]; });
           raw.inventory.owned = raw.inventory.owned.filter(x => x !== 'ht_reindeer');
           raw.outfitPresets = [{ id: 'op_miss', name: '루돌프 코디', equipped: { hat: 'ht_reindeer', glasses: 'gl_round', top: 'tp_santacoat', accessory: 'ac_bell' } }];
