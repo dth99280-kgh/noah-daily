@@ -68,6 +68,22 @@ room_js = ('<script>\n/* 쿼터뷰 픽셀 방 배경 내장 (assets/rooms/*.webp
 html = html.replace('</body>', room_js + '\n</body>')
 print('방 배경 내장:', len(ROOM_IDS), '종 · 가구 스프라이트 내장:', len(furn_arts), '종')
 
+
+# 1.9.0: 착용 아이템(모자·안경·상의·액세서리) 픽셀 스프라이트 39종도 파일 하나에 넣습니다 (data URI)
+wear_arts = sorted(os.path.splitext(os.path.basename(p))[0] for p in _glob.glob(os.path.join(ROOT, 'assets', 'wearables', '*.webp')))
+wear_parts = []
+for art in wear_arts:
+    path = os.path.join(ROOT, 'assets', 'wearables', art + '.webp')
+    with open(path, 'rb') as f:
+        b64 = base64.b64encode(f.read()).decode('ascii')
+    wear_parts.append("  %s: 'data:image/webp;base64,%s'" % (art, b64))
+wear_js = ('<script>\n/* 착용 아이템 픽셀 스프라이트 내장 (assets/wearables/*.webp) */\n'
+           'window.ND = window.ND || {};\n'
+           'ND.WEAR_EMBED_ONLY = true;\n'
+           'ND.WEAR_IMAGES = {\n' + ',\n'.join(wear_parts) + '\n};\n</script>')
+html = html.replace('</body>', wear_js + '\n</body>')
+print('착용 아이템 스프라이트 내장:', len(wear_arts), '종')
+
 # 매니페스트/아이콘 링크는 단일 파일에서 의미 없음 → 주석 처리
 html = html.replace('<link rel="manifest" href="manifest.json" />', '<!-- 단일 파일 빌드: 매니페스트 없음 -->')
 html = re.sub(r'<link rel="icon"[^>]*/>', '', html)

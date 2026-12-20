@@ -1762,8 +1762,15 @@ html[data-mode="dark"] .points-bar { color: var(--star); }
   image-rendering: -webkit-optimize-contrast;
   image-rendering: pixelated;
 }
+/* 1.9.0 착용 아이템(모자·안경·상의·액세서리) 픽셀 스프라이트도 같은 규칙 */
+.wear-art {
+  overflow: visible;
+  pointer-events: none;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: pixelated;
+}
 /* 캐릭터 선택 카드·상점 미리보기·프로필 아바타도 같은 규칙 */
-.char-art, .portrait-svg image.char-art {
+.char-art, .wear-art, .portrait-svg image.char-art, .portrait-svg image.wear-art {
   image-rendering: pixelated;
 }
 /* 캐릭터 쓰다듬기 히트 영역: 보이지 않지만 터치를 받습니다 */

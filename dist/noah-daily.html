@@ -1779,8 +1779,15 @@ html[data-mode="dark"] .points-bar { color: var(--star); }
   image-rendering: -webkit-optimize-contrast;
   image-rendering: pixelated;
 }
+/* 1.9.0 착용 아이템(모자·안경·상의·액세서리) 픽셀 스프라이트도 같은 규칙 */
+.wear-art {
+  overflow: visible;
+  pointer-events: none;
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: pixelated;
+}
 /* 캐릭터 선택 카드·상점 미리보기·프로필 아바타도 같은 규칙 */
-.char-art, .portrait-svg image.char-art {
+.char-art, .wear-art, .portrait-svg image.char-art, .portrait-svg image.wear-art {
   image-rendering: pixelated;
 }
 /* 캐릭터 쓰다듬기 히트 영역: 보이지 않지만 터치를 받습니다 */
@@ -3278,7 +3285,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.8.0',
+    version: '1.9.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -6850,290 +6857,47 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       '<path d="M189 116 Q200 130 190 146 Q180 148 184 134 Q186 122 189 116 Z" fill="' + c.belly + '"/>';
   }
 
-  /* ── 의상 ───────────────────────────────────────────── */
-  function topMarkup(ch, itemId) {
-    if (!itemId) return '';
-    var it = ND.itemById(itemId);
-    if (!it) return '';
-    var t = it.tint || '#F0DCC4';
-    var dark = shade(t, -18);
-    var s = '<g class="outfit">';
-    switch (it.art) {
-      case 'knit':
-        s += '<path d="M62 132 Q66 118 100 118 Q134 118 138 132 L141 172 Q100 186 59 172 Z" fill="' + t + '"/>' +
-          '<path d="M62 132 Q66 118 100 118 Q134 118 138 132" fill="none" stroke="' + dark + '" stroke-width="3"/>' +
-          '<g stroke="' + dark + '" stroke-width="1.4" opacity="0.45">' +
-          '<path d="M74 126 L74 172"/><path d="M88 122 L88 178"/><path d="M100 120 L100 180"/><path d="M112 122 L112 178"/><path d="M126 126 L126 172"/></g>';
-        break;
-      case 'hoodie':
-        s += '<path d="M60 130 Q66 116 100 116 Q134 116 140 130 L142 174 Q100 188 58 174 Z" fill="' + t + '"/>' +
-          '<path d="M82 118 Q100 138 118 118 Q100 130 82 118 Z" fill="' + dark + '" opacity="0.55"/>' +
-          '<path d="M100 138 L100 176" stroke="' + dark + '" stroke-width="2" opacity="0.4"/>' +
-          '<g stroke="#F6F1E7" stroke-width="2"><path d="M92 124 L90 142"/><path d="M108 124 L110 142"/></g>' +
-          '<circle cx="90" cy="144" r="2" fill="#F6F1E7"/><circle cx="110" cy="144" r="2" fill="#F6F1E7"/>';
-        break;
-      case 'overall':
-        s += '<path d="M66 128 Q72 120 100 120 Q128 120 134 128 L135 176 Q100 188 65 176 Z" fill="#F6F1E7"/>' +
-          '<path d="M70 148 Q100 140 130 148 L132 178 Q100 190 68 178 Z" fill="' + t + '"/>' +
-          '<path d="M74 148 L74 126" stroke="' + t + '" stroke-width="7" stroke-linecap="round"/>' +
-          '<path d="M126 148 L126 126" stroke="' + t + '" stroke-width="7" stroke-linecap="round"/>' +
-          '<circle cx="76" cy="136" r="2.6" fill="#E6C77E"/><circle cx="124" cy="136" r="2.6" fill="#E6C77E"/>' +
-          '<rect x="92" y="154" width="16" height="12" rx="3" fill="' + shade(t, -10) + '"/>';
-        break;
-      case 'hanbok':
-        s += '<path d="M60 130 Q66 116 100 116 Q134 116 140 130 L142 176 Q100 188 58 176 Z" fill="#FFF6EC"/>' +
-          '<path d="M62 132 Q68 120 100 120 L100 178 Q74 186 60 174 Z" fill="' + t + '"/>' +
-          '<path d="M138 132 Q132 120 100 120 L100 178 Q126 186 140 174 Z" fill="' + shade(t, 12) + '"/>' +
-          '<path d="M100 120 L100 178" stroke="' + dark + '" stroke-width="2" opacity="0.5"/>' +
-          '<path d="M92 132 Q100 140 108 132" fill="none" stroke="#E3C27A" stroke-width="3"/>';
-        break;
-      case 'space':
-        s += '<path d="M58 128 Q64 114 100 114 Q136 114 142 128 L143 178 Q100 190 57 178 Z" fill="' + t + '"/>' +
-          '<rect x="84" y="132" width="32" height="22" rx="6" fill="#B9C6D9" opacity="0.8"/>' +
-          '<circle cx="100" cy="143" r="5" fill="#8FA9C9"/>' +
-          '<path d="M66 124 Q100 116 134 124" fill="none" stroke="#B9C6D9" stroke-width="6"/>' +
-          '<circle cx="126" cy="168" r="3" fill="#E8927C"/><circle cx="134" cy="160" r="2.2" fill="#F7D774"/>';
-        break;
-      case 'santacoat':
-        s += '<path d="M60 130 Q66 116 100 116 Q134 116 140 130 L142 176 Q100 190 58 176 Z" fill="' + t + '"/>' +
-          '<path d="M60 130 Q66 116 100 116 Q134 116 140 130" fill="none" stroke="#FFF7EE" stroke-width="7" stroke-linecap="round"/>' +
-          '<rect x="92" y="118" width="16" height="64" fill="#FFF7EE" opacity="0.95"/>' +
-          '<rect x="60" y="156" width="80" height="9" fill="#4F4A45"/>' +
-          '<rect x="93" y="154" width="14" height="13" rx="2" fill="#F2C75C"/>' +
-          '<g fill="#FFF7EE"><circle cx="68" cy="134" r="2.4"/><circle cx="132" cy="134" r="2.4"/></g>' +
-          '<circle cx="100" cy="134" r="3" fill="#F2C75C"/>';
-        break;
-      case 'padding':
-        s += '<path d="M60 128 Q66 112 100 112 Q134 112 140 128 L142 178 Q100 192 58 178 Z" fill="' + t + '"/>' +
-          '<g stroke="' + dark + '" stroke-width="2" opacity="0.45">' +
-          '<path d="M64 138 Q100 132 136 138"/><path d="M62 150 Q100 144 138 150"/><path d="M61 162 Q100 156 139 162"/></g>' +
-          '<path d="M100 116 V186" stroke="' + dark + '" stroke-width="2.4" opacity="0.55"/>' +
-          '<rect x="96" y="120" width="8" height="6" rx="2" fill="#F2C75C"/>' +
-          '<path d="M62 126 Q100 118 138 126" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.55"/>';
-        break;
-      case 'swim':
-        s += '<path d="M70 130 Q78 118 100 118 Q122 118 130 130 L134 170 Q100 184 66 170 Z" fill="' + t + '"/>' +
-          '<g fill="#FFF7EE" opacity="0.85">' +
-          '<rect x="69" y="140" width="64" height="6"/><rect x="68" y="154" width="66" height="6"/><rect x="67" y="168" width="66" height="5"/></g>' +
-          '<path d="M78 122 L74 134 M122 122 L126 134" stroke="' + t + '" stroke-width="6" stroke-linecap="round"/>' +
-          '<path d="M100 126 v-8" stroke="' + t + '" stroke-width="4" stroke-linecap="round"/>' +
-          '<circle cx="100" cy="126" r="3" fill="#FFF7EE"/>';
-        break;
-      case 'apron':
-        s += '<path d="M64 128 Q72 118 100 118 Q128 118 136 128 L137 176 Q100 188 63 176 Z" fill="#FFF7EE"/>' +
-          '<path d="M74 140 Q100 134 126 140 L128 178 Q100 188 72 178 Z" fill="' + t + '"/>' +
-          '<path d="M78 140 Q76 126 82 120 M122 140 Q124 126 118 120" fill="none" stroke="' + dark + '" stroke-width="4" stroke-linecap="round"/>' +
-          '<rect x="88" y="156" width="24" height="14" rx="3" fill="' + shade(t, -10) + '"/>' +
-          '<path d="M100 120 V136" stroke="' + dark + '" stroke-width="1.6" opacity="0.4"/>';
-        break;
-      case 'cardigan':
-        s += '<path d="M62 130 Q68 116 100 116 Q132 116 138 130 L140 176 Q100 188 60 176 Z" fill="#F8F3EA"/>' +
-          '<path d="M62 130 Q68 116 90 116 L86 184 Q70 182 60 176 Z" fill="' + t + '"/>' +
-          '<path d="M138 130 Q132 116 110 116 L114 184 Q130 182 140 176 Z" fill="' + t + '"/>' +
-          '<path d="M90 116 L86 184 M110 116 L114 184" stroke="' + dark + '" stroke-width="2" opacity="0.5"/>' +
-          '<g fill="' + dark + '><circle cx="98" cy="140" r="2.4"/><circle cx="102" cy="152" r="2.4"/><circle cx="98" cy="164" r="2.4"/></g>';
-      default:
-        s += '<path d="M62 132 Q66 118 100 118 Q134 118 138 132 L141 172 Q100 186 59 172 Z" fill="' + t + '"/>';
-    }
-    s += '</g>';
-    return s;
+  /* ── 착용 아이템 (1.9.0 픽셀 도트 스프라이트) ──────────────────
+   * 모자 12·안경 7·상의 10·액세서리 10 = 39종을 tools/make_wearable_art_pixel.py 로 구운
+   * 800×800 무손실 WebP(assets/wearables/<art>.webp)로 그립니다.
+   * 예전 벡터 드로잉과 같은 200×200 로컬 좌표(1도트 = 11px = 2.75 로컬 단위, 잉크 외곽선 #4A2A1D)라
+   * 캐릭터별 anchorTransform(머리·눈·몸)을 그대로 적용해 같은 자리에 얹힙니다.
+   * 뒤 레이어(날개·백팩·후광)는 캐릭터 몸 뒤(acc-back), 나머지는 앞(acc-front)에 그립니다. */
+  var ACC_BACK_ARTS = { wings: 1, backpack: 1, halo: 1 };
+
+  function wearImage(it, cls, embed) {
+    var src = wearArtSrc(it.art, embed);
+    return '<image class="wear-art' + (cls ? ' ' + cls : '') + '" x="0" y="0" width="200" height="200" preserveAspectRatio="none" ' +
+      'style="image-rendering:pixelated;pointer-events:none" href="' + esc(src) + '"/>';
   }
 
-  function accessoryMarkup(ch, itemId, layer) {
+  function topMarkup(ch, itemId, embed) {
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
-    var t = it.tint || '#E8A59A';
-    var s = '';
-    if (it.art === 'wings' && layer === 'back') {
-      s += '<g class="acc-wings" opacity="0.95">' +
-        '<path d="M86 140 Q56 112 44 138 Q40 158 66 160 Q82 158 88 148 Z" fill="' + t + '" opacity="0.9"/>' +
-        '<path d="M114 140 Q144 112 156 138 Q160 158 134 160 Q118 158 112 148 Z" fill="' + t + '" opacity="0.9"/>' +
-        '</g>';
-    }
-    if (it.art === 'backpack' && layer === 'back') {
-      s += '<rect x="132" y="132" width="24" height="30" rx="9" fill="' + t + '"/>' +
-        '<rect x="136" y="142" width="16" height="10" rx="4" fill="#FFFFFF" opacity="0.5"/>';
-    }
-    if (it.art === 'halo' && layer === 'back') {
-      s += '<ellipse cx="100" cy="26" rx="26" ry="7" fill="none" stroke="' + shade(t, -38) + '" stroke-width="5"/>' +
-        '<ellipse cx="100" cy="26" rx="26" ry="7" fill="none" stroke="' + t + '" stroke-width="2.4"/>' +
-        '<ellipse cx="100" cy="26" rx="34" ry="11" fill="' + t + '" opacity="0.28"/>';
-    }
-    if (layer !== 'front') return s;
-    if (it.art === 'scarf') {
-      s += '<path d="M72 120 Q100 134 128 120 Q132 128 128 134 Q100 146 72 134 Q68 128 72 120 Z" fill="' + t + '"/>' +
-        '<path d="M120 132 Q130 146 124 160 L112 156 Q118 144 112 134 Z" fill="' + shade(t, -12) + '"/>';
-    }
-    if (it.art === 'bowtie') {
-      s += '<g transform="translate(100 118)">' +
-        '<path d="M-3 0 L-16 -7 L-16 7 Z" fill="' + t + '"/>' +
-        '<path d="M3 0 L16 -7 L16 7 Z" fill="' + t + '"/>' +
-        '<circle cx="0" cy="0" r="4.4" fill="' + shade(t, -14) + '"/>' +
-        '</g>';
-    }
-    if (it.art === 'wand') {
-      s += '<g transform="rotate(-14 140 148)">' +
-        '<rect x="138" y="140" width="4.4" height="34" rx="2.2" fill="#C9B6A2"/>' +
-        '<path d="' + starPath(140, 134, 11, 4.6) + '" fill="#F7D774" stroke="#E5B94E" stroke-width="1.2"/>' +
-        '</g>';
-    }
-    if (it.art === 'bell') {
-      s += '<path d="M80 124 Q100 140 120 124" fill="none" stroke="' + shade(t, -18) + '" stroke-width="2.4"/>' +
-        '<path d="M100 134 q-7 0 -7 7 q0 5 7 8 q7 -3 7 -8 q0 -7 -7 -7 Z" fill="' + t + '"/>' +
-        '<circle cx="100" cy="150" r="2.6" fill="' + shade(t, -24) + '"/>' +
-        '<path d="M94 141 h12" stroke="#FFFFFF" stroke-width="1.6" opacity="0.6"/>';
-    }
-    if (it.art === 'shell') {
-      s += '<path d="M82 124 Q100 136 118 124" fill="none" stroke="#C9A886" stroke-width="2" stroke-dasharray="2.5 3"/>' +
-        '<path d="M100 136 q-11 -2 -11 -10 q11 1 11 10 q0 -9 11 -10 q0 8 -11 10 Z" fill="' + t + '"/>' +
-        '<path d="M100 136 v-9" stroke="#D9A48A" stroke-width="1.4" opacity="0.7"/>';
-    }
-    if (it.art === 'starbrooch') {
-      s += '<path d="' + starPath(112, 136, 9, 3.8) + '" fill="' + t + '" stroke="#E5B94E" stroke-width="1.2"/>' +
-        '<circle cx="112" cy="136" r="2" fill="#FFF6D8"/>';
-    }
-    if (it.art === 'leafpin') {
-      s += '<path d="' + starPath(88, 138, 10, 4.2, 5) + '" fill="' + t + '" transform="rotate(18 88 138)"/>' +
-        '<path d="M88 146 q2 4 0 7" stroke="#8A5A3A" stroke-width="2" stroke-linecap="round" fill="none"/>';
-    }
-    return s;
+    return '<g class="outfit">' + wearImage(it, 'wear-art--top', embed) + '</g>';
   }
 
-  function hatMarkup(ch, itemId) {
+  function accessoryMarkup(ch, itemId, layer, embed) {
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
-    var t = it.tint || '#F08C9B';
-    var dark = shade(t, -18);
-    var s = '<g class="hat">';
-    switch (it.art) {
-      case 'ribbon':
-        s += '<g transform="translate(120 42) rotate(-10)">' +
-          '<path d="M0 0 Q-16 -10 -18 2 Q-16 12 0 6 Z" fill="' + t + '"/>' +
-          '<path d="M0 0 Q16 -10 18 2 Q16 12 0 6 Z" fill="' + t + '"/>' +
-          '<circle cx="0" cy="2" r="4.4" fill="' + dark + '"/>' +
-          '</g>';
-        break;
-      case 'straw':
-        s += '<ellipse cx="100" cy="52" rx="62" ry="13" fill="' + t + '"/>' +
-          '<ellipse cx="100" cy="50" rx="62" ry="13" fill="' + shade(t, 8) + '"/>' +
-          '<path d="M68 50 Q70 22 100 22 Q130 22 132 50 Z" fill="' + t + '"/>' +
-          '<path d="M68 44 Q100 52 132 44" fill="none" stroke="' + dark + '" stroke-width="4"/>' +
-          '<circle cx="132" cy="44" r="4" fill="' + dark + '"/>';
-        break;
-      case 'beanie':
-        s += '<path d="M56 66 Q56 24 100 24 Q144 24 144 66 Z" fill="' + t + '"/>' +
-          '<rect x="54" y="60" width="92" height="14" rx="7" fill="' + shade(t, -12) + '"/>' +
-          '<circle cx="100" cy="20" r="9" fill="' + shade(t, 12) + '"/>';
-        break;
-      case 'catband':
-        s += '<path d="M58 62 Q100 30 142 62" fill="none" stroke="' + t + '" stroke-width="9" stroke-linecap="round"/>' +
-          '<path d="M66 56 L64 30 L90 46 Z" fill="' + t + '"/>' +
-          '<path d="M134 56 L136 30 L110 46 Z" fill="' + t + '"/>';
-        break;
-      case 'crown':
-        s += '<path d="M70 54 L70 30 L84 42 L100 24 L116 42 L130 30 L130 54 Z" fill="' + t + '" stroke="' + dark + '" stroke-width="2"/>' +
-          '<circle cx="100" cy="44" r="4" fill="#E8927C"/><circle cx="82" cy="44" r="3" fill="#8FB8D8"/><circle cx="118" cy="44" r="3" fill="#8FB8D8"/>';
-        break;
-      case 'starcrown':
-        s += '<path d="M68 56 Q100 34 132 56" fill="none" stroke="' + t + '" stroke-width="6"/>' +
-          '<path d="' + starPath(100, 33, 11, 5) + '" fill="' + t + '"/>' +
-          '<path d="' + starPath(78, 44, 7.5, 3.4) + '" fill="' + t + '"/>' +
-          '<path d="' + starPath(122, 44, 7.5, 3.4) + '" fill="' + t + '"/>' +
-          '<path d="' + starPath(100, 33, 5, 2.2) + '" fill="#FFF6D8"/>';
-        break;
-      case 'santa':
-        s += '<path d="M66 58 Q72 18 100 14 Q128 18 134 58 Z" fill="' + t + '"/>' +
-          '<path d="M64 56 q36 -8 72 0 v8 q-36 -6 -72 0 Z" fill="#FFF7EE"/>' +
-          '<circle cx="100" cy="14" r="8" fill="#FFF7EE"/>' +
-          '<path d="M66 58 Q72 24 100 18" fill="none" stroke="' + shade(t, -16) + '" stroke-width="2" opacity="0.4"/>';
-        break;
-      case 'reindeer':
-        s += '<g stroke="#8B5A3C" stroke-width="4.4" stroke-linecap="round" fill="none">' +
-          '<path d="M74 42 L66 22 M66 22 L56 14 M66 22 L60 30 M74 42 L82 26"/>' +
-          '<path d="M126 42 L134 22 M134 22 L144 14 M134 22 L140 30 M126 42 L118 26"/></g>' +
-          '<path d="M62 52 Q100 34 138 52" fill="none" stroke="#A97C5B" stroke-width="7" stroke-linecap="round"/>' +
-          '<g fill="#C8485C"><circle cx="60" cy="22" r="2.6"/><circle cx="140" cy="22" r="2.6"/></g>';
-        break;
-      case 'earmuff':
-        s += '<path d="M58 62 Q100 18 142 62" fill="none" stroke="' + t + '" stroke-width="8" stroke-linecap="round"/>' +
-          '<ellipse cx="56" cy="84" rx="13" ry="16" fill="' + t + '"/>' +
-          '<ellipse cx="144" cy="84" rx="13" ry="16" fill="' + t + '"/>' +
-          '<ellipse cx="56" cy="84" rx="7" ry="9" fill="#FFFFFF" opacity="0.4"/>' +
-          '<ellipse cx="144" cy="84" rx="7" ry="9" fill="#FFFFFF" opacity="0.4"/>';
-        break;
-      case 'flowercrown':
-        s += '<path d="M62 56 Q100 32 138 56" fill="none" stroke="#7BA07E" stroke-width="4"/>' +
-          '<g fill="' + t + '">' +
-          '<circle cx="72" cy="48" r="7"/><circle cx="88" cy="38" r="8"/><circle cx="106" cy="37" r="7.4"/><circle cx="124" cy="46" r="8"/><circle cx="136" cy="56" r="6"/></g>' +
-          '<g fill="#FFF3F6"><circle cx="88" cy="38" r="2.8"/><circle cx="106" cy="37" r="2.6"/><circle cx="124" cy="46" r="2.8"/><circle cx="72" cy="48" r="2.4"/></g>';
-        break;
-      case 'beret':
-        s += '<path d="M64 50 Q66 22 102 22 Q136 22 138 50 Q100 40 64 50 Z" fill="' + t + '"/>' +
-          '<path d="M64 48 q36 -8 74 2" fill="none" stroke="' + dark + '" stroke-width="3"/>' +
-          '<path d="M100 22 q-4 -8 4 -10" fill="none" stroke="' + dark + '" stroke-width="3" stroke-linecap="round"/>' +
-          '<circle cx="86" cy="38" r="3" fill="#FFFFFF" opacity="0.35"/>';
-        break;
-      case 'nightcap':
-        s += '<path d="M62 58 Q64 22 100 20 Q132 22 132 46 Q146 48 142 66 Q132 56 122 66" fill="' + t + '"/>' +
-          '<path d="M60 54 q38 -8 76 0 v8 q-38 -6 -76 0 Z" fill="#FFF7EE"/>' +
-          '<circle cx="140" cy="68" r="6.4" fill="#FFF7EE"/>' +
-          '<g fill="#F7D774"><path d="' + starPath(84, 40, 4.6, 2) + '"/><path d="' + starPath(104, 34, 4, 1.8) + '"/><path d="' + starPath(118, 46, 3.6, 1.6) + '"/></g>';
-        break;
-      default:
-        s += '<ellipse cx="100" cy="42" rx="34" ry="12" fill="' + t + '"/>';
-    }
-    s += '</g>';
-    return s;
+    if ((layer === 'back') !== !!ACC_BACK_ARTS[it.art]) return '';
+    return '<g class="acc acc--' + layer + '">' + wearImage(it, 'wear-art--accessory', embed) + '</g>';
   }
 
-  function glassesMarkup(ch, itemId) {
+  function hatMarkup(ch, itemId, embed) {
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
-    var t = it.tint || '#8A6B57';
-    var s = '<g class="glasses">';
-    if (it.art === 'round') {
-      s += '<circle cx="82" cy="92" r="15" fill="#FFFFFF" opacity="0.04" stroke="' + t + '" stroke-width="3.2"/>' +
-        '<circle cx="118" cy="92" r="15" fill="#FFFFFF" opacity="0.04" stroke="' + t + '" stroke-width="3.2"/>' +
-        '<path d="M97 92 L103 92" stroke="' + t + '" stroke-width="3.4"/>';
-    } else if (it.art === 'sun') {
-      s += '<rect x="66" y="80" width="30" height="22" rx="9" fill="' + t + '" opacity="0.9"/>' +
-        '<rect x="104" y="80" width="30" height="22" rx="9" fill="' + t + '" opacity="0.9"/>' +
-        '<path d="M96 88 L104 88" stroke="' + t + '" stroke-width="3.4"/>' +
-        '<path d="M70 84 L78 84" stroke="#FFFFFF" stroke-width="2" opacity="0.4"/>';
-    } else if (it.art === 'heart') {
-      s += '<g fill="' + t + '" opacity="0.92">' +
-        '<path d="M82 84 Q74 76 68 82 Q63 88 82 100 Q101 88 96 82 Q90 76 82 84 Z"/>' +
-        '<path d="M118 84 Q110 76 104 82 Q99 88 118 100 Q137 88 132 82 Q126 76 118 84 Z"/>' +
-        '</g>';
-    } else if (it.art === 'star') {
-      s += '<path d="' + starPath(82, 92, 16, 7) + '" fill="' + t + '" opacity="0.85"/>' +
-        '<path d="' + starPath(118, 92, 16, 7) + '" fill="' + t + '" opacity="0.85"/>' +
-        '<path d="M96 92 L104 92" stroke="' + t + '" stroke-width="3"/>';
-    } else if (it.art === 'snow') {
-      s += '<circle cx="82" cy="92" r="15" fill="#FFFFFF" opacity="0.06" stroke="' + t + '" stroke-width="3"/>' +
-        '<circle cx="118" cy="92" r="15" fill="#FFFFFF" opacity="0.06" stroke="' + t + '" stroke-width="3"/>' +
-        '<path d="M97 92 L103 92" stroke="' + t + '" stroke-width="3"/>' +
-        '<g stroke="' + t + '" stroke-width="1.6" stroke-linecap="round" opacity="0.9">' +
-        '<path d="M82 86 v12 M76.5 89 l11 6 M87.5 89 l-11 6"/>' +
-        '<path d="M118 86 v12 M112.5 89 l11 6 M123.5 89 l-11 6"/></g>';
-    } else if (it.art === 'ocean') {
-      s += '<rect x="60" y="78" width="80" height="28" rx="14" fill="' + t + '" opacity="0.35" stroke="' + t + '" stroke-width="3"/>' +
-        '<path d="M82 88 q10 -8 20 0 q10 8 20 0" fill="none" stroke="#FFFFFF" stroke-width="2.6" opacity="0.75"/>' +
-        '<path d="M60 88 H48 M140 88 H152" stroke="' + t + '" stroke-width="3.4"/>' +
-        '<rect x="70" y="66" width="12" height="8" rx="3" fill="' + t + '" opacity="0.6"/>';
-    } else if (it.art === 'shooting') {
-      s += '<path d="' + starPath(82, 92, 14, 6) + '" fill="' + t + '" opacity="0.55"/>' +
-        '<path d="' + starPath(118, 92, 14, 6) + '" fill="' + t + '" opacity="0.55"/>' +
-        '<path d="M96 92 L104 92" stroke="' + t + '" stroke-width="2.6"/>' +
-        '<g stroke="#FFF6D8" stroke-width="2.2" stroke-linecap="round" opacity="0.9">' +
-        '<path d="M70 78 l-6 -6"/><path d="M66 86 l-7 -3"/></g>' +
-        '<path d="' + starPath(76, 82, 3.4, 1.5) + '" fill="#FFF6D8"/>';
-    }
-    s += '</g>';
-    return s;
+    return '<g class="hat">' + wearImage(it, 'wear-art--hat', embed) + '</g>';
+  }
+
+  function glassesMarkup(ch, itemId, embed) {
+    if (!itemId) return '';
+    var it = ND.itemById(itemId);
+    if (!it) return '';
+    return '<g class="glasses">' + wearImage(it, 'wear-art--glasses', embed) + '</g>';
   }
 
   /* ── 파스텔 일러스트 에셋 (1.5.0) ─────────────────────
@@ -7266,16 +7030,16 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     s += '<g class="char-breathe">';
     var accItem = equipped.accessory ? ND.itemById(equipped.accessory) : null;
     var backAnchor = (accItem && accItem.art === 'halo') ? 'head' : 'body';
-    s += '<g class="acc-back" transform="' + anchorTransform(backAnchor, art) + '">' + accessoryMarkup(ch, equipped.accessory, 'back') + '</g>';
+    s += '<g class="acc-back" transform="' + anchorTransform(backAnchor, art) + '">' + accessoryMarkup(ch, equipped.accessory, 'back', opts.embed) + '</g>';
     s += '<g class="char-body-group">';
     s += artImage(ch, opts.embed);
-    s += '<g class="outfit" transform="' + anchorTransform('body', art) + '">' + topMarkup(ch, equipped.top) + '</g>';
-    s += '<g class="acc-front" transform="' + anchorTransform('body', art) + '">' + accessoryMarkup(ch, equipped.accessory, 'front') + '</g>';
+    s += '<g class="outfit" transform="' + anchorTransform('body', art) + '">' + topMarkup(ch, equipped.top, opts.embed) + '</g>';
+    s += '<g class="acc-front" transform="' + anchorTransform('body', art) + '">' + accessoryMarkup(ch, equipped.accessory, 'front', opts.embed) + '</g>';
 
     s += '<g class="head-group">';
     s += eyelidMarkup(ch, expression, art);
-    s += '<g class="face" transform="' + anchorTransform('glasses', art) + '">' + glassesMarkup(ch, equipped.glasses) + '</g>';
-    s += '<g class="headwear" transform="' + anchorTransform('head', art) + '">' + hatMarkup(ch, equipped.hat) + '</g>';
+    s += '<g class="face" transform="' + anchorTransform('glasses', art) + '">' + glassesMarkup(ch, equipped.glasses, opts.embed) + '</g>';
+    s += '<g class="headwear" transform="' + anchorTransform('head', art) + '">' + hatMarkup(ch, equipped.hat, opts.embed) + '</g>';
     if (opts.motif !== false) s += expressionMotif(ch, expression, art);
     s += '</g>';
 
@@ -7496,6 +7260,13 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     var inline = ND.FURN_IMAGES && ND.FURN_IMAGES[art];
     if (inline && (embed || ND.FURN_EMBED_ONLY)) return inline;
     return 'assets/furniture/' + art + '.webp';
+  }
+
+  /* 1.9.0: 착용 아이템(모자·안경·상의·액세서리 39종) 픽셀 스프라이트 주소 — 단일 파일(dist)·공유 카드는 data URI */
+  function wearArtSrc(art, embed) {
+    var inline = ND.WEAR_IMAGES && ND.WEAR_IMAGES[art];
+    if (inline && (embed || ND.WEAR_EMBED_ONLY)) return inline;
+    return 'assets/wearables/' + art + '.webp';
   }
 
   /* 배경 art → 쿼터뷰 방 배경 이미지 키 (1.8.0: 계절 배경 6종도 각자의 쿼터뷰 픽셀 방 이미지) */
@@ -7890,7 +7661,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     var u = uid('pt') + '_';
     var bgFrom = opts.bgFrom || '#FFF6EC';
     var bgTo = opts.bgTo || '#FDE7DB';
-    var s = '<svg class="portrait-svg" viewBox="0 0 200 210" role="img" aria-label="' + esc(ch.species) + ' 캐릭터">';
+    /* 1.9.0: 픽셀 모자(산타 모자 등)가 200 로컬 프레임 위로 살짝 솟아도 잘리지 않게 위쪽에 4단위 여유 */
+    var s = '<svg class="portrait-svg" viewBox="0 -4 200 210" role="img" aria-label="' + esc(ch.species) + ' 캐릭터">';
     if (!opts.flat) {
       s += '<defs><linearGradient id="' + u + 'bg" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0%" stop-color="' + bgFrom + '"/><stop offset="100%" stop-color="' + bgTo + '"/>' +
@@ -7926,7 +7698,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     if (item.cat === 'hat' || item.cat === 'glasses') {
       var eq = {};
       eq[item.slot] = item.id;
-      s = '<svg viewBox="32 4 136 168" role="img" aria-label="' + esc(item.name) + '">' +
+      s = '<svg viewBox="30 -8 140 182" role="img" aria-label="' + esc(item.name) + '">' +
         figure(ch, { expression: 'open', equipped: eq }) + '</svg>';
     } else if (item.cat === 'top' || item.cat === 'accessory') {
       var eq2 = {};
@@ -8003,34 +7775,55 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   }
 
   /* 공유 카드는 SVG를 이미지로 구워 캔버스에 그리기 때문에, 그 안에서는
-   * 상대 경로 이미지를 읽지 못합니다. 미리 data URI로 받아 둡니다. */
-  var imgPromise = null;
-  function ensureCharImages() {
-    if (imgPromise) return imgPromise;
-    var list = []
-    for (var i = 0; i < ND.CHARACTERS.length; i++) list.push(ND.CHARACTERS[i].id);
-    var jobs = [];
-    for (var j = 0; j < list.length; j++) {
+   * 상대 경로 이미지를 읽지 못합니다. 미리 data URI로 받아 둡니다.
+   * 1.9.0: 장착 중인 착용 아이템(모자·안경·상의·액세서리) 스프라이트도 함께 받아 둡니다. */
+  var imgPromise = Promise.resolve(true);
+  function fetchDataUri(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('art ' + url);
+      return r.blob();
+    }).then(function (blob) {
+      return new Promise(function (resolve) {
+        var fr = new FileReader();
+        fr.onload = function () {
+          /* 서버가 .webp를 application/octet-stream 으로 보내도 SVG <image>가 읽도록 타입을 image/webp 로 고정 */
+          resolve(String(fr.result).replace(/^data:[^;]*;/, 'data:image/webp;'));
+        };
+        fr.onerror = function () { resolve(null); };
+        fr.readAsDataURL(blob);
+      });
+    }).catch(function () { return null; });
+  }
+  function ensureCharImages(equipped) {
+    var tasks = [];
+    for (var i = 0; i < ND.CHARACTERS.length; i++) {
       (function (id) {
         if (ND.CHAR_IMAGES && ND.CHAR_IMAGES[id]) return;
-        jobs.push(fetch('assets/characters/' + id + '.webp').then(function (r) {
-          if (!r.ok) throw new Error('char art ' + id);
-          return r.blob();
-        }).then(function (blob) {
-          return new Promise(function (resolve) {
-            var fr = new FileReader();
-            fr.onload = function () {
-              ND.CHAR_IMAGES = ND.CHAR_IMAGES || {};
-              ND.CHAR_IMAGES[id] = String(fr.result);
-              resolve(true);
-            };
-            fr.onerror = function () { resolve(false); };
-            fr.readAsDataURL(blob);
-          });
-        }).catch(function () { return false; }));
-      })(list[j]);
+        tasks.push(fetchDataUri('assets/characters/' + id + '.webp').then(function (d) {
+          if (d) { ND.CHAR_IMAGES = ND.CHAR_IMAGES || {}; ND.CHAR_IMAGES[id] = d; }
+        }));
+      })(ND.CHARACTERS[i].id);
     }
-    imgPromise = Promise.all(jobs).then(function () { return true; });
+    var arts = [];
+    if (equipped) {
+      ['hat', 'glasses', 'top', 'accessory'].forEach(function (slot) {
+        var iid = equipped[slot];
+        if (!iid) return;
+        var it = ND.itemById(iid);
+        if (it && it.art && arts.indexOf(it.art) < 0) arts.push(it.art);
+      });
+    }
+    for (var k = 0; k < arts.length; k++) {
+      (function (art) {
+        if (ND.WEAR_IMAGES && ND.WEAR_IMAGES[art]) return;
+        tasks.push(fetchDataUri('assets/wearables/' + art + '.webp').then(function (d) {
+          if (d) { ND.WEAR_IMAGES = ND.WEAR_IMAGES || {}; ND.WEAR_IMAGES[art] = d; }
+        }));
+      })(arts[k]);
+    }
+    if (tasks.length) {
+      imgPromise = imgPromise.then(function () { return Promise.all(tasks); }).then(function () { return true; });
+    }
     return imgPromise;
   }
 
@@ -8046,6 +7839,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     charArt: CHAR_ART,
     roomArtSrc: roomArtSrc,
     furnArtSrc: furnArtSrc,
+    wearArtSrc: wearArtSrc,
     charHitRect: charHitRect,
     roomLayout: { geom: ROOM_GEOM, hit: HIT_BOX, sprite: FURN_SPRITE, charHit: CHAR_HIT, charHits: CHAR_HITS, window: ROOM_WINDOW, charScale: CHAR_SCALE, dot: ROOM_DOT },
     shade: shade,
@@ -8343,7 +8137,9 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
 
   /* Promise 또는 콜백으로 PNG 데이터를 돌려줍니다. */
   function png(state, cb) {
-    var ready = (ND.Art && ND.Art.ensureCharImages) ? ND.Art.ensureCharImages() : Promise.resolve(true);
+    var ready = (ND.Art && ND.Art.ensureCharImages)
+      ? ND.Art.ensureCharImages(state && state.inventory ? state.inventory.equipped : null)
+      : Promise.resolve(true);
     var promise = ready.then(function () {
       return new Promise(function (resolve, reject) {
         var svg;
@@ -12533,6 +12329,52 @@ ND.FURN_IMAGES = {
   lightStar: 'data:image/webp;base64,UklGRpIBAABXRUJQVlA4TIUBAAAv58A9EH+gJgDQhJ+b/mloQQOXSRWlAYAm2AP8fxeJSN2au9JIkpTTlH88l8fJJ8X8av4DALxvq17nJn9OpB8K0uVIXNs7S9lbU+XulWdMsCuDhNi27bYRhUfBFERBFB4FUbgULgVRKIVSCIVQKAXb0fNz/+3td++I/k/A8tlf/QDo8k39/eLV35te/f3phd+d3lNLL1SS6jsPKmnz4KQVpJoGullFu+lukF7V2nEYwG4n3b2qdaPa1LSzqwE0r8NKcbqpm6extuF1ujpUg3wSZp4NKiQ90HjYhzHsw5jUgwrR9NQngwtN7QR9MjhYrQ9Q3UyDUXChPeyTqV64WiGgupoGoza5C50g1eZVXb6aP7dAmxfS4JlVgBSap+Wr+vPrnAbQeRR00s02rJpO0NldjcnT1XrZPX1MHS1f2Z9d2tysIzil8VBBZ1av1ouOVFebCukIri5f4Z9duyeFNrmaDysmOEhX29PBAVTMZnAdzlwfphUzBp8EcFgt//3/3////f8HTgA=',
   lightString: 'data:image/webp;base64,UklGRgwCAABXRUJQVlA4TAACAAAv58A9ELfAoJEkRRaO/Lu5nBBmhue3oSYAkAZQ+6cxCpcZ9t4qimy1YbijEVnoKZERCb0nt/mP9eNSH63AeQ+yhz0XL5bHJ70P/0XRJ2stxQ6rfI0JNYppccDyHrRe4XbANwM8wYEkSUqEDJy7/f+rvXQPtlzEnmxE/x25beRI5tGT88zuC15vU/Y/X3g5uZZlO3wOciRcxb1deTt8FuJX48xl3uuefjPv9es3l3iuefo6nH4TR7WHec7lJB2g/z5Nx5npektbmP47wMm1h4PkPxOl2cRVrWELvB32sIUnnCazAb1dd7Am6TfxdTeygjXsYE92sIUNNGBQSCUYrGADnf0kbYHX7QphBrr6XER3F3IFve4r2JId2Ur+Mvn7Qi//ReLqQxLXCjgtaaCEhqykJ/B1sQReVoOQBm6uz0+4q6GCGhooCG8z/3lFL+sDeAIr0LlDeD75fISrO9HPJg+opbDtuLvCmdzASO1qgaPXT08hvSay72+9DE94T9e5As8zDNIjvaXpxLXdW5eZmYjE6TyfSA8wMxu2HT84IQb6HYGjK34+KQgvawnhOpd+s3xV4SrhJnXe+3vRXbrN8lWdTIa7z1em6z5nmabiLt1meavxp/BhizRul3bzfubi/2b8mUic/xnpt10TbN6m7H+y/8n+J/uf7H+y/8n+5xczLw==',
   lightXmas: 'data:image/webp;base64,UklGRvABAABXRUJQVlA4TOMBAAAv58A9ENfANrKtVENqGbRAvTTlNWj23V3rYBrbVqNPKoA60FRA/xKFROccd9kEAJAGdyrQkJB04XKdXvMf3/8e4AahGdurYMD1bvQsxzoY/yGqNDvy9jXXI0NCArLvY3TLXj+ztqQJhPIAZn7pcGCc4OZd1X9ikCBJkqNI6BlgBWL1/v+lZdU0c5oyOyIi+j8B3z/9M3BKz4B/rHf//QcDV23rW2dOP2SIdeYweYD6QnpUvyZfZ07AQa1nRzXE+vKo9pkDa6DfCagxX91nwAroc1BrzFHtd91HtbaQ/lhHtbYc0mwGzIFpxPpyVNvm6fRiXXlUs+uvgU81O6jPQA36AGbAUq01X5NeA59q9qge1HpCelCndXlteQLCo1qXLn+YJBc/AyHWkpfm1x+SZtV68tr81n2fvnV/Td+BetK+6LoFdqldz13rSHu/QR3VsFQvi+H7t/k2izRsmgd1B2yBUd0Bg7pJl2qdWaR7ddc8qiGq7tK9Oqh1JoalulfD2D0M6iKtLzHLQ7wMYKMummvORg0xA9iri4vrTMwGNWsPSzU7p/Ultu3VoLpRB3WfDmo4p9+/3bddsW3RvAXCDjin37/lt1sx5IvupN+/9bdbebiuf4y3W3f/3/1/9//d/3f/F0MA'
+};
+</script>
+<script>
+/* 착용 아이템 픽셀 스프라이트 내장 (assets/wearables/*.webp) */
+window.ND = window.ND || {};
+ND.WEAR_EMBED_ONLY = true;
+ND.WEAR_IMAGES = {
+  apron: 'data:image/webp;base64,UklGRm4CAABXRUJQVlA4TGECAAAvH8PHEK+goI0kJeff19lhfLShIJKt5H2B/nVoQwR3U9tGknJ3//0X+PFHzEzzH/Xdj+fO573r85SnyBPMcg6espz7YM1HIVFTchWK74YB7pZlqrustaATIMG2badtUG8f0QzzH+1Z6IHgg52ciP5PwKD/9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1/1/Q/UrUf/pvK+w/X9KOlrQIfaJXWky1pR1FAfWf/svO/ecLeqA1RTca60JLOplEUaLFyGhs/af/cms/cvH5G+1oosVUZ+ZIG9rSE0Vj6z/9l4eK0ImiO10GONGOXmksrP/0X84qKbrQxfGk6EkDYP2n/7Lemc7Bi+o//bcnuNAAZ3qZ6onqP/23HR3oWImW9E3rb1jSRN9U/+m/beNCG9rSesE2tKVvqv/03wZRr0T9p/82iCtdC1j/6b89zIHqP/2X9e50hZyo/tN/We9BY7X05xs2NNaZ6j/9l/WeNFZHv0JLY12o/tN/u5Ur1X/6L+u9qP7Tf78yblT/6b+sl2islnbfsKGxHlT/6b8tZiE/qf7Tf1mvpPpP/+018FiJrrF+ZP2n/3Irir28KtpPddjq9Z9Ai40mOzP9DA57U/0n0CaL5nvYd+s/gab/9b/+1//6X//rf/2v//V/TgUA',
+  backpack: 'data:image/webp;base64,UklGRgQBAABXRUJQVlA4TPgAAAAvH8PHECdAIGmzvms9XuJNCLON5m8xpknc6xjUtG3AhHXB9l005j8AzV/spwIHkW07Dc0AFkABJAJo/k2FXtM3ov8TEPA///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///8R2q2a/y5/1Y283xZve3oT/rt8t1X39PPfs6S35b+nQ55N5r8nRZ49pksW/Md/7x/9/PeEWSv/8d+bSzeW/65c7325thuZBE9rn+vvWW3wFPc5/ud//ud//ud//ud//ud//ud//v8TFw==',
+  beanie: 'data:image/webp;base64,UklGRkIBAABXRUJQVlA4TDUBAAAvH8PHECcgECBTApRIIxAgUwKUiSAkIAxwwf/o4vwHoPpTqQChkSRH0g2DdQT+GazmCLzhj6q0Trp+/xHR/wm48T//8/+vkcN4euO/z8Rx6/vBIfPfZ8LL++lLiI3/Pkky//Hf94fxzGsdyH8fzXH32s885d6PncP+xn8VH3ev/frh3q8fMv+VeRg3rv1hzyE2/qvtuLWXMGT+q83aizmH2PivlMO4sRw5ZP6rRa/uzH9VHLcWKTb+e3xrLzT/8d/XyjBu5L/PlV5u/vusyfz3qJ5rPvEf//Ef//02EJ8qNW7lv0cd6t1uH1if43/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+ryAA',
+  bell: 'data:image/webp;base64,UklGRkQBAABXRUJQVlA4TDcBAAAvH8PHEEegpm0kNnlTme4LjIf3Ctq2Ydr9w2yghl1RI0lqbF9MZ4Bh/gMAd/3/wkC7BGmin7xxMcCKJMmxs8dg97n/9xi8OAqPgBMFURAEifdNrJH3GdH/CUj8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8/3tw6fwCcuk78d/H5ThXroNwGpdL81zLfx+dOIiDZzs3r0sl/31gc1A9P/91aU6fuz5XnYP2Y1vpnD6jfa46B3cjt0H6POc//vu4PCwfn5rvlzv++6S4G7nlv0+K8Byclreg1PLf52OwP1SuSuWUPuWRLq5Kn/g+F+agmv/4n//5n//5n//5n//5n//5n//5n//5n//9GgA=',
+  beret: 'data:image/webp;base64,UklGRlwBAABXRUJQVlA4TFABAAAvH8PHED+gpm0kNnnTTeULjEfziiPJgPZ34EVWchG0TJQ2kgKnL6ceUARLRcx/AHB7/9728CxVmxeSADG2basJdMALFYAV4LOEtGAHjh049j+8ufySF/yuiP5PQMP//M//v1F2ad2W/07KFB2j/Hd+DGPwkoL8d640J77EpS1X2CH/PbBp8ZSP3xfC/PcQpsVTvtV9Icx/Nd6l4JTva18otvxXzSma73ehzH9126XglGuw579qytu/zj8+59f5y40rtvxXedf52/s830P+q9YU3cG95b+6mXLwabyvz/xXbcO47iXd6iGyLf/VzbbNbS3scOC/U7UQ5j/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+5/9/SAM=',
+  bowtie: 'data:image/webp;base64,UklGRvwAAABXRUJQVlA4TPAAAAAvH8PHECdAkG2bW4YwjMOcTNo2VyqhsmZlZNK2uVIJ/Sdo8x+Abf9TVeCgjSRHOgiRwP1DOASJP6ldze7n/I7o/wQ0/M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///M///C/iXeULaLti/nt0lj04Zi52T0f+e7TCY2Q6FIf2Yv575PJzeiyb022vy3/891YxdsGprIvy38M3dhfNfw9Uxeb820yY//if//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//n/n2g=',
+  cardigan: 'data:image/webp;base64,UklGRoYCAABXRUJQVlA4THoCAAAvH8PHEK+gIADIJp06srPjnxpqJElKziAm5at82l0VR5KU3OFBkgjp8oOXu81/3OHPu5YmOYWcYHDI2RQ8qpn0zr+ZlKrgm0kQWNsUWUWZxnwlfwKroTPgyI0kRVpmGvz/a0PVMNrpuURE/ydg1v/6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7fvk9/ov7Tf61wSt+VeqK7Ukfa0y49ylD/6b/VeUrf1bUGd5pXhgjrP/234k7B3RIeaTE32lUbYf2n/1acbgl/tAZXWi+MsP7Tf+vlFLw0B1rMmS4C1n/6b23pFhbtaTEnqv/035bgQ3cV1H/6b6PwpVEnOtIDRUe6YFj/6b9W8KZRPR3om0b96CJ8qP7Tfw3iRaN+FD0pOtClwfpP/7WCnj5p1IGe6Z6iPdV/+m9L8KBRxX6p/tN/zW+kUXf6pSeq//Tf9uFOo4bgL416U/2n/5rfjUa9KLrTqBfVf/qvzeErjSr2QXuq//Rfm7vQyoxU/+m/5neiUW860DuNulP9p/+2D0Pwl+o//bd9ONKoO/3SE4260W5h9Z/+awU/mkGxV6r/9F/zO9DKnKn+03/Nb08rc6KLMAXrP/23XmRYgw/dVbteU/q5Ues/gZYhyjCDgU5LONAMpqznbaH+E2gZomLnuqJi562p/hNo+l//63/9r//1v/7X//pf/6/g',
+  catband: 'data:image/webp;base64,UklGRhYBAABXRUJQVlA4TAkBAAAvH8PHEBcgEEjiWXZ9gUAS36BzCgSSRKZfdP4Dqj/Aim3biXQ7ScAPEiawJyABP0iYwLX5Avmz74no/wSY/C//y//yv/z/fPGFfLOvjspLJGFyp3jZxQupp308IduTbzZEcXJ3H0hDCnnSx3ov5EevHOBhJ/4Ez31go5PPDTDsNqAARCTMrAtItBQPA7hEEEh/fNme1X+WcPeefBM56ABGX5LixVZsqRxn5EkfMYMXUp/dk29suxSnGe5D5GDyeooX2+MLaRwBKH0ANLbrjvxP+MDMOurtEFvq4wbyv/wv/8v/8r/8L//L//K//C//y//yv/wv/8v/8r/8L//L//K//C//y//yfzAYAA==',
+  crown: 'data:image/webp;base64,UklGRr4BAABXRUJQVlA4TLIBAAAvH8PHEF+gGJIkZlfgQJLxQR3LvZOGokhSHKI5pOICSfF1oZREskK9eZYMyL+iAf3roBHzHwBQ0+mLH7rPnPcghE0pRbTZsUmAVNu22yZiIDcClUD30MvPmbt8BCkUAqBTCAUHQIV333pylTLKiej/BFzhf/yP//E//sf/+P+/onmtMP7706xFk7YcN8N/VbdWODtcXguukppukzr+EdQKZ/ivXK2SOv6+atGko0FwYZq0dbi8FlwlxX/lzW05bhbJa8FVUtNhxDdtOm5WrBZNUfxXxuamA90kdfaYdGk6OOTC1PGdvBacmw50g/+qgG/ajKySmg4HR2radMKmw0EQ/1UI9+Zeky5NB4U7bb3XfltD7sL0Xq9NB4XxX4V40M9ffdfZYL+Pb4WL+b/6sVP891eyi+K/CnOsnbbea7+t+zoo/qtc5xD/lbdVUrvEW/xX2soh/sP/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//x/79aAQ==',
+  earmuff: 'data:image/webp;base64,UklGRroBAABXRUJQVlA4TK0BAAAvH8PHECegkG0E6IyP9kBeF4Jsm/mzjGA+57hCthGg2Z0/x2dwyfwHgFrfvqMCCLVtq1a+Ffg04JHgSwDtXwq5fi4+I/rPyG3bMPQP0pyCptt59eUI//Ef//Ef//Ef//Ef//Ef//GfslweTcN/c/TIzKl+7umW8LlP3uGfTyXpoSV47pPjUuHwO28Jn/u07FrVO8XinFu1xI7n5q7u4ee+TdPZOtcjmZ3PzfpG0QhDrUvblvC5qQ7LGi9NddMS1W4f+dz8hmW1ZlbhlIH/RlVtJyqcMR7/Da3sNk8MEz3+C0juFZ5wNsbQbhIutX5aP946+dwkX/jdxVsnzwtnz6nW67rx1onnInVK5mVJJnf7KdQ68V/Pltc87ZNZXnNMi69OXhfzMta+JIe0+OrEf306n17TzMB18rmvxxyT8b4ee3I+N513f994Lnr3N746Ud3X4zvfSPf1+I88mpvDf/G/LWb6v/ijrhPqRVbi0Oukcl+O8B//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8R//8d+PthUA',
+  flowercrown: 'data:image/webp;base64,UklGRgYCAABXRUJQVlA4TPkBAAAvH8PHEH+goI0k5dDCiX6xzKhDaSRJykH+sV0Ip+BZvWI1AYA00D8EDbcyn/kPAFB+XtDyK+GIdVNZKf7zGelqdT6WF2rzgx1LTgjkRtv/tg02YBhBlfrcphXSBDwNoDuwVf5Lso3aaYE0QWzjBL7DAg4wO2czfL/7/f9KIB3fiP5PQIb/8T/+x//4H//jf/yP//E/h+z1z7xh9M8e/43HfW9IbLiLkPYz/hu3iuDs5s4jw/xsBO+qbueK/8a+6SnnbqLNNW3p0qq6ziH+q829/pm7Fmece4nsNT0ITlcR0n42zAb+q00hcVzCUj9UWurdmxq0m+tr/W4Eb8dr2PivDve9xlZH1/TAuKdvKy314T3nm1KrxKV+qKLv6Ykxpe2W5nqE/+pVEZyLM9rSnTjzZ/+Cfoxb1dkZDV4jIf6ri71+tNHNtaOHRq6f+tHZuTbchRH//LXe1OPg/GyYDfxXFypvqddDdN+bXYKG7errs0caEuO/2tI/y0Z2qfaM+CKcJf6rF/GN7Co+k899J/6bKBruwuh7s0k7n3Mb7kY26edz+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8/3dVAA==',
+  halo: 'data:image/webp;base64,UklGRkoBAABXRUJQVlA4TD0BAAAvH8PHECcgJCDc9D9Y4IuYhjAx9e/gJdK2mf8Zmbzjo/kPQHfnzwQHte22TToIuEUQmUEUAB3mT0o6krt3X0T/J2DA//gf/+N//P9rtF1t/PdotvSsJ6+S1lMenfwa/93tuxacNVjFFjtKcIr0rpIudhSrUcfHf/eb2m2xYicNVqed/6xpiao94r9HIHxspxxOuYt0VFvx34OxLVbspGmxB+cMxU6alij+ewjcWYNVbIk6vnaW9KYER7EabVH8d787HfVaHlvf9fDU5HP5nXNlh+cun8P/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8f/jDwA=',
+  hanbok: 'data:image/webp;base64,UklGRmQCAABXRUJQVlA4TFcCAAAvH8PHEJegJpKt5kv4XaRCD/57KgTkjA0FAUA2bgmd9O/B/lUcSVKCw4t4yIlsicPdqfmP9u07v/eeT0s7VVJg3i6vLp8KMTrbggJE+GoIZMQekmfDmRZcgQRJst22+YgfkQG8/3WnEL8+IdkT0f8J+Oh//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//3/WXNNZ/+u8LuRw1pCbat/7Tf9l52T4ctaL19s3KNX2vXNGSon2jtfWf/suty8ph5ZI2NNKOPk9wpt0JRtrSN0VrI6z/9F++XFYOtKKRPi/2ZPbdUIQR1n/6L18EWtNnEl4YjrSigeo//ZdFKvq8wpG+6IPuYKAv2tOTwZHqP/2XW1p6CQ+K8Ljya/vuYt9U/+m/L8TaA31tP9DuuvWf/suXy8ppgNcaaJeE+k//ZZFAI00DPNEuNWuq//Tfl2emydFQ/af/9J/++yXUUf2n//Sf/vtjr6UI6z/9dy8JVP/pv3zxTFj9p//ufZHqP/2XLwqq//TfbaWi+k//6T/994dLSTuaUVqq//RfvsAFjTQNutRs6LK9/tN/ORDt+zAdjbShNQ0rF/RNG9rSSA+z7PrzpdZ/Am3f6Cf+uUPqP4Gm//W//tf/+l//63/9r//1v/7X/7/YAQA=',
+  heart: 'data:image/webp;base64,UklGRuwAAABXRUJQVlA4TN8AAAAvH8PHEBcgEEhxPJMsEEjim3BcsWCKJxJk8x9Q/cFBbNuqcrAIv8+PgB0swu/zI2CvpuEuO6L/EyD8j//xP/7H//gf/+N//I//8T/+x//4H/8/3j69VPvk1f8JU9tuQ2GT2IfCmdPrULhKhNJ/FcKJE204Mf57uOz2dLbX/zZIcrw+0sqxVDveH2lm/6sg1Y73BzWOO0oPHR+2cqy78fecpKHj3Mzpgcqntt3mnO3ovvw9J2nqch3Z5ZXu1N9z+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//j/zd0AA==',
+  hoodie: 'data:image/webp;base64,UklGRsIBAABXRUJQVlA4TLUBAAAvH8PHEFegJgCQhovm1CTCvLbWMNu2SdWp/f+VfsEdrIiJFbVtJCnXf3418j3zJ/MfAOBHP6/YryV+fewM+8gfZBIKAtxo29s2rNWpkmrH2qc4gDfIE/DcZngBW5AmEDuWPKz5/wcBYHR8I/o/ARn+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/w/5pWtg/NcfSxfTNmWlhMZ/nbl0B9s2rhRv/NdZna9NdF94blMp5Daed6WoI/zXKUvnubPpG7maySKwkauZtHVVdPzXLWxdc3l2JK3cB5qMZW3UCv/1hxu5mEkloJeRG/w3fKhTJZef+K/3XfpGWc/kjfzAfx3f+dZmJq9uJP7rUTtb61CF3OK/weEhl2N5MZOhjDw/8nwyEv/1s/sbmcpk7PmI/3qcnss3I0Op78ZzY2uK/3pE6MOaEP8NNuoI/w0kOv7Df/gP/+E//Pf3UeU88V8HCL2rVxO6wFnv5XOhlbiNUbnoo2wg5HNRS6Vhs2GXz+F//I//8T/+x/9f1gA=',
+  knit: 'data:image/webp;base64,UklGRpABAABXRUJQVlA4TIMBAAAvH8PHEDegEAACJOKIMwjhOIgESOC2g81Wm6K2baDSLr9Cuvaa5j8AaHpPXuW5xhAgR5LkNsKLf8i/coC35wAjlgacAN96/fdhJgYLUMuK6P8EJPgf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8f6MPJxv/XY/rEHfVn9SDEhv/XczrMLg/xwfFjP8u1mDtI3vZNTKVc2fMU2PdSKVMB3vZNcYvJ738t5gPijrDfxflOhhXvXHpZSOzNO7CG4sjSCM7+WfRFR3/XRa91csilV5+O3niFl4qeSq9/FfUA/67VJZeptYzpv7gv8smjXzu9GDFf/jvYUXd4D/8h//wH/7Df/gP/+G/T4OCFf/dVKp0TPyH/x5F9FhOto08cXMnG5nhvwt4rZhNo56Y2JswGP9doGsldiwn8+MK4yfXPJ+LvVZO/Cy5qfI5/I//8T/+x//4H/8/JQIA',
+  leafpin: 'data:image/webp;base64,UklGRggBAABXRUJQVlA4TPsAAAAvH8PHECcgJCBTlhggUdO2ARtqmfWeYhoyZSL4zX8A5K9B+cBVJNtOBA6iAbCwCgj+Tb1L+spsR/R/AjL+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+53/+fzsuV+f8d2YW5cJ+SvnvfCw3npby30nRT3sGMf+dJWEThDn/nQPxLjH/Hf6iXNhPe5ar+e/4TfsHeXaGK93W/HeWBm2X/tK6XMh/p0bcpVWQnfj8x3+Hpe0W8t9ZsiH/8T//8z//8z//8z//8z//8z//8z//8z/SAgA=',
+  nightcap: 'data:image/webp;base64,UklGRkYCAABXRUJQVlA4TDoCAAAvH8PHEI/AJgCANPhtbQhHSy/A67oFYRtJUqPCwpZJ4JIlmZEGrtaaf0UBQDjGXx+txFWC1+05/7H//MZUc/FHkTuDJqTzjVoUHbLuNHdYPAx+ClyMHRw1VhkjFWDJtu0kwkzo9Jz/eE894Uk//FkR/Z+AJ//zP//zP//zP//zP//zP//zP9WXZvMf/x3oZdVTA6N18x//Habl9dPejGrzH/8dhaXytOejmP/4r7+XytP/M4r5j/96dqk8ve85HdPGxPzHfz27VJ524U/6lb6FmP/4rztNDVzSFoyV2xXzH//14VJ5M0v6my7pZt44//Ffd5oaOKZzOqb8x38fILvzO13SzdTmP/47/OZ0TNdVO4r5j/86Y6m8gjF9pPf0VvmaXiqfX3+pfE1vle/pIx3TzcRRzH/81xnO6TU9p8N/+ZRe0ls6plHMf/zXL4Z+ek/5j//62zm9prfKf+l9q3/p7fWX9JyeUv7jv/5W3uG0Y8e0pNHt9VHMf/zXA2o/2xo1tgVl1cOq+Y//Dt6osc80GrbKf/z3+RjF/Md/H6v8x38fNpvlP/7jf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/7nf/4/3gE=',
+  ocean: 'data:image/webp;base64,UklGRqgBAABXRUJQVlA4TJsBAAAvH8PHEFegJgDQBPpTk9tl2kNNACANCejfiBTr5trqp8K2jZTT7Xub8z2j5j8AQPp73qEnLJr4Nz9Rx4fGhBUhAdza2ts2qNk5TKAVvIJX0AppAB9PEOsMVGjxr/n/BwABCnR+Ef2fAIf/8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+P//3JL+xP+W/FRMoNv1LDx35rz7Sf8h/++EURpObQiTeO/YY5S7BtN0qhvNBnZ+G9YJdd3ncp818kwJ/w3lFEyg19KI/ilNGz8NxZ+dBP+O70y/yzHnd7qu0fd19Oj3uqbW91Wbfy3ZMG3v6m8028dXOvLM73JvdLP89VO+G9AdvrNZx532vf6mOtzd/oN/43KvLUGMsmc+O/0xpFy6xj5iQ6LIbn4byzMsABJivtKkjm5Fc3nbCM7NJWk2OloZLcluW6l87lso0c3ZzQ6nNwnIZ/D//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H/9/ewQA',
+  overall: 'data:image/webp;base64,UklGRigCAABXRUJQVlA4TBsCAAAvH8PHELVIim1btR0/3y5q+A6YA23scgQkJlZdpsD4fB0EHzANACBNwt2ay/9PwbSuLSmNJEkJ4ORLzj+B15fFoyPL5Po/Adf8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z//fHd+os678x3/j8a+W/QpO+VFz8x//DeS/Ct47VfrsI+ltlz9aNI2K5j/+G4Z/FTynUfwR/rQjvf0hfSj4No1i/uO/Yeg2XaR9YU4rEPMf//Ef/30zdvbW9EJj+ibEtMt8wS19UTBdp/zHf2PB/jTp86IL7jKfVUoXBR+wnfIf/w16Z29N1+nvtMvEV9Gl+9OkDyn/8d+g91DwKu1Ic/pQMP/x32iyShfp3IaLdJXyH/+NPD10lfIf/w1kc9qbFin/8d/Is3uqZuU//ht5jhZNm2D3VOnmqZq1YeaU//iP//iP//jvBwoPzcp//DeF6chHi6b8x3/8x3/fSv0qeJXyH/9NS27TnhfzH/8NTvGc9rxfBfMf/w24UQV7yK/yryeA/AdoFYwq2A1+1fV6usl/gFbBqHNeT4T5D9D4n//5n//5n//5n//5n/8HZQA=',
+  padding: 'data:image/webp;base64,UklGRnICAABXRUJQVlA4TGYCAAAvH8PHEJ/AJgCANPhL/1g0cE53mNRgHACAkbNV7b9Ks/BnG4oiSWruDpCADgTjChU5vzLzH///f2CatXCOLW0NCR3SyXoPIg6GPZkqHEq+ssI4hC57nqNlh01QGA3RapDgSJIiScxNsz3/f26oqhq2Zg4sov8TcOV//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//j/69ffJf/zX9df645mPSvMf/3Xntf64r0P9aKi/mdJRaf7jvy661h8Kf9X/Tl+afks/67+mL01/p1/1h8JRaf7jvx64Fn5MX477I23gPW1rZx/SKOY//usBD+nLKWzrNT2w5/Qh5T/+6wxPaQPf6Vf9of7Y9JSOTQ/1v+o3EPMf//WLeCg8nsLN7PdQeC3Mf/zXA6PxbE6Fz0Hp6HpL5j81Wws3MO3gfLDTvvIf/3WccbejeQentK241Liv/Md//W1no/HE8h//8R///ZE37Tb/8d/NZNrBufBS+FJ4Sef0J72kS/258LSD/Md/Hed0Tul4YvmP/+5sYv7jv/uSmP/4r2dNZ57/+K+TTU03MBdetjqnl3SpP9cvNTXNf/zXW87slI7nmP/4j//4j//4j//4j//47z+lSneUtT7/8V9njNr+haxbvd6++Q/Q2o4OMVoP9nq/yX+AdohR6eu9P/8BGv/zP//zP//zP/8rNQ==',
+  reindeer: 'data:image/webp;base64,UklGRrQBAABXRUJQVlA4TKgBAAAvH8PHEDdAJEByikkm15qM7CITsMi0qC5NvLKQhEzaRkQl7Zp/BWVCJiAo8n+0qLuAndeqZ0UZEGrbais1BU1B1jcwiygIDwdgYJp/D7nrQQpMnxPR/wko+B//4/+f/MmqhydZNf7rVVhHIfNoJKsO64j/+qeFO/fOvKEa//VNzsItdJeSOedQbV7812vxeOd8EjL2LnjvvCKXDyzAk1lY4wMka5uFefHf2OjQWLjn4IzHCt66ObSN5sR/AzAHZ7R1q+A172m4W2n8Nxbm3UsuB1VyFjKK4DUv/huQ1rOoj+Y8jK5r6KrHfyO6g7JOdpab5PJJCOm0yxpP+1+2i+bEf+N2e7Wezv35fY3/hjlZ28vUedEQ/w2geaf9L3bQy17qFyEz/uvfZdp8sS3LrkXry3Ya/43NYtXltEXDusWc+G8Ati09TqJ1+fDyOfyP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B///2MT',
+  ribbon: 'data:image/webp;base64,UklGRv4AAABXRUJQVlA4TPEAAAAvH8PHECegpm0DNtVvMimakknb9CyVNn0TLCQgU6oRHpr/ANj6r4kKDiJJUqQ7B2jgQcGfAvJvihmeMqL/ExDwP//zP//zP//zP//zP//zP/8LehRPHvLfIY7i+dcj898xjvvWI7fc7s28WdVT8t+BKuop74NfeZP/+O+9pPXZkjeretws7sl/x6h9rHjWwRnsc61Ry6RhcLL7HP/zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//z/5+1AA==',
+  round: 'data:image/webp;base64,UklGRhYCAABXRUJQVlA4TAoCAAAvH8PHEGegOJIUhSIs8iNMzv7umofiSJKSO9zyj4RQSIAfb3dKaQAgDeshjuU66tQq0TD/AQBc8kcdEq7PV4EQ+zX28l9gfmL8yCn2BlBsbXOeZAEF2EIUzcVxkFH4voAofHO46lDN9xX03mdX38f3zUza/OqJ6D8jt20j0R+YQXJK21mutcoR/If/8B/+w3/4D//hP/yH//Af/sN/+A//4T/8h//wH/7Df/gP/+E//If/8B/5CZlS75ubwH9D3rNVnpurlGRoiaCSfhO/fkvwuWIZll1ljVnFbJ2U3hJ1Plcqw7LbO0lwM9uSHEsukwZgV1a6ks/gZkKysyuJbSr8NwxdWelI3v1JVnBzqKqoRXbS2qIkZrDmZkNybjYVpCuFzUX7qrYZxlexEzLTseTH3DuUYWCH/4YmvwYLHUmu41HPyr8tR24WJR+5CmoO4fDfMDbXluSl6nehROxUymq9K+FzBTs3u5P89WBuhv+Gi1wHrE5UWQf4XBaaK5Dn/kacqkp/7u+ZKrZ+7m/am5aSYu5Uwn9DVmQVtzckwc18W5L3vdKqzJMtiUld/pHqpIj3SkO66vEdeaiuAEZoZksM5n8KQLoSaYmB/O9CKlc5gv/wH/7Df/gP/+E//If/8B/+w3/4D//hP/yH//Af/sN/+A//4T/8h//wH/7Df/gP/+E//If/8N9gqgE=',
+  santa: 'data:image/webp;base64,UklGRhwCAABXRUJQVlA4TBACAAAvH8PHEJ+gJgDQ5KV/FoLQgkvnvhqKIklq7g5QwA/ZWEEMLnLOiiJJcfCvjC8CsJC5HGr+o3/54bvze+/5tLRTWIB5u7y6fEopRZ3o6pJ1wTmeZSQ7DyZpggYBgiRJjprDe1it+P9zOxa/dzIZ0f8JuPI///9Yr4/Kf/w3fayNh9tHMf/x35SwNh4elf/4b/owPEH+478pYW28TJ9Ba/7jv1G63r6kp3SVbtJVGq3S0jiK+Y//Rt7auNz1OV2n83STXtJWcdSa//hv3KyNy3vMf/w3xpS3O4r5j//Gwtr4/YqjmP/4r7/XxuXz5D/+GwvKRxvF/Md/Pbs2/mxi/uO//lY+8CjmP/6blsT8x3/duTbmP/6brHyl/Md/P2li/uO/3lobl8bn9JDu0m26Tr/TeTo810W6StfpNt2nx/ScRjH/8V8fWqebdPjAZ+kyjWL+47/eMmv8id0h//FfxxleYX2F/Md/48arvT7X6NXyH//xP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP///Yx4=',
+  santacoat: 'data:image/webp;base64,UklGRq4CAABXRUJQVlA4TKECAAAvH8PHEP/AJgDAJHPfkApkIbOVsdvdoYbaAAARHROz/y/Jg7phG9tWItwihgLoP6Yacot03XfmP/bf/uD3zt/3Pj+6APzb5u77qxojHCtNL+az6u+KduA82ZqE3bza9RLnwVAQCi1Wp2taWjIKGVV38rhIwMfXWmQfRWjK7UGCbduJYhXu7pDuMP+BnhVSQuDLiej/BDz1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//rf/2v//W//tf/+l//63/9r//1v/7X//pf/+t//a//9b/+1//6X//r/7aPb6L+039FP2ZddW6Ut/7TfwU3vr567xHWf/qviMbEVQP26JjO6YLOaL+uc7qgUzqmtcEotf7TfyUwJq6yHtMV3dOQ9YoO6rqnIes9XdAhTZVa/+m/clG9fkz3NDRri2W4pH2aAdZ/+u+9jolTzWhowy6D93RAEdZ/+q8EVIl7dEe3dEdb4UrPdEJbYZ94Q/Wf/isXeEb3dEsrOqPNNaK3xCfaCr3Ega6p/tN/hRHhQHd0Rle0uQb0RNGFtsI0McIxsf7Tf+WibVMN6ZgOEjdX3uj58dV/Li10wlR56z/9p//0n/7Tf/pP//0vypGesj7TA9V/+u8D8aC/7X2nt7r+0N/2Rlj/6b/vkkD1n/7Tf/pP/+m/v9CFTnikp6zP9EBDJ9R/+u8DsaKDuu6p/tN/+k//6T/9948KXHxiYv2n/0ogyvttinV9fpL1n0DLGzUh2tMt3b9+S0Pi2KzPb0j9J9CaELXt81ta/wk0/a//9b/+1//6X//rf/2v/wstAA==',
+  scarf: 'data:image/webp;base64,UklGRuoAAABXRUJQVlA4TN4AAAAvH8PHEB8gECBTApSYIxAgBCiTp1hIQKYMcMFI8x+A6k8FZ9W2rcmHRaDPImAvFoESpCCCawRSLMp+um+4vXdE/yfA4H/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+P8dbkn2ViUGkl2rIHHHT55LxnYhktVPHWkWbL9IKdz2c6sbKoz/njMRcSp13sUVDMZYklqJyy7jTFL1CskDyehWqmYezv9z6R0pfZmy2+2mqoayLaWExJUSi112/Ke6Sd6qIxI7kl0Tgf/xP/7H//gf/+P/3+I=',
+  shell: 'data:image/webp;base64,UklGRkwBAABXRUJQVlA4TD8BAAAvH8PHEEegoJGkNvm9PwZwgB8UNZKk5pbx0NaZOTWRJCl3MVP6KOb9O/r5DwDw3vj/cwDdc5l/NYjcNuwAOZIk18o+D95Hn78LWKC5KwO0C4+rBr93YnbRmozo/wQU/ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//ud//v89eNb5BYyzvgP/fVw2tpNLQfvQNuu8neW/j04cHB7VF9mg9/FFcnc7uTRL8t8HdgzSj9mp3tuu5/X+UT3VD4/JtVlz+dz1ufTYFl5OdXD92Dcqn9FKF161rdc3bbMs/33kgzg1r6+DWfNQPrl9LhyDJx3KJ7vP8T//8z//8z//8z//8z//8z//8z//8z//8z//8z//8z///4AGAA==',
+  shooting: 'data:image/webp;base64,UklGRk4BAABXRUJQVlA4TEEBAAAvH8PHEB8gECBEGfD/o0UgQGix47+HQIAwp9CcnPkPwN+UAeRItl01t1gSys8HG4Ki+EmwlzeDTAjkQwgy/y7efZ/35XbcE9H/CTD5X/6X/+V/+V/+l//lf/lf/pf/BVWqs4TExWJxR9ylI2LKeSIC2AaLxS4TYdanIy4ZGVFGVGdT9FRTCsvFYrHYMbKzKhzd3ygneXffA3T5BGBRfQKrPkLg7vt2lO9e5hPM7JHxZj1Vr+6J52MuiY9eZWweYfQj8bs3PHDy4G33AF1KwaeHo0+cVQjfG73B4PEbDI32kFIIe8rhpAMtT3ujtH/j+Tkzu2w0t/GPjWb2vzwz11NOdUmZcHj3+EA5NBo8fqNMNOxp2ICW2YXYprwk7uw/e35O/pf/5X/5X/6X/+V/+V/+l//lf/lf/pf/5X/5X/5PhgIA',
+  snow: 'data:image/webp;base64,UklGRgwCAABXRUJQVlA4TAACAAAvH8PHEEegoI0k5TSfcOYHH2raRmJuPf5wjs0XAH1W1EiSsiht/SvB3x5m/gMAyKZ8a1Pvv6TLfH4RlAFUSbZVO08++15Qczx/AGrWnHiWnNz/3qv2PvvhuWoi+u+GbRtJousDskiq7Http3UE/+E//If/8B/+w3/4D//hP/yH//Af/sN/+A//4T/8h//wH/7Df/gP/+E//Ed+mgGlOzIHgf8mvA+vPe9vmQxgJLSw/EH8xyPB56plWfY20LhdHNgk5Ueiy+dqZVl2tG9pwiz2LPeW19QC7M2LlP8TFyblX0n9pUOF/yahNy+blu8mnUfpospNUj7nlhd3qCBdLVxc9CC9bcIcS0N7ls/Uhswl5f/FNUr5K0uWghu38N/EFPdgd9Mi9qSEcy9Sx008KO4lR6UXF0nbr6U8Kf9AatJBiZdw+G8SW4+XWtL8p3gXVip1pdKGHI+7mtMlXLya43M1tDeT9pyNwN7sRCqXarak/tK9GZ+rrPuyGslw78uS3y6n7stCc9X/3N+CzRuqq5X3Sl+eW1R8g1VB61LbNKlxvmdR7tNtSt8rDenax3fkoboKWKG5IzGe/1MA0tXISIzl/y6kcq0j+A//4T/8h//wH/7Df/gP/+E//If/8B/+w3/4D//hP/yH//Af/sN/+A//4T/8h//wH/7Df/gP/42nDg==',
+  space: 'data:image/webp;base64,UklGRtQBAABXRUJQVlA4TMgBAAAvH8PHEHegJpIk5aLLKDrt7+XdvABmEKI0AJCGBHfC6dso1clGkuQ0Ypb+n+pdaDtlZlfNfwAAYYR/Okup8lsjfrFXyidCxdbjrMHHClLDt+DEA5xq254nUVAd0HtHQfjiID8OEgHUnSkzGxZAQpDAztRh/ky879//r1DviP5PQAv/43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/zfzK+21vgvSF9tReer/66U2sZ/fv1qc8/n3j+QpikPD+R8VqVA/Oehrza38cdPRW3jPw+ZlwPTlAfyqAF0Rcd/HmizlrI478D9A5lvcT7ju6K28Z/7tuc9Gv/hv6+2gak1/gsu05SL+C8OjBI5kceJxH9RI5HjSe5EDvFfpJgUjP+iRiLH+UyZ+C/81FGScWhKx3+RoNr4L6TUQb3my+/JOfwXGM19fSMf5P1M4r/40e/Jmby7lfgvUlxNpVIu/osEl/LxKeMW/sN/31DUk0s5lav4L5JUFv/hvy+bzNt+YnPjP29Uym0uW9F2K7j5XKmvSsO3W1GVz+F//I//8T/+93A=',
+  star: 'data:image/webp;base64,UklGRvYAAABXRUJQVlA4TOkAAAAvH8PHEBcgFkzxeEJNIJDEt9zKAoEUJzLC8x9Q/QFCJEmOnHkH4fgchH9JLbMQjs9BkBuaa35X3k5F9H8CDP/jf/yP//E//sf/+B//43/8j//xP/6PMKq6GTGrGm1Y3ZPyIffu15I0RRvc/XqcuwcY1N5Q32Sz2mvNU1Bh9e6p5d5HxhzqMQdJ9z0W5c9eTtJzj6RyTMFsVv58hjp32dgH8v85Mzue575IB2u/Cj0s0v24pDzWoNZ+ixrXKENxsvxK5Q7Fg+WqRhfwP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//v8WBQA=',
+  starbrooch: 'data:image/webp;base64,UklGRhoBAABXRUJQVlA4TA4BAAAvH8PHEDegqG0jppSP9L33JqK2bRvGz/r/wVtL1EKSBK0/1Rps+twBXHwE8x8A1Dub/pbkmB5R4DaybachIqcEqQVKcBXwieX77+G9wWTyG9H/Caj4n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n//5n/9/dJ4eq/nvWVLiPUlr/nsmPjbu41Risrjmv+fAXGK/tI1dv3Aqkf+eCXmJQ9LEwzEmt8dC/nsSnpJ0TNqlJd6T6nnuc/miR5zLQv57auzLf/zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//z/GQs=',
+  starcrown: 'data:image/webp;base64,UklGRmoBAABXRUJQVlA4TF4BAAAvH8PHEDegqJEU5ujlhQ68Iw43agIQYKx0uurnJBOwWAa/z62O2iLNfwDY+m1M0ZJJ/Q8QItmupWQd5F4HCRK2MEBhAQng30Nunft+G8J3Ivo/AQX/43/8j//xP/7H//8VrZbGf6ukj47/Vma1tCTjv0Voalfv41MXPQhv+G8NtC6+vI5v4/vHGMT4byXEuef7aGn89zmulpbCqmwolXS1NP6b/GrpPnqwdeAmtiD0YOs+eiDjv3nre7rS+kGlvqfjv8kL20aXbCr+m2xL47+lUU1sfXe3U28VeiDjvxnqe7qly/FrIOdkx3/TFDbFLV2usgayZCr+m+Fgw3LtNcjfyiLkc/gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8f9f5A==',
+  straw: 'data:image/webp;base64,UklGRrABAABXRUJQVlA4TKQBAAAvH8PHEDdAJmCx0y2GzmK6FCHSMLlEE4uMtESzEWmYXKLxhKN/BcbmPwBJtvXPdrZJAui1bS2NoAOngEgF1kCYAiIv/0eg/x6+b/n3wfiJ6P8EFPgf/+N//I//8T/+//9nVUeN/9Zx7VjC7zXG+G+VVrXhVZLaa4zx3yqsTSXtvUZb4r/FXtWGV8mmRo//lpvkuMd/y7b2nzHX+C+rtc/X2e1TluA0Gw4a1/gvpbX16xzy+aBu1Fs+DuplNHyIqnE9aOxL/BdlVRu+zuGL+jL6PFhvN4EerC+j9wAcavT4L4456qcY7jfqwXRM5fFguN2oou43qqjTHOmA/zIVoziec4z/YhJ1yscyFLXHfxFpr2I4rRUxrU3xX5wa46tYLy9xXFuXxWLlc8Ya11fxPuXgKYHWPstiYfM515qwr5LgOvyyWLF8LmxNusviE5bP4X/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j/9/0AM=',
+  sun: 'data:image/webp;base64,UklGRhwBAABXRUJQVlA4TA8BAAAvH8PHECegqG0bOFUe93sUJhAgUwJsmKGQjSQ4tgCr8J7CzX8AuJW8Re+BgzaSHGmXQWBw+wz+KDx/Uje6+Dk5ov8TkPif//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf/1/lpe5/rXpU/rubS13cd9qCMM8pdebQ99yCMPPf3dSn53F6mTtOTyvFwYr9qEHMf3fTfdj4j//eE1pdzH/PkjQt/Pdkq3P57x4KhwPUubPCYVetzszp4fe5ODhsTouDI6anos/xP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//zP//z/xdQAA==',
+  swim: 'data:image/webp;base64,UklGRsABAABXRUJQVlA4TLQBAAAvH8PHEHegKAAIx+ghsYIaePFye9RQG0lqw1AAQ//V0IiRzVHopbaRFAfIfKcUTQNvY9D8BwDof/0w7hzvNQ4U+J0Ino/q7Q4izExK6qKUADnaNreJKrChBVrw0ADjFkQJ8Z7TORfgI9dUAWducgeshpx3m/j/UVizK4n0RvR/AhL8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//sf/+B//43/8j//xP/7H//gf/+N//I//8T/+x//4H//jf/yP//E//u80b11p/NfMb53/RlrFb/zXCF1RI22R3Ex0ISOtovbwXxPIjf+ZvKmlavwX+beuoF8n+3Janp7JCdDxX2S7osb/yzOZyutM+qVa/BdtuQm2pvbwX0ui4z/8971lnEn8F2N763IhxPOpxH/4rxPLTeDxXzTfuoL4r10xUajo+C+GRnJ5IfAD+YD/oulMroRuKB/xXzQZOc5i8BP/xVUcWvyH/7qrK7m9HviRfMN/0TQj54YylavhSOXsQLqi+C+Gas3NF+zq7CWNn8/Vq3irWOdzL2lh+Zyvt0rhpO3nc/gf/+N//I//8T/+/zYP',
+  wand: 'data:image/webp;base64,UklGRjYBAABXRUJQVlA4TCkBAAAvH8PHEDdAJmCxKl6dlRSAGgTZNiM6yEmv90yALMBkIglMIv83lAjmPwBuZlVv15UygFXbdtsoYSClAMg0AmIwBUAlUPlzeG9J8/mm7oj+T8CG//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf//mf/3/fbn2Z/6pkxH3y2fxXD2ezUyPu+a8GW19OXj7i2Sz/1cOI52fxY/kq6bP8VwTpif9KNcnP4ktyNjvinv/Ksc1c38bneHcb+a80Rtz3mOR9lv/qYXptuyl2n5tu/FdFOf+VRnqfpEf+q0/+47/vO+mW/yojT3L+q8/Gf/z3bWad//if//mf//mf//mf//n/b0EA',
+  wings: 'data:image/webp;base64,UklGRhwBAABXRUJQVlA4TA8BAAAvH8PHEBcgEEhy259jJbFgMtH8rxzEgslc8hfsmv+AfwWQI0mSIpXNs0VBn+KBCEiBEvxn7+1Qs8C2uve+OiP6PwEm/8v/8r/8L//L//K//C//y//yv/wv/8v/8r/8L//L//K//C//y//yv/z/8/9KbnktV9IvowUbcfaX7pz2thFnT3wgjhQQF0+vHJcunjlePL0CTGMEzwCrN9+Jl0ZXorcfKfBOH4h5G3H2HollJMHdK8CUQly82308wd3zVu9Z/hvGIQ4SwNpLhTxg6WeyN/n/OTMjLo12Ti19I87tKowUmG2cplSOizW/crwm7Zzam/7/3PEz6dY1LYu9l//Pyf/yv/wv/8v/8r/8/6c8AA=='
 };
 </script>
 </body>
