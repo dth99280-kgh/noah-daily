@@ -41,6 +41,8 @@
     monthToken: 0,
     weekShare: null,
     weekToken: 0,
+    habitShare: null,
+    habitToken: 0,
     roomShare: null,
     roomToken: 0,
     reviewYear: ND.SEASON.reviewYear,
@@ -2032,6 +2034,7 @@
     else if (m.type === 'month') html = modalMonthReport();
     else if (m.type === 'monthshare') html = modalMonthShare();
     else if (m.type === 'weekshare') html = modalWeekShare();
+    else if (m.type === 'habitshare') html = modalHabitShare();
     else if (m.type === 'roomshare') html = modalRoomShare();
     else if (m.type === 'packedit') html = modalPackEdit();
     else if (m.type === 'steps') html = modalSteps();
@@ -2584,11 +2587,17 @@
     var cat = ND.categoryById(h.category);
     var g = d.grid;
 
-    var todayChip = d.doneToday
-      ? '<span class="hd-today is-done" id="habit-today">' + icon('check', 'ic--sm') + '오늘 완료</span>'
-      : (d.scheduledToday
-        ? '<span class="hd-today is-todo" id="habit-today">' + icon('clock', 'ic--sm') + '오늘 미완료</span>'
-        : '<span class="hd-today is-rest" id="habit-today">' + icon('moon', 'ic--sm') + '오늘은 쉬는 날</span>');
+    /* 1.21.0: 오늘이 목표 요일이면 오늘 상태 칩이 바로 체크/해제 버튼이 됩니다(쉬는 날은 안내만). */
+    var todayChip;
+    var todayHint;
+    if (d.scheduledToday) {
+      todayChip = '<button class="hd-today hd-today--btn ' + (d.doneToday ? 'is-done' : 'is-todo') + '" id="habit-today" type="button" data-act="habit-detail-toggle" data-id="' + esc(h.id) + '" aria-pressed="' + (d.doneToday ? 'true' : 'false') + '" aria-label="' + esc(h.title + (d.doneToday ? ' 오늘 체크 해제' : ' 오늘 완료 체크')) + '">' +
+        icon(d.doneToday ? 'check' : 'clock', 'ic--sm') + (d.doneToday ? '오늘 완료' : '오늘 미완료') + '</button>';
+      todayHint = d.doneToday ? '오늘 상태를 누르면 체크를 해제해요.' : '오늘 상태를 누르면 바로 체크해요.';
+    } else {
+      todayChip = '<span class="hd-today is-rest" id="habit-today">' + icon('moon', 'ic--sm') + '오늘은 쉬는 날</span>';
+      todayHint = '오늘은 쉬는 날이에요. 목표 요일에 체크할 수 있어요.';
+    }
 
     var body = '<div class="hd" id="habit-detail">' +
       '<div class="hd-head">' +
@@ -2596,7 +2605,9 @@
       '<div class="hd-head__tags">' +
       '<span class="hd-tag" id="habit-tag-cat">' + cat.icon + ' ' + esc(cat.label) + '</span>' +
       '<span class="hd-tag" id="habit-tag-days">' + icon('repeat', 'ic--sm') + ' ' + esc(d.daysLabel) + '</span>' +
-      '</div></div>';
+      '</div>' +
+      '<p class="hd-head__hint" id="habit-today-hint">' + esc(todayHint) + '</p>' +
+      '</div>';
 
     if (!d.hasRecord) {
       body += '<div class="hd-empty" id="habit-detail-empty">' +
@@ -2670,8 +2681,101 @@
     body += '</div>';
 
     var foot = '<button class="btn btn--ghost" type="button" data-act="habit-edit" data-id="' + esc(h.id) + '">' + icon('pencil', 'ic--sm') + '습관 수정</button>' +
+      '<button class="btn btn--soft hd-share-btn" type="button" data-act="habit-share-open" data-id="' + esc(h.id) + '">' + icon('share', 'ic--sm') + '공유 카드</button>' +
       '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>';
     return modalShell({ title: '습관 상세', sub: '최근 12주 잔디밭 · 요일별 달성률', body: body, foot: foot });
+  }
+
+  /* 1.21.0: 상세 시트에서 오늘 체크/해제 뒤 화면과 모달을 다시 그리되, 모달 스크롤 위치와 포커스는 지킵니다. */
+  function commitHabitDetail() {
+    var bodyEl = document.querySelector('#modal-root .modal__body');
+    var sc = bodyEl ? bodyEl.scrollTop : 0;
+    commit({ scroll: 'keep' });
+    var nb = document.querySelector('#modal-root .modal__body');
+    if (nb && sc) nb.scrollTop = sc;
+    var chip = document.querySelector('#modal-root #habit-today');
+    if (chip && chip.tagName === 'BUTTON') {
+      try { chip.focus({ preventScroll: true }); } catch (e) { try { chip.focus(); } catch (e2) { } }
+    }
+  }
+
+  /* 1.21.0: 습관 리포트 공유 카드 미리보기 시트 (1080×1440 PNG 저장 · 지원 기기면 공유) */
+  function openHabitShare(id) {
+    var h = id ? L.habitById(state, id) : null;
+    if (!h) { toast('습관을 찾지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
+    if (!ND.ShareCard || !ND.ShareCard.habitPng) {
+      toast('공유 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    var back = (ui.modal && ui.modal.type === 'habitdetail') ? ui.modal
+      : ((ui.modal && ui.modal.type === 'habitshare') ? ui.returnTo : null);
+    ui.habitShare = { id: h.id, status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.habitToken = (ui.habitToken || 0) + 1;
+    var token = ui.habitToken;
+    openModal('habitshare', { id: h.id });
+    ui.returnTo = back;
+    ND.ShareCard.habitPng(state, h.id).then(function (info) {
+      if (token !== ui.habitToken || !ui.modal || ui.modal.type !== 'habitshare') return;
+      ui.habitShare = { id: h.id, status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.habitToken || !ui.modal || ui.modal.type !== 'habitshare') return;
+      ui.habitShare = { id: h.id, status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalHabitShare() {
+    var sh = ui.habitShare || { status: 'loading' };
+    var id = sh.id || (ui.modal && ui.modal.data ? ui.modal.data.id : null);
+    var h = id ? L.habitById(state, id) : null;
+    if (!h) {
+      return modalShell({
+        title: '습관 리포트 공유 카드',
+        body: '<div class="empty"><span class="empty__icon">🌿</span><span class="empty__title">습관을 찾지 못했어요</span><span class="empty__desc">이미 삭제한 습관이에요.</span></div>',
+        foot: '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+    var d = L.habitDetail(state, h, L.todayKey());
+    var lv = ND.levelInfo(state.progress.xp);
+    var name = state.profile.characterName || ND.characterById(state.profile.characterId).defaultName;
+    var range = mdLabel(d.grid.first) + ' ~ ' + mdLabel(d.today);
+    var titleChip = h.title.length > 14 ? h.title.slice(0, 13) + '…' : h.title;
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="' + esc(h.title) + ' 습관 리포트 공유 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        '🌿 ' + esc(titleChip),
+        '🔥 현재 ' + d.streak + '일 연속',
+        '🏆 최고 ' + d.bestStreak + '일',
+        '📊 최근 30일 ' + (d.last30.pct == null ? '–' : d.last30.pct + '%'),
+        '🐾 ' + esc(name) + ' Lv.' + lv.level
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · ' + esc(range) + ' 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="habit-share-open" data-id="' + esc(h.id) + '">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">습관 리포트 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = sh.status === 'ready'
+      ? '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        (ND.ShareCard && ND.ShareCard.canSystemShare() ? '<button class="btn btn--soft" type="button" data-act="habit-share-system">공유</button>' : '') +
+        '<button class="btn btn--primary" type="button" data-act="habit-share-save">PNG 저장</button>'
+      : '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+
+    return modalShell({
+      title: '습관 리포트 공유 카드',
+      sub: esc(h.title) + ' · 최근 12주 기록을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
   }
 
   /* ── 기분/일기 ───────────────────────────────────────── */
@@ -4209,6 +4313,66 @@
     /* 습관 */
     'habit-manage': function () { openModal('habits'); },
     'habit-detail': function (el) { openHabitDetail(el.getAttribute('data-id')); },
+    /* 1.21.0: 상세 시트에서 오늘만 바로 체크/해제 — 홈·캘린더와 같은 L.toggleHabit(state, id, today)를 부릅니다. 과거 날짜 수정은 없음. */
+    'habit-detail-toggle': function (el) {
+      var id = el.getAttribute('data-id') || (ui.modal && ui.modal.data && ui.modal.data.id);
+      var h = id ? L.habitById(state, id) : null;
+      if (!h) return;
+      var today = L.todayKey();
+      if (!L.habitScheduled(h, today)) {
+        toast('오늘은 쉬는 날이에요. 목표 요일에 체크할 수 있어요.', { icon: '🌙' });
+        return;
+      }
+      var res = L.toggleHabit(state, id, today);
+      if (res.ok && res.done) {
+        Sound.play('habit');
+        if (res.award) toast('+' + res.award.xp + ' XP · 별 ' + res.award.points + '개', { tone: 'good', icon: '🌿' });
+        else if (res.already) toast('이미 보상을 받은 습관이에요', { icon: 'ℹ️' });
+        setPose('celebrate', 1800);
+        handleAchievements(res.achievements);
+        commitHabitDetail();
+        celebrateDone(res);
+        if (res.streakMilestones && res.streakMilestones.length) announceStreak(res.streakMilestones);
+        if (res.levelUp) setTimeout(function () { showLevelUp(res.levelUp); }, 240);
+      } else if (res.ok) {
+        Sound.play('tap');
+        toast('오늘 체크를 해제했어요', { icon: '↩️' });
+        commitHabitDetail();
+      }
+    },
+    'habit-share-open': function (el) {
+      openHabitShare(el.getAttribute('data-id') || (ui.modal && ui.modal.data && ui.modal.data.id));
+    },
+    'habit-share-save': function () {
+      var sh = ui.habitShare;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.habitFileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.habitFileName(state), { tone: 'good', icon: '📸', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
+    'habit-share-system': function () {
+      var sh = ui.habitShare;
+      if (!sh || !sh.id) return;
+      ND.ShareCard.habitSystemShare(state, sh.id).then(function () {
+        toast('공유 화면을 열었어요', { icon: '📤' });
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('이 브라우저에서는 바로 공유할 수 없어요. PNG로 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      });
+    },
     'habit-new': function () {
       ui.form = { id: null, title: '', days: [1, 2, 3, 4, 5], category: 'health' };
       openModal('habit');

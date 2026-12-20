@@ -4488,3 +4488,30 @@ html[data-mode="dark"] .hd-recent__item.is-done .hd-recent__status { color: var(
   .hd-wd__pct small { font-size: 7.5px; }
   .hd-wd__sub { font-size: 7px; letter-spacing: -0.02em; }
 }
+
+/* ── 1.21.0: 습관 상세 오늘 체크 · 습관 리포트 공유 카드 ── */
+/* 오늘 상태 칩이 44px 체크/해제 버튼으로 바뀝니다(쉬는 날은 안내만). */
+.hd-today--btn {
+  cursor: pointer;
+  min-height: var(--tap);
+  padding: 0 13px;
+  font-family: inherit;
+  font-size: 12px;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.14s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+.hd-today--btn:active { transform: scale(0.96); }
+.hd-today--btn:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+.hd-today--btn .ic { width: 13px; height: 13px; }
+.hd-head__hint {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--text-mute);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 습관 상세 하단 「공유 카드」 버튼은 .btn 기본 44px — 320에서도 세 버튼 한 줄 유지 */
+.hd-share-btn { gap: 5px; }
