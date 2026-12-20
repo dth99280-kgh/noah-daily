@@ -1834,6 +1834,197 @@
       return { ok: true, setId: status.set.id, applied: status.slots };
     },
 
+    /* ── 내 방·내 코디 프리셋 (1.10.0 · 각 최대 ND.PRESET_LIMIT개) ── */
+    presetCleanName: function (name) {
+      return String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 20);
+    },
+
+    /* 빈 이름이면 '내 방 1'·'내 코디 1' 처럼 아직 쓰지 않은 가장 작은 번호 */
+    presetDefaultName: function (prefix, list) {
+      var used = {};
+      (list || []).forEach(function (p) { used[p.name] = true; });
+      for (var n = 1; n <= 99; n++) {
+        if (!used[prefix + ' ' + n]) return prefix + ' ' + n;
+      }
+      return prefix + ' ' + ((list || []).length + 1);
+    },
+
+    roomPresetSnapshot: function (state) {
+      var room = (state.inventory && state.inventory.room) || {};
+      var out = {};
+      ND.ROOM_PRESET_SLOTS.forEach(function (slot) { out[slot] = room[slot] || null; });
+      return out;
+    },
+
+    outfitPresetSnapshot: function (state) {
+      var eq = (state.inventory && state.inventory.equipped) || {};
+      var out = {};
+      ND.OUTFIT_SLOTS.forEach(function (slot) { out[slot] = eq[slot] || null; });
+      return out;
+    },
+
+    roomPresetById: function (state, id) {
+      var list = state.roomPresets || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    },
+
+    outfitPresetById: function (state, id) {
+      var list = state.outfitPresets || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    },
+
+    /* 저장: id 지정 또는 같은 이름이면 덮어쓰기, 아니면 새로 추가(최대 3개) */
+    saveRoomPreset: function (state, name, id) {
+      if (!Array.isArray(state.roomPresets)) state.roomPresets = [];
+      var list = state.roomPresets;
+      var clean = Logic.presetCleanName(name);
+      var now = new Date().toISOString();
+      var target = id ? Logic.roomPresetById(state, id) : null;
+      if (!target && clean) {
+        for (var i = 0; i < list.length; i++) if (list[i].name === clean) { target = list[i]; break; }
+      }
+      if (target) {
+        if (clean) target.name = clean;
+        target.room = Logic.roomPresetSnapshot(state);
+        target.updatedAt = now;
+        return { ok: true, overwritten: true, preset: target };
+      }
+      if (list.length >= ND.PRESET_LIMIT) {
+        return { ok: false, code: 'limit', error: '내 방 프리셋은 최대 ' + ND.PRESET_LIMIT + '개까지 저장할 수 있어요. 같은 이름으로 저장하면 덮어써요.' };
+      }
+      var preset = {
+        id: 'rp_' + Math.random().toString(36).slice(2, 9),
+        name: clean || Logic.presetDefaultName('내 방', list),
+        room: Logic.roomPresetSnapshot(state),
+        createdAt: now, updatedAt: now
+      };
+      list.push(preset);
+      return { ok: true, overwritten: false, preset: preset };
+    },
+
+    saveOutfitPreset: function (state, name, id) {
+      if (!Array.isArray(state.outfitPresets)) state.outfitPresets = [];
+      var list = state.outfitPresets;
+      var clean = Logic.presetCleanName(name);
+      var now = new Date().toISOString();
+      var target = id ? Logic.outfitPresetById(state, id) : null;
+      if (!target && clean) {
+        for (var i = 0; i < list.length; i++) if (list[i].name === clean) { target = list[i]; break; }
+      }
+      if (target) {
+        if (clean) target.name = clean;
+        target.equipped = Logic.outfitPresetSnapshot(state);
+        target.updatedAt = now;
+        return { ok: true, overwritten: true, preset: target };
+      }
+      if (list.length >= ND.PRESET_LIMIT) {
+        return { ok: false, code: 'limit', error: '내 코디 프리셋은 최대 ' + ND.PRESET_LIMIT + '개까지 저장할 수 있어요. 같은 이름으로 저장하면 덮어써요.' };
+      }
+      var preset = {
+        id: 'op_' + Math.random().toString(36).slice(2, 9),
+        name: clean || Logic.presetDefaultName('내 코디', list),
+        equipped: Logic.outfitPresetSnapshot(state),
+        createdAt: now, updatedAt: now
+      };
+      list.push(preset);
+      return { ok: true, overwritten: false, preset: preset };
+    },
+
+    /* 적용: 보유 중인 아이템만 반영하고 미보유 아이템은 건너뛰어 따로 알려 줍니다. */
+    applyRoomPreset: function (state, id) {
+      var preset = Logic.roomPresetById(state, id);
+      if (!preset) return { ok: false, error: '방 프리셋을 찾지 못했어요.' };
+      var room = state.inventory.room;
+      var missing = [], applied = [];
+      ND.ROOM_PRESET_SLOTS.forEach(function (slot) {
+        var pid = preset.room ? preset.room[slot] : null;
+        var locked = slot === 'background' || slot === 'wallpaper' || slot === 'floor';
+        if (!pid) {
+          if (!locked) { room[slot] = null; applied.push(slot); }
+          return;
+        }
+        var item = ND.itemById(pid);
+        if (!item || item.slot !== slot) return;
+        if (!Logic.owns(state, pid)) { missing.push({ slot: slot, id: pid, name: item.name }); return; }
+        room[slot] = pid;
+        applied.push(slot);
+      });
+      state.inventory.roomSet = null;
+      state.meta.counters.roomsChanged = (state.meta.counters.roomsChanged || 0) + 1;
+      return { ok: true, preset: preset, applied: applied, missing: missing };
+    },
+
+    applyOutfitPreset: function (state, id) {
+      var preset = Logic.outfitPresetById(state, id);
+      if (!preset) return { ok: false, error: '코디 프리셋을 찾지 못했어요.' };
+      var eq = state.inventory.equipped;
+      var missing = [], applied = [];
+      ND.OUTFIT_SLOTS.forEach(function (slot) {
+        var pid = preset.equipped ? preset.equipped[slot] : null;
+        if (!pid) { eq[slot] = null; applied.push(slot); return; }
+        var item = ND.itemById(pid);
+        if (!item || item.slot !== slot) return;
+        if (!Logic.owns(state, pid)) { missing.push({ slot: slot, id: pid, name: item.name }); return; }
+        eq[slot] = pid;
+        applied.push(slot);
+      });
+      return { ok: true, preset: preset, applied: applied, missing: missing };
+    },
+
+    deleteRoomPreset: function (state, id) {
+      var list = state.roomPresets || [];
+      var next = list.filter(function (p) { return p.id !== id; });
+      state.roomPresets = next;
+      return { ok: next.length < list.length };
+    },
+
+    deleteOutfitPreset: function (state, id) {
+      var list = state.outfitPresets || [];
+      var next = list.filter(function (p) { return p.id !== id; });
+      state.outfitPresets = next;
+      return { ok: next.length < list.length };
+    },
+
+    /* 지금 상태와 같은 프리셋인지 (카드 '지금 이 방/지금 이 코디' 표시) */
+    roomPresetActive: function (state, preset) {
+      if (!preset || !preset.room) return false;
+      var room = state.inventory.room || {};
+      return ND.ROOM_PRESET_SLOTS.every(function (slot) { return (preset.room[slot] || null) === (room[slot] || null); });
+    },
+
+    outfitPresetActive: function (state, preset) {
+      if (!preset || !preset.equipped) return false;
+      var eq = state.inventory.equipped || {};
+      return ND.OUTFIT_SLOTS.every(function (slot) { return (preset.equipped[slot] || null) === (eq[slot] || null); });
+    },
+
+    /* 프리셋에 담긴 미보유 아이템 (적용 전 안내용) */
+    roomPresetMissing: function (state, preset) {
+      var out = [];
+      if (!preset || !preset.room) return out;
+      ND.ROOM_PRESET_SLOTS.forEach(function (slot) {
+        var pid = preset.room[slot];
+        if (!pid) return;
+        var item = ND.itemById(pid);
+        if (item && item.slot === slot && !Logic.owns(state, pid)) out.push({ slot: slot, id: pid, name: item.name });
+      });
+      return out;
+    },
+
+    outfitPresetMissing: function (state, preset) {
+      var out = [];
+      if (!preset || !preset.equipped) return out;
+      ND.OUTFIT_SLOTS.forEach(function (slot) {
+        var pid = preset.equipped[slot];
+        if (!pid) return;
+        var item = ND.itemById(pid);
+        if (item && item.slot === slot && !Logic.owns(state, pid)) out.push({ slot: slot, id: pid, name: item.name });
+      });
+      return out;
+    },
+
     /* ── 캐릭터 감정/대사 ──────────────────────────── */
     characterLine: function (state, kind) {
       var ch = ND.characterById(state.profile.characterId);

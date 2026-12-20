@@ -146,7 +146,7 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_txt = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
         dist_ver = re.search(r"version: '([0-9.]+)'", dist_txt)
-        if re.match(r'^1\.[3-9]\.\d+$', ver):
+        if re.match(r'^1\.(?:[3-9]|10)\.\d+$', ver):
             ok('앱 버전 %s (1.3.0 이후 유지)' % ver)
         else:
             bad('버전 표시 이상: %s' % ver)

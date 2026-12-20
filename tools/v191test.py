@@ -367,13 +367,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     items = read_wear_items()
 
-    if "version: '1.9.1'" in data:
-        ok('앱 버전 1.9.1')
+    if "version: '1.10.0'" in data:
+        ok('앱 버전 1.10.0 (1.9.1 검증은 1.10.0 환경 기준)')
     else:
-        bad('data.js 버전이 1.9.1이 아님')
+        bad('data.js 버전이 1.10.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.9.1-1':
-        ok('서비스워커 캐시 noah-daily-v1.9.1-1')
+    if m and m.group(1) == 'noah-daily-v1.10.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.10.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss_sw = [c + '/' + it['art'] for c in CHARS for it in items
@@ -400,10 +400,10 @@ def static_checks():
     else:
         bad('sharecard.js 캐릭터 id 전달 코드 누락')
 
-    if "version: '1.9.1'" in dist:
-        ok('dist 단일 파일 1.9.1 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
+    if "version: '1.10.0'" in dist:
+        ok('dist 단일 파일 1.10.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
     else:
-        bad('dist 버전이 1.9.1이 아님')
+        bad('dist 버전이 1.10.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     if embeds >= 5 + 9 + 40 + 195:
         ok('dist data URI 이미지 %d개 (캐릭터 5 + 방 9 + 가구 40 + 착용 perchar 195 = 249)' % embeds)
@@ -524,8 +524,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.9.1':
-            ok('실행 중 앱 버전 1.9.1')
+        if ver == '1.10.0':
+            ok('실행 중 앱 버전 1.10.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -892,7 +892,7 @@ def browser_checks():
                       prevY: prev.indexOf('y="-5.5"') > 0,
                       rend: wear.every(i => getComputedStyle(i).imageRendering === 'pixelated')};
             }""", cid)
-            if not (d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.9.1'
+            if not (d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.10.0'
                     and abs(d['ratio'] - 1.0) <= 0.01 and d['prevData'] and d['prevY'] and d['rend']):
                 dist_bad.append('%s %s' % (cid, d))
         if not dist_bad and not derr and not dfail:

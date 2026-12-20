@@ -1183,27 +1183,40 @@
     return s;
   }
 
-  /* ── 방 테마 세트 미리보기 ──────────────────────────── */
-  function roomSetPreview(set) {
-    if (!set || !set.items) return '';
+  /* ── 방 미리보기 (방 테마 세트 · 1.10.0 내 방 프리셋 공용) ──
+   * room: 방 슬롯(배경·벽지·바닥·가구 6칸) 값. 지정하지 않은 슬롯은 비웁니다.
+   * cid/equipped: 미리보기 속 캐릭터(기본 토끼·빈 코디 — 방 테마 세트 카드와 동일). */
+  function roomPreviewFrom(room, cid, equipped) {
+    var r = room || {};
     var fake = {
-      profile: { characterId: 'rabbit' },
+      profile: { characterId: cid || 'rabbit' },
       inventory: {
         room: {
-          background: set.items.background || 'bg_room',
-          wallpaper: set.items.wallpaper || 'wp_cream',
-          floor: set.items.floor || 'fl_wood',
-          light: null,
-          decorA: set.items.decorA || null,
-          bed: null,
-          desk: null,
-          chair: null,
-          decorB: null
+          background: r.background || 'bg_room',
+          wallpaper: r.wallpaper || 'wp_cream',
+          floor: r.floor || 'fl_wood',
+          light: r.light || null,
+          decorA: r.decorA || null,
+          bed: r.bed || null,
+          desk: r.desk || null,
+          chair: r.chair || null,
+          decorB: r.decorB || null
         },
-        equipped: {}
+        equipped: equipped || {}
       }
     };
     return roomSvg(fake, { expression: 'happy' });
+  }
+
+  function roomSetPreview(set) {
+    if (!set || !set.items) return '';
+    return roomPreviewFrom(set.items, 'rabbit');
+  }
+
+  /* 1.10.0: 내 방 프리셋 썸네일 — 저장된 방 9슬롯 전체 + 현재 캐릭터·코디 */
+  function roomPresetPreview(preset, cid, equipped) {
+    if (!preset || !preset.room) return '';
+    return roomPreviewFrom(preset.room, cid || 'rabbit', equipped);
   }
 
   /* 공유 카드는 SVG를 이미지로 구워 캔버스에 그리기 때문에, 그 안에서는
@@ -1266,6 +1279,7 @@
     figure: figure,
     roomSvg: roomSvg,
     roomSetPreview: roomSetPreview,
+    roomPresetPreview: roomPresetPreview,
     portraitSvg: portraitSvg,
     itemPreview: itemPreview,
     charArtSrc: charArtSrc,

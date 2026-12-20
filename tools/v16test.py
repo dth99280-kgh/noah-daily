@@ -196,13 +196,13 @@ def static_checks():
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
     dist = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-    if "version: '1.9.1'" in data:
-        ok('앱 버전 1.9.1')
+    if "version: '1.10.0'" in data:
+        ok('앱 버전 1.10.0')
     else:
-        bad('data.js 버전이 1.9.1이 아님')
+        bad('data.js 버전이 1.10.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.9.1-1':
-        ok('서비스워커 캐시 noah-daily-v1.9.1-1')
+    if m and m.group(1) == 'noah-daily-v1.10.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.10.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     for cid in IDS:
@@ -210,10 +210,10 @@ def static_checks():
             ok('sw.js 캐시 목록에 %s.webp' % cid)
         else:
             bad('sw.js 캐시 목록에 %s.webp 없음' % cid)
-    if "version: '1.9.1'" in dist:
-        ok('dist 단일 파일 1.9.1 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.10.0'" in dist:
+        ok('dist 단일 파일 1.10.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.9.1이 아님')
+        bad('dist 버전이 1.10.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     if embeds >= 5:
         ok('dist에 픽셀 캐릭터 data URI %d개 내장' % embeds)
@@ -269,8 +269,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.9.1':
-            ok('실행 중 앱 버전 1.9.1')
+        if ver == '1.10.0':
+            ok('실행 중 앱 버전 1.10.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -534,7 +534,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.9.1 환경 기준 1.6.0 신규 검증 통과 (%d개)' % len(checks))
+    print('1.10.0 환경 기준 1.6.0 신규 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':

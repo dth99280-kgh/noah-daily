@@ -81,7 +81,7 @@ def main():
         # ── 1. 버전
         mark('1. 버전')
         ver = page.evaluate("() => ND.APP.version")
-        if re.match(r'^1\.(2|3|4|5|6|7|8|9)\.\d+$', ver):
+        if re.match(r'^1\.(?:[2-9]|10)\.\d+$', ver):
             ok('앱 버전 %s (1.2.0 이후 유지)' % ver)
         else:
             bad('버전 표시 이상: %s' % ver)

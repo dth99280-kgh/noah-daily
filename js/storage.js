@@ -386,6 +386,73 @@
         state.inventory.roomSet = ND.roomSetById(rs) ? rs : null;
       }
 
+      /* 1.10.0 내 방·내 코디 프리셋 — 최대 ND.PRESET_LIMIT개 · 잘못된 ID는 null · 미보유 아이템은 유지(적용 시 건너뜀) */
+      function sanitizePresetName(v, fallback) {
+        var nm = asStr(v).replace(/\s+/g, ' ').trim().slice(0, 20);
+        return nm || fallback;
+      }
+      function presetId(prefix, used) {
+        var pid = prefix + Math.random().toString(36).slice(2, 9);
+        while (used[pid]) pid = prefix + Math.random().toString(36).slice(2, 9);
+        used[pid] = true;
+        return pid;
+      }
+      if (Array.isArray(raw.roomPresets)) {
+        var roomPresetIds = {};
+        raw.roomPresets.slice(0, 20).forEach(function (p) {
+          if (state.roomPresets.length >= ND.PRESET_LIMIT) return;
+          if (!isObj(p)) { warnings.push('형식이 맞지 않는 방 프리셋 1건을 건너뛰었어요.'); return; }
+          var pid = asStr(p.id);
+          pid = (pid && !roomPresetIds[pid]) ? pid : presetId('rp_', roomPresetIds);
+          roomPresetIds[pid] = true;
+          var roomIn = isObj(p.room) ? p.room : {};
+          var roomOut = {};
+          ND.ROOM_PRESET_SLOTS.forEach(function (slot) {
+            var id = asStr(roomIn[slot]);
+            var item = id ? ND.itemById(id) : null;
+            roomOut[slot] = (item && item.slot === slot) ? item.id : null;
+          });
+          Object.keys(ND.ROOM_PRESET_DEFAULTS || {}).forEach(function (slot) {
+            if (!roomOut[slot]) roomOut[slot] = ND.ROOM_PRESET_DEFAULTS[slot];
+          });
+          state.roomPresets.push({
+            id: pid,
+            name: sanitizePresetName(p.name, '내 방 ' + (state.roomPresets.length + 1)),
+            room: roomOut,
+            createdAt: asStr(p.createdAt) || now,
+            updatedAt: asStr(p.updatedAt) || now
+          });
+        });
+      } else if (raw.roomPresets !== undefined) {
+        warnings.push('방 프리셋 목록 형식이 맞지 않아 비웠어요.');
+      }
+      if (Array.isArray(raw.outfitPresets)) {
+        var outfitPresetIds = {};
+        raw.outfitPresets.slice(0, 20).forEach(function (p) {
+          if (state.outfitPresets.length >= ND.PRESET_LIMIT) return;
+          if (!isObj(p)) { warnings.push('형식이 맞지 않는 코디 프리셋 1건을 건너뛰었어요.'); return; }
+          var pid = asStr(p.id);
+          pid = (pid && !outfitPresetIds[pid]) ? pid : presetId('op_', outfitPresetIds);
+          outfitPresetIds[pid] = true;
+          var eqIn = isObj(p.equipped) ? p.equipped : {};
+          var eqOut = {};
+          ND.OUTFIT_SLOTS.forEach(function (slot) {
+            var id = asStr(eqIn[slot]);
+            var item = id ? ND.itemById(id) : null;
+            eqOut[slot] = (item && item.slot === slot) ? item.id : null;
+          });
+          state.outfitPresets.push({
+            id: pid,
+            name: sanitizePresetName(p.name, '내 코디 ' + (state.outfitPresets.length + 1)),
+            equipped: eqOut,
+            createdAt: asStr(p.createdAt) || now,
+            updatedAt: asStr(p.updatedAt) || now
+          });
+        });
+      } else if (raw.outfitPresets !== undefined) {
+        warnings.push('코디 프리셋 목록 형식이 맞지 않아 비웠어요.');
+      }
+
       /* meta */
       if (isObj(raw.meta)) {
         if (isObj(raw.meta.notified)) {
@@ -411,6 +478,8 @@
         occurrences: Object.keys(state.occurrences).length,
         habits: state.habits.length,
         goals: state.goals.length,
+        roomPresets: state.roomPresets.length,
+        outfitPresets: state.outfitPresets.length,
         logs: Object.keys(state.logs).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
@@ -447,6 +516,8 @@
           tasks: state.tasks.length,
           habits: state.habits.length,
           goals: (state.goals || []).length,
+          roomPresets: (state.roomPresets || []).length,
+          outfitPresets: (state.outfitPresets || []).length,
           logs: Object.keys(state.logs).length
         },
         data: state

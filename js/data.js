@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.9.1',
+    version: '1.10.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -651,6 +651,12 @@
     { id: 'background', label: '배경', icon: '🌅' }
   ];
 
+  /* 내 방·내 코디 프리셋 (1.10.0) — 각 최대 ND.PRESET_LIMIT개 저장 */
+  ND.PRESET_LIMIT = 3;
+  ND.ROOM_PRESET_SLOTS = ['background', 'wallpaper', 'floor', 'light', 'decorA', 'bed', 'desk', 'chair', 'decorB'];
+  ND.OUTFIT_SLOTS = ['hat', 'glasses', 'top', 'accessory'];
+  ND.ROOM_PRESET_DEFAULTS = { background: 'bg_room', wallpaper: 'wp_cream', floor: 'fl_wood' };
+
   /* ── 업적 ───────────────────────────────────────────── */
   ND.ACHIEVEMENTS = [
     { id: 'first_task', name: '첫걸음', desc: '첫 번째 할 일을 완료했어요', icon: '🌱', points: 20, check: 'firstTask' },
@@ -724,6 +730,8 @@
       habits: [],
       habitLog: {},
       goals: [],           // 2027 목표 (최대 ND.GOAL_LIMIT개)
+      roomPresets: [],     // 1.10.0 내 방 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, room, createdAt, updatedAt }
+      outfitPresets: [],   // 1.10.0 내 코디 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, equipped, createdAt, updatedAt }
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }

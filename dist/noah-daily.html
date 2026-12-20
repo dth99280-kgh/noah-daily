@@ -2364,6 +2364,33 @@ html[data-mode="dark"] .set-card__art {
 .set-card__actions .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 11px; min-height: 32px; gap: 3px; }
 .set-card__actions .btn .ic { width: 14px; height: 14px; }
 
+/* ── 1.10.0 내 방·내 코디 프리셋 ─────────────────────────────── */
+.preset-sec { display: grid; gap: 8px; }
+.preset-sec .section-head { margin-bottom: 0; }
+.preset-sec__hint { font-size: 11.5px; font-weight: 600; color: var(--text-soft); line-height: 1.5; padding: 0 2px; }
+.preset-empty {
+  display: flex; align-items: center; gap: 7px;
+  padding: 13px 14px; border-radius: var(--r-md);
+  border: 1.5px dashed var(--line); background: var(--surface-2);
+  font-size: 12px; font-weight: 650; color: var(--text-mute); line-height: 1.5;
+}
+.preset-empty .ic { flex: 0 0 auto; color: var(--brand-strong); }
+.preset-grid { margin-top: 2px; }
+/* 이름이 길어 두 줄이 되어도 같은 줄 카드의 적용·삭제 버튼이 아래쪽에서 가지런히 맞습니다 */
+.preset-card .set-card__hit { flex: 1 1 auto; grid-template-rows: auto 1fr; }
+.preset-card .set-card__body { align-content: start; }
+.preset-card__art--outfit { display: grid; place-items: center; }
+.preset-card__art--outfit svg { width: 100%; height: auto; display: block; }
+.preset-card .set-card__actions .btn { white-space: nowrap; }
+.preset-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 4px; }
+.preset-save__input { min-height: 42px; padding: 9px 12px; font-size: 13.5px; }
+.preset-save__btn { min-height: 42px; white-space: nowrap; padding: 0 12px; font-size: 12.5px; gap: 4px; }
+.preset-sec__foot { font-size: 11px; font-weight: 600; color: var(--text-mute); padding: 0 2px; }
+@media (max-width: 360px) {
+  .preset-save { grid-template-columns: minmax(0, 1fr); }
+  .preset-save__btn { width: 100%; }
+}
+
 /* 방 세트 미리보기 배너 */
 .preview-banner {
   margin-top: 10px;
@@ -3285,7 +3312,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.9.1',
+    version: '1.10.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -3925,6 +3952,12 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     { id: 'background', label: '배경', icon: '🌅' }
   ];
 
+  /* 내 방·내 코디 프리셋 (1.10.0) — 각 최대 ND.PRESET_LIMIT개 저장 */
+  ND.PRESET_LIMIT = 3;
+  ND.ROOM_PRESET_SLOTS = ['background', 'wallpaper', 'floor', 'light', 'decorA', 'bed', 'desk', 'chair', 'decorB'];
+  ND.OUTFIT_SLOTS = ['hat', 'glasses', 'top', 'accessory'];
+  ND.ROOM_PRESET_DEFAULTS = { background: 'bg_room', wallpaper: 'wp_cream', floor: 'fl_wood' };
+
   /* ── 업적 ───────────────────────────────────────────── */
   ND.ACHIEVEMENTS = [
     { id: 'first_task', name: '첫걸음', desc: '첫 번째 할 일을 완료했어요', icon: '🌱', points: 20, check: 'firstTask' },
@@ -3998,6 +4031,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       habits: [],
       habitLog: {},
       goals: [],           // 2027 목표 (최대 ND.GOAL_LIMIT개)
+      roomPresets: [],     // 1.10.0 내 방 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, room, createdAt, updatedAt }
+      outfitPresets: [],   // 1.10.0 내 코디 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, equipped, createdAt, updatedAt }
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }
@@ -4419,6 +4454,73 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         state.inventory.roomSet = ND.roomSetById(rs) ? rs : null;
       }
 
+      /* 1.10.0 내 방·내 코디 프리셋 — 최대 ND.PRESET_LIMIT개 · 잘못된 ID는 null · 미보유 아이템은 유지(적용 시 건너뜀) */
+      function sanitizePresetName(v, fallback) {
+        var nm = asStr(v).replace(/\s+/g, ' ').trim().slice(0, 20);
+        return nm || fallback;
+      }
+      function presetId(prefix, used) {
+        var pid = prefix + Math.random().toString(36).slice(2, 9);
+        while (used[pid]) pid = prefix + Math.random().toString(36).slice(2, 9);
+        used[pid] = true;
+        return pid;
+      }
+      if (Array.isArray(raw.roomPresets)) {
+        var roomPresetIds = {};
+        raw.roomPresets.slice(0, 20).forEach(function (p) {
+          if (state.roomPresets.length >= ND.PRESET_LIMIT) return;
+          if (!isObj(p)) { warnings.push('형식이 맞지 않는 방 프리셋 1건을 건너뛰었어요.'); return; }
+          var pid = asStr(p.id);
+          pid = (pid && !roomPresetIds[pid]) ? pid : presetId('rp_', roomPresetIds);
+          roomPresetIds[pid] = true;
+          var roomIn = isObj(p.room) ? p.room : {};
+          var roomOut = {};
+          ND.ROOM_PRESET_SLOTS.forEach(function (slot) {
+            var id = asStr(roomIn[slot]);
+            var item = id ? ND.itemById(id) : null;
+            roomOut[slot] = (item && item.slot === slot) ? item.id : null;
+          });
+          Object.keys(ND.ROOM_PRESET_DEFAULTS || {}).forEach(function (slot) {
+            if (!roomOut[slot]) roomOut[slot] = ND.ROOM_PRESET_DEFAULTS[slot];
+          });
+          state.roomPresets.push({
+            id: pid,
+            name: sanitizePresetName(p.name, '내 방 ' + (state.roomPresets.length + 1)),
+            room: roomOut,
+            createdAt: asStr(p.createdAt) || now,
+            updatedAt: asStr(p.updatedAt) || now
+          });
+        });
+      } else if (raw.roomPresets !== undefined) {
+        warnings.push('방 프리셋 목록 형식이 맞지 않아 비웠어요.');
+      }
+      if (Array.isArray(raw.outfitPresets)) {
+        var outfitPresetIds = {};
+        raw.outfitPresets.slice(0, 20).forEach(function (p) {
+          if (state.outfitPresets.length >= ND.PRESET_LIMIT) return;
+          if (!isObj(p)) { warnings.push('형식이 맞지 않는 코디 프리셋 1건을 건너뛰었어요.'); return; }
+          var pid = asStr(p.id);
+          pid = (pid && !outfitPresetIds[pid]) ? pid : presetId('op_', outfitPresetIds);
+          outfitPresetIds[pid] = true;
+          var eqIn = isObj(p.equipped) ? p.equipped : {};
+          var eqOut = {};
+          ND.OUTFIT_SLOTS.forEach(function (slot) {
+            var id = asStr(eqIn[slot]);
+            var item = id ? ND.itemById(id) : null;
+            eqOut[slot] = (item && item.slot === slot) ? item.id : null;
+          });
+          state.outfitPresets.push({
+            id: pid,
+            name: sanitizePresetName(p.name, '내 코디 ' + (state.outfitPresets.length + 1)),
+            equipped: eqOut,
+            createdAt: asStr(p.createdAt) || now,
+            updatedAt: asStr(p.updatedAt) || now
+          });
+        });
+      } else if (raw.outfitPresets !== undefined) {
+        warnings.push('코디 프리셋 목록 형식이 맞지 않아 비웠어요.');
+      }
+
       /* meta */
       if (isObj(raw.meta)) {
         if (isObj(raw.meta.notified)) {
@@ -4444,6 +4546,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         occurrences: Object.keys(state.occurrences).length,
         habits: state.habits.length,
         goals: state.goals.length,
+        roomPresets: state.roomPresets.length,
+        outfitPresets: state.outfitPresets.length,
         logs: Object.keys(state.logs).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
@@ -4480,6 +4584,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
           tasks: state.tasks.length,
           habits: state.habits.length,
           goals: (state.goals || []).length,
+          roomPresets: (state.roomPresets || []).length,
+          outfitPresets: (state.outfitPresets || []).length,
           logs: Object.keys(state.logs).length
         },
         data: state
@@ -6414,6 +6520,197 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       return { ok: true, setId: status.set.id, applied: status.slots };
     },
 
+    /* ── 내 방·내 코디 프리셋 (1.10.0 · 각 최대 ND.PRESET_LIMIT개) ── */
+    presetCleanName: function (name) {
+      return String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 20);
+    },
+
+    /* 빈 이름이면 '내 방 1'·'내 코디 1' 처럼 아직 쓰지 않은 가장 작은 번호 */
+    presetDefaultName: function (prefix, list) {
+      var used = {};
+      (list || []).forEach(function (p) { used[p.name] = true; });
+      for (var n = 1; n <= 99; n++) {
+        if (!used[prefix + ' ' + n]) return prefix + ' ' + n;
+      }
+      return prefix + ' ' + ((list || []).length + 1);
+    },
+
+    roomPresetSnapshot: function (state) {
+      var room = (state.inventory && state.inventory.room) || {};
+      var out = {};
+      ND.ROOM_PRESET_SLOTS.forEach(function (slot) { out[slot] = room[slot] || null; });
+      return out;
+    },
+
+    outfitPresetSnapshot: function (state) {
+      var eq = (state.inventory && state.inventory.equipped) || {};
+      var out = {};
+      ND.OUTFIT_SLOTS.forEach(function (slot) { out[slot] = eq[slot] || null; });
+      return out;
+    },
+
+    roomPresetById: function (state, id) {
+      var list = state.roomPresets || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    },
+
+    outfitPresetById: function (state, id) {
+      var list = state.outfitPresets || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    },
+
+    /* 저장: id 지정 또는 같은 이름이면 덮어쓰기, 아니면 새로 추가(최대 3개) */
+    saveRoomPreset: function (state, name, id) {
+      if (!Array.isArray(state.roomPresets)) state.roomPresets = [];
+      var list = state.roomPresets;
+      var clean = Logic.presetCleanName(name);
+      var now = new Date().toISOString();
+      var target = id ? Logic.roomPresetById(state, id) : null;
+      if (!target && clean) {
+        for (var i = 0; i < list.length; i++) if (list[i].name === clean) { target = list[i]; break; }
+      }
+      if (target) {
+        if (clean) target.name = clean;
+        target.room = Logic.roomPresetSnapshot(state);
+        target.updatedAt = now;
+        return { ok: true, overwritten: true, preset: target };
+      }
+      if (list.length >= ND.PRESET_LIMIT) {
+        return { ok: false, code: 'limit', error: '내 방 프리셋은 최대 ' + ND.PRESET_LIMIT + '개까지 저장할 수 있어요. 같은 이름으로 저장하면 덮어써요.' };
+      }
+      var preset = {
+        id: 'rp_' + Math.random().toString(36).slice(2, 9),
+        name: clean || Logic.presetDefaultName('내 방', list),
+        room: Logic.roomPresetSnapshot(state),
+        createdAt: now, updatedAt: now
+      };
+      list.push(preset);
+      return { ok: true, overwritten: false, preset: preset };
+    },
+
+    saveOutfitPreset: function (state, name, id) {
+      if (!Array.isArray(state.outfitPresets)) state.outfitPresets = [];
+      var list = state.outfitPresets;
+      var clean = Logic.presetCleanName(name);
+      var now = new Date().toISOString();
+      var target = id ? Logic.outfitPresetById(state, id) : null;
+      if (!target && clean) {
+        for (var i = 0; i < list.length; i++) if (list[i].name === clean) { target = list[i]; break; }
+      }
+      if (target) {
+        if (clean) target.name = clean;
+        target.equipped = Logic.outfitPresetSnapshot(state);
+        target.updatedAt = now;
+        return { ok: true, overwritten: true, preset: target };
+      }
+      if (list.length >= ND.PRESET_LIMIT) {
+        return { ok: false, code: 'limit', error: '내 코디 프리셋은 최대 ' + ND.PRESET_LIMIT + '개까지 저장할 수 있어요. 같은 이름으로 저장하면 덮어써요.' };
+      }
+      var preset = {
+        id: 'op_' + Math.random().toString(36).slice(2, 9),
+        name: clean || Logic.presetDefaultName('내 코디', list),
+        equipped: Logic.outfitPresetSnapshot(state),
+        createdAt: now, updatedAt: now
+      };
+      list.push(preset);
+      return { ok: true, overwritten: false, preset: preset };
+    },
+
+    /* 적용: 보유 중인 아이템만 반영하고 미보유 아이템은 건너뛰어 따로 알려 줍니다. */
+    applyRoomPreset: function (state, id) {
+      var preset = Logic.roomPresetById(state, id);
+      if (!preset) return { ok: false, error: '방 프리셋을 찾지 못했어요.' };
+      var room = state.inventory.room;
+      var missing = [], applied = [];
+      ND.ROOM_PRESET_SLOTS.forEach(function (slot) {
+        var pid = preset.room ? preset.room[slot] : null;
+        var locked = slot === 'background' || slot === 'wallpaper' || slot === 'floor';
+        if (!pid) {
+          if (!locked) { room[slot] = null; applied.push(slot); }
+          return;
+        }
+        var item = ND.itemById(pid);
+        if (!item || item.slot !== slot) return;
+        if (!Logic.owns(state, pid)) { missing.push({ slot: slot, id: pid, name: item.name }); return; }
+        room[slot] = pid;
+        applied.push(slot);
+      });
+      state.inventory.roomSet = null;
+      state.meta.counters.roomsChanged = (state.meta.counters.roomsChanged || 0) + 1;
+      return { ok: true, preset: preset, applied: applied, missing: missing };
+    },
+
+    applyOutfitPreset: function (state, id) {
+      var preset = Logic.outfitPresetById(state, id);
+      if (!preset) return { ok: false, error: '코디 프리셋을 찾지 못했어요.' };
+      var eq = state.inventory.equipped;
+      var missing = [], applied = [];
+      ND.OUTFIT_SLOTS.forEach(function (slot) {
+        var pid = preset.equipped ? preset.equipped[slot] : null;
+        if (!pid) { eq[slot] = null; applied.push(slot); return; }
+        var item = ND.itemById(pid);
+        if (!item || item.slot !== slot) return;
+        if (!Logic.owns(state, pid)) { missing.push({ slot: slot, id: pid, name: item.name }); return; }
+        eq[slot] = pid;
+        applied.push(slot);
+      });
+      return { ok: true, preset: preset, applied: applied, missing: missing };
+    },
+
+    deleteRoomPreset: function (state, id) {
+      var list = state.roomPresets || [];
+      var next = list.filter(function (p) { return p.id !== id; });
+      state.roomPresets = next;
+      return { ok: next.length < list.length };
+    },
+
+    deleteOutfitPreset: function (state, id) {
+      var list = state.outfitPresets || [];
+      var next = list.filter(function (p) { return p.id !== id; });
+      state.outfitPresets = next;
+      return { ok: next.length < list.length };
+    },
+
+    /* 지금 상태와 같은 프리셋인지 (카드 '지금 이 방/지금 이 코디' 표시) */
+    roomPresetActive: function (state, preset) {
+      if (!preset || !preset.room) return false;
+      var room = state.inventory.room || {};
+      return ND.ROOM_PRESET_SLOTS.every(function (slot) { return (preset.room[slot] || null) === (room[slot] || null); });
+    },
+
+    outfitPresetActive: function (state, preset) {
+      if (!preset || !preset.equipped) return false;
+      var eq = state.inventory.equipped || {};
+      return ND.OUTFIT_SLOTS.every(function (slot) { return (preset.equipped[slot] || null) === (eq[slot] || null); });
+    },
+
+    /* 프리셋에 담긴 미보유 아이템 (적용 전 안내용) */
+    roomPresetMissing: function (state, preset) {
+      var out = [];
+      if (!preset || !preset.room) return out;
+      ND.ROOM_PRESET_SLOTS.forEach(function (slot) {
+        var pid = preset.room[slot];
+        if (!pid) return;
+        var item = ND.itemById(pid);
+        if (item && item.slot === slot && !Logic.owns(state, pid)) out.push({ slot: slot, id: pid, name: item.name });
+      });
+      return out;
+    },
+
+    outfitPresetMissing: function (state, preset) {
+      var out = [];
+      if (!preset || !preset.equipped) return out;
+      ND.OUTFIT_SLOTS.forEach(function (slot) {
+        var pid = preset.equipped[slot];
+        if (!pid) return;
+        var item = ND.itemById(pid);
+        if (item && item.slot === slot && !Logic.owns(state, pid)) out.push({ slot: slot, id: pid, name: item.name });
+      });
+      return out;
+    },
+
     /* ── 캐릭터 감정/대사 ──────────────────────────── */
     characterLine: function (state, kind) {
       var ch = ND.characterById(state.profile.characterId);
@@ -7769,27 +8066,40 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     return s;
   }
 
-  /* ── 방 테마 세트 미리보기 ──────────────────────────── */
-  function roomSetPreview(set) {
-    if (!set || !set.items) return '';
+  /* ── 방 미리보기 (방 테마 세트 · 1.10.0 내 방 프리셋 공용) ──
+   * room: 방 슬롯(배경·벽지·바닥·가구 6칸) 값. 지정하지 않은 슬롯은 비웁니다.
+   * cid/equipped: 미리보기 속 캐릭터(기본 토끼·빈 코디 — 방 테마 세트 카드와 동일). */
+  function roomPreviewFrom(room, cid, equipped) {
+    var r = room || {};
     var fake = {
-      profile: { characterId: 'rabbit' },
+      profile: { characterId: cid || 'rabbit' },
       inventory: {
         room: {
-          background: set.items.background || 'bg_room',
-          wallpaper: set.items.wallpaper || 'wp_cream',
-          floor: set.items.floor || 'fl_wood',
-          light: null,
-          decorA: set.items.decorA || null,
-          bed: null,
-          desk: null,
-          chair: null,
-          decorB: null
+          background: r.background || 'bg_room',
+          wallpaper: r.wallpaper || 'wp_cream',
+          floor: r.floor || 'fl_wood',
+          light: r.light || null,
+          decorA: r.decorA || null,
+          bed: r.bed || null,
+          desk: r.desk || null,
+          chair: r.chair || null,
+          decorB: r.decorB || null
         },
-        equipped: {}
+        equipped: equipped || {}
       }
     };
     return roomSvg(fake, { expression: 'happy' });
+  }
+
+  function roomSetPreview(set) {
+    if (!set || !set.items) return '';
+    return roomPreviewFrom(set.items, 'rabbit');
+  }
+
+  /* 1.10.0: 내 방 프리셋 썸네일 — 저장된 방 9슬롯 전체 + 현재 캐릭터·코디 */
+  function roomPresetPreview(preset, cid, equipped) {
+    if (!preset || !preset.room) return '';
+    return roomPreviewFrom(preset.room, cid || 'rabbit', equipped);
   }
 
   /* 공유 카드는 SVG를 이미지로 구워 캔버스에 그리기 때문에, 그 안에서는
@@ -7852,6 +8162,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     figure: figure,
     roomSvg: roomSvg,
     roomSetPreview: roomSetPreview,
+    roomPresetPreview: roomPresetPreview,
     portraitSvg: portraitSvg,
     itemPreview: itemPreview,
     charArtSrc: charArtSrc,
@@ -8402,6 +8713,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     roomSlot: 'bed',
     roomOwn: 'owned',
     setPreview: null,
+    roomPresetName: '',
+    outfitPresetName: '',
     shopGroup: 'wear',
     shopCat: 'hat',
     shopOwn: 'all',
@@ -9138,6 +9451,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       '</div></div>';
 
     if (ui.charTab === 'room') {
+      html += '<section class="section">' + roomPresetSectionHtml() + '</section>';
       html += '<section class="section">';
       html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">눌러서 바로 적용 · 미리보기 가능</span></div>';
       html += '<div class="set-grid">' + ND.ROOM_SETS.map(roomSetCardHtml).join('') + '</div>';
@@ -9153,7 +9467,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         '<button class="btn btn--ghost btn--sm" type="button" data-act="room-reset">기본 배치로</button></div>';
       html += '</section>';
     } else {
-      html += '<section class="section">' + wardrobeHtml() +
+      html += '<section class="section">' + outfitPresetSectionHtml() + wardrobeHtml() +
         '<div class="row mt-12"><button class="btn btn--soft btn--block" type="button" data-act="shop-open">상점에서 새 옷 보기</button></div>' +
         '</section>';
     }
@@ -9200,6 +9514,85 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       (st.active
         ? '<button class="btn btn--soft btn--sm" type="button" disabled>적용 중</button>'
         : '<button class="btn btn--primary btn--sm" type="button" data-act="room-set" data-id="' + set.id + '">' + (st.missing.length ? '적용' : '적용') + '</button>') +
+      '</div></div>';
+  }
+
+  /* ── 내 방·내 코디 프리셋 (1.10.0 · 각 최대 3개) ─────── */
+  function roomPresetSectionHtml() {
+    var list = state.roomPresets || [];
+    var full = list.length >= ND.PRESET_LIMIT;
+    var nextName = L.presetDefaultName('내 방', list);
+    var ph = full ? '이름 (같으면 덮어쓰기)' : '이름 (비우면 ' + nextName + ')';
+    var html = '<div class="preset-sec preset-sec--room">' +
+      '<div class="section-head"><h2>내 방 프리셋</h2><span class="muted">' + list.length + '/' + ND.PRESET_LIMIT + ' 저장</span></div>' +
+      '<p class="preset-sec__hint">지금 배치한 배경·벽지·바닥·가구 6칸을 이름으로 저장해 두고 원탭으로 불러와요.</p>';
+    if (list.length) {
+      html += '<div class="set-grid preset-grid">' + list.map(roomPresetCardHtml).join('') + '</div>';
+    } else {
+      html += '<div class="preset-empty">' + icon('home', 'ic--sm') + ' 아직 저장한 방 프리셋이 없어요. 마음에 드는 방이 완성되면 아래에 이름을 붙여 저장해 보세요.</div>';
+    }
+    html += '<form class="preset-save" data-form="room-preset-save">' +
+      '<input class="input preset-save__input" type="text" data-field="roomPresetName" maxlength="20" autocomplete="off" enterkeyhint="done" ' +
+      'placeholder="' + esc(ph) + '" aria-label="내 방 프리셋 이름" value="' + esc(ui.roomPresetName || '') + '">' +
+      '<button class="btn btn--primary btn--sm preset-save__btn" type="submit">' + icon('star', 'ic--sm') + '지금 방 저장</button>' +
+      '</form>' +
+      '<p class="preset-sec__foot">' + (full ? '3개를 모두 채웠어요 · 같은 이름으로 저장하면 덮어써요.' : '최대 3개까지 저장 · 같은 이름으로 저장하면 덮어써요.') + '</p>' +
+      '</div>';
+    return html;
+  }
+
+  function roomPresetCardHtml(p) {
+    var active = L.roomPresetActive(state, p);
+    var missing = L.roomPresetMissing(state, p);
+    var meta = active ? '지금 이 방' : (missing.length ? missing.length + '개 미보유' : '눌러서 적용');
+    return '<div class="set-card preset-card' + (active ? ' is-active' : '') + '" data-preset-id="' + esc(p.id) + '">' +
+      '<button class="set-card__hit" type="button" data-act="room-preset-apply" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 방 프리셋 적용">' +
+      '<span class="set-card__art preset-card__art">' + A.roomPresetPreview(p, state.profile.characterId, state.inventory.equipped) + '</span>' +
+      '<span class="set-card__body"><span class="set-card__name">' + esc(p.name) + '</span>' +
+      '<span class="set-card__meta">' + esc(meta) + '</span></span></button>' +
+      '<div class="set-card__actions">' +
+      '<button class="btn btn--primary btn--sm" type="button" data-act="room-preset-apply" data-id="' + esc(p.id) + '">' + (active ? '다시 적용' : '적용') + '</button>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="room-preset-delete" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 프리셋 삭제">' + icon('trash', 'ic--sm') + '삭제</button>' +
+      '</div></div>';
+  }
+
+  function outfitPresetSectionHtml() {
+    var list = state.outfitPresets || [];
+    var full = list.length >= ND.PRESET_LIMIT;
+    var nextName = L.presetDefaultName('내 코디', list);
+    var ph = full ? '이름 (같으면 덮어쓰기)' : '이름 (비우면 ' + nextName + ')';
+    var html = '<div class="preset-sec preset-sec--outfit">' +
+      '<div class="section-head"><h2>내 코디 프리셋</h2><span class="muted">' + list.length + '/' + ND.PRESET_LIMIT + ' 저장</span></div>' +
+      '<p class="preset-sec__hint">지금 입고 있는 모자·안경·상의·액세서리 조합을 저장해 두고 원탭으로 갈아입어요. 캐릭터는 그대로예요.</p>';
+    if (list.length) {
+      html += '<div class="set-grid preset-grid">' + list.map(outfitPresetCardHtml).join('') + '</div>';
+    } else {
+      html += '<div class="preset-empty">' + icon('sparkle', 'ic--sm') + ' 아직 저장한 코디 프리셋이 없어요. 오늘의 코디가 마음에 들면 아래에 이름을 붙여 저장해 보세요.</div>';
+    }
+    html += '<form class="preset-save" data-form="outfit-preset-save">' +
+      '<input class="input preset-save__input" type="text" data-field="outfitPresetName" maxlength="20" autocomplete="off" enterkeyhint="done" ' +
+      'placeholder="' + esc(ph) + '" aria-label="내 코디 프리셋 이름" value="' + esc(ui.outfitPresetName || '') + '">' +
+      '<button class="btn btn--primary btn--sm preset-save__btn" type="submit">' + icon('star', 'ic--sm') + '지금 코디 저장</button>' +
+      '</form>' +
+      '<p class="preset-sec__foot">' + (full ? '3개를 모두 채웠어요 · 같은 이름으로 저장하면 덮어써요.' : '최대 3개까지 저장 · 같은 이름으로 저장하면 덮어써요.') + '</p>' +
+      '</div>';
+    return html;
+  }
+
+  function outfitPresetCardHtml(p) {
+    var active = L.outfitPresetActive(state, p);
+    var missing = L.outfitPresetMissing(state, p);
+    var meta = active ? '지금 이 코디' : (missing.length ? missing.length + '개 미보유' : '눌러서 입히기');
+    return '<div class="set-card preset-card preset-card--outfit' + (active ? ' is-active' : '') + '" data-preset-id="' + esc(p.id) + '">' +
+      '<button class="set-card__hit" type="button" data-act="outfit-preset-apply" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 코디 프리셋 적용">' +
+      '<span class="set-card__art preset-card__art preset-card__art--outfit">' +
+      A.portraitSvg(state.profile.characterId, { equipped: p.equipped, expression: 'open', reduced: state.settings.animations === 'reduced' }) +
+      '</span>' +
+      '<span class="set-card__body"><span class="set-card__name">' + esc(p.name) + '</span>' +
+      '<span class="set-card__meta">' + esc(meta) + '</span></span></button>' +
+      '<div class="set-card__actions">' +
+      '<button class="btn btn--primary btn--sm" type="button" data-act="outfit-preset-apply" data-id="' + esc(p.id) + '">' + (active ? '다시 입기' : '적용') + '</button>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="outfit-preset-delete" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 프리셋 삭제">' + icon('trash', 'ic--sm') + '삭제</button>' +
       '</div></div>';
   }
 
@@ -10817,6 +11210,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         '<div class="row row--between"><span class="text-sm text-mute">반복 회차 기록</span><span class="strong">' + s.occurrences + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">습관</span><span class="strong">' + s.habits + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">목표</span><span class="strong">' + (s.goals || 0) + '개</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">방·코디 프리셋</span><span class="strong">' + (s.roomPresets || 0) + ' / ' + (s.outfitPresets || 0) + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">기분·일기</span><span class="strong">' + s.logs + '일</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">레벨 / 별</span><span class="strong">Lv.' + s.level + ' · ' + s.points + '</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">아이템</span><span class="strong">' + s.owned + '개</span></div>' +
@@ -11475,6 +11869,84 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       Sound.play('tap');
       render({ scroll: 'keep' });
     },
+    /* 1.10.0 내 방·내 코디 프리셋 */
+    'room-preset-save': function () {
+      var res = L.saveRoomPreset(state, ui.roomPresetName || '');
+      if (!res.ok) {
+        toast(res.error || '방 프리셋을 저장하지 못했어요.', { tone: 'warn', icon: '⭐', duration: 3600 });
+        return;
+      }
+      ui.roomPresetName = '';
+      Sound.play(res.overwritten ? 'tap' : 'complete');
+      toast((res.overwritten ? '「' + res.preset.name + '」 방 프리셋을 덮어썼어요' : '「' + res.preset.name + '」 방 프리셋을 저장했어요'), { tone: 'good', icon: '🏠' });
+      commit({ scroll: 'keep' });
+    },
+    'room-preset-apply': function (el) {
+      var res = L.applyRoomPreset(state, el.getAttribute('data-id'));
+      if (!res.ok) { toast(res.error || '방 프리셋을 적용하지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
+      Sound.play('buy');
+      ui.setPreview = null;
+      var msg = '「' + res.preset.name + '」 방을 불러왔어요';
+      if (res.missing.length) {
+        toast(msg + ' · ' + res.missing.length + '개는 아직 없어서 빼고 적용했어요 (' + res.missing.map(function (m) { return m.name; }).join(', ') + ')', { tone: 'warn', icon: '🛍️', duration: 4600 });
+      } else {
+        toast(msg, { tone: 'good', icon: '🏠' });
+      }
+      commit({ scroll: 'keep' });
+    },
+    'room-preset-delete': function (el) {
+      var preset = L.roomPresetById(state, el.getAttribute('data-id'));
+      if (!preset) return;
+      askConfirm({
+        title: '「' + preset.name + '」 프리셋을 지울까요?',
+        desc: '저장해 둔 방 프리셋만 지워져요. 지금 꾸며 놓은 방과 가구는 그대로 남아요.',
+        okLabel: '지우기', danger: true,
+        action: function () {
+          L.deleteRoomPreset(state, preset.id);
+          closeModal();
+          toast('「' + preset.name + '」 방 프리셋을 지웠어요', { icon: '🗑️' });
+          commit({ scroll: 'keep' });
+        }
+      });
+    },
+    'outfit-preset-save': function () {
+      var res = L.saveOutfitPreset(state, ui.outfitPresetName || '');
+      if (!res.ok) {
+        toast(res.error || '코디 프리셋을 저장하지 못했어요.', { tone: 'warn', icon: '⭐', duration: 3600 });
+        return;
+      }
+      ui.outfitPresetName = '';
+      Sound.play(res.overwritten ? 'tap' : 'complete');
+      toast((res.overwritten ? '「' + res.preset.name + '」 코디 프리셋을 덮어썼어요' : '「' + res.preset.name + '」 코디 프리셋을 저장했어요'), { tone: 'good', icon: '✨' });
+      commit({ scroll: 'keep' });
+    },
+    'outfit-preset-apply': function (el) {
+      var res = L.applyOutfitPreset(state, el.getAttribute('data-id'));
+      if (!res.ok) { toast(res.error || '코디 프리셋을 적용하지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
+      Sound.play('buy');
+      var msg = '「' + res.preset.name + '」 코디를 입었어요';
+      if (res.missing.length) {
+        toast(msg + ' · ' + res.missing.length + '개는 아직 없어서 빼고 입혔어요 (' + res.missing.map(function (m) { return m.name; }).join(', ') + ')', { tone: 'warn', icon: '🛍️', duration: 4600 });
+      } else {
+        toast(msg, { tone: 'good', icon: '✨' });
+      }
+      commit({ scroll: 'keep' });
+    },
+    'outfit-preset-delete': function (el) {
+      var preset = L.outfitPresetById(state, el.getAttribute('data-id'));
+      if (!preset) return;
+      askConfirm({
+        title: '「' + preset.name + '」 프리셋을 지울까요?',
+        desc: '저장해 둔 코디 프리셋만 지워져요. 지금 입고 있는 옷은 그대로 남아요.',
+        okLabel: '지우기', danger: true,
+        action: function () {
+          L.deleteOutfitPreset(state, preset.id);
+          closeModal();
+          toast('「' + preset.name + '」 코디 프리셋을 지웠어요', { icon: '🗑️' });
+          commit({ scroll: 'keep' });
+        }
+      });
+    },
     'set-shop': function (el) {
       var set = ND.roomSetById(el.getAttribute('data-id'));
       if (!set) return;
@@ -12103,6 +12575,10 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         commit({ scroll: 'keep' });
         var again = $('.quick-add input');
         if (again) again.focus();
+      } else if (kind === 'room-preset-save' && ACTIONS['room-preset-save']) {
+        ACTIONS['room-preset-save'](form);
+      } else if (kind === 'outfit-preset-save' && ACTIONS['outfit-preset-save']) {
+        ACTIONS['outfit-preset-save'](form);
       }
     });
 
@@ -12113,6 +12589,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       if (!field) return;
       if (field === 'obName') ui.onboardName = el.value;
       else if (field === 'obTask') ui.onboardTask = el.value;
+      else if (field === 'roomPresetName') ui.roomPresetName = el.value.slice(0, 20);
+      else if (field === 'outfitPresetName') ui.outfitPresetName = el.value.slice(0, 20);
       else if (field === 'manual' && ui.form) {
         ui.form.manual = clamp(Number(el.value) || 0, 0, 100);
         $$('#modal-root .range-value').forEach(function (n) { n.textContent = ui.form.manual + '%'; });
