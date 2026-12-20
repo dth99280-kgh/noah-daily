@@ -890,16 +890,9 @@
       };
     },
 
-    /* ── 이번 달 할 일 카테고리별 완료율 ──────────────── */
-    categoryMonthStats: function (state, year, month) {
-      var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
-      var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
-      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-      var from = y + '-' + pad(m + 1) + '-01';
-      var to = y + '-' + pad(m + 1) + '-' + pad(new Date(y, m + 1, 0).getDate());
-      var today = todayKey();
-      if (today < to) to = today; /* 아직 오지 않은 날은 모수에서 뺍니다 */
-      var list = from > to ? [] : Logic.tasksInRange(state, from, to);
+    /* ── 할 일 카테고리별 완료율 (기간 지정 · 1.12.0에서 분리) ── */
+    categoryRangeStats: function (state, from, to) {
+      var list = (from && to && from <= to) ? Logic.tasksInRange(state, from, to) : [];
       var by = {};
       list.forEach(function (t) {
         var id = t.category || 'etc';
@@ -922,9 +915,22 @@
       });
       var total = 0, done = 0;
       rows.forEach(function (r) { total += r.total; done += r.done; });
+      return { from: from, to: to, rows: rows, total: total, done: done, rate: total ? done / total : 0 };
+    },
+
+    /* ── 이번 달 할 일 카테고리별 완료율 ──────────────── */
+    categoryMonthStats: function (state, year, month) {
+      var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
+      var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var from = y + '-' + pad(m + 1) + '-01';
+      var to = y + '-' + pad(m + 1) + '-' + pad(new Date(y, m + 1, 0).getDate());
+      var today = todayKey();
+      if (today < to) to = today; /* 아직 오지 않은 날은 모수에서 뺍니다 */
+      var res = Logic.categoryRangeStats(state, from, to);
       return {
-        year: y, month: m, from: from, to: to, rows: rows, total: total, done: done,
-        rate: total ? done / total : 0
+        year: y, month: m, from: from, to: to, rows: res.rows, total: res.total, done: res.done,
+        rate: res.rate
       };
     },
 
@@ -1138,6 +1144,173 @@
         currentStreak: Logic.dayStreak(state),
         bestDay: bestDay
       };
+    },
+
+    /* ── 이번 달 리포트 (1.12.0) ──────────────────────────
+     * 새 저장 필드 없이 기존 기록(할 일·습관·기분·일기)만 계산합니다.
+     * asOfKey는 기준 날짜(기본 오늘) — 1일·말일 경계를 확인할 때 씁니다. */
+    monthPeriod: function (state, year, month, uptoDay) {
+      var last = new Date(year, month + 1, 0).getDate();
+      var day = Math.max(0, Math.min(last, Number(uptoDay) || 0));
+      var days = [];
+      var totalAll = 0, totalDone = 0, tasksTotal = 0, tasksDone = 0, habitsTotal = 0, habitsDone = 0;
+      var activeDays = 0, perfectDays = 0, scheduledDays = 0, rateSum = 0;
+      var bestStreak = 0, run = 0;
+      var wdDone = [0, 0, 0, 0, 0, 0, 0];
+      for (var i = 1; i <= day; i++) {
+        var k = year + '-' + pad2(month + 1) + '-' + pad2(i);
+        var s = Logic.routineStats(state, k);
+        var wd = parseKey(k).getDay();
+        var level = 0;
+        if (s.total > 0 && s.done > 0) level = Math.max(1, Math.min(4, Math.round(s.rate * 4)));
+        days.push({
+          key: k, day: i, wd: wd, weekday: ND.WEEKDAYS[wd],
+          total: s.total, done: s.done, rate: s.rate, level: level,
+          tasksTotal: s.tasksTotal, tasksDone: s.tasksDone,
+          habitsTotal: s.habitsTotal, habitsDone: s.habitsDone
+        });
+        totalAll += s.total; totalDone += s.done;
+        tasksTotal += s.tasksTotal; tasksDone += s.tasksDone;
+        habitsTotal += s.habitsTotal; habitsDone += s.habitsDone;
+        if (s.total > 0) { scheduledDays++; rateSum += s.rate; }
+        if (s.done > 0) { activeDays++; run++; if (run > bestStreak) bestStreak = run; } else { run = 0; }
+        /* 달력 히트맵 요약의 '완벽한 날'과 같은 기준 — 4단계(달성률 87.5% 이상) */
+        if (s.total > 0 && level === 4) perfectDays++;
+        wdDone[wd] += s.done;
+      }
+      var bestWeekday = null;
+      for (var w = 0; w < 7; w++) {
+        if (wdDone[w] > 0 && (!bestWeekday || wdDone[w] > bestWeekday.done)) {
+          bestWeekday = { wd: w, label: ND.WEEKDAYS[w], done: wdDone[w] };
+        }
+      }
+      return {
+        year: year, month: month, lastDay: last, dayCount: day,
+        from: year + '-' + pad2(month + 1) + '-01',
+        to: year + '-' + pad2(month + 1) + '-' + pad2(day || 1),
+        days: days, total: totalAll, done: totalDone,
+        rate: totalAll ? totalDone / totalAll : 0,
+        avgRate: scheduledDays ? rateSum / scheduledDays : 0,
+        scheduledDays: scheduledDays, activeDays: activeDays, perfectDays: perfectDays,
+        bestStreak: bestStreak, bestWeekday: bestWeekday, wdDone: wdDone,
+        tasksTotal: tasksTotal, tasksDone: tasksDone, habitsTotal: habitsTotal, habitsDone: habitsDone
+      };
+    },
+
+    monthReport: function (state, year, month, asOfKey) {
+      var today = asOfKey || todayKey();
+      var tp = parseKey(today);
+      var y = (year === undefined || year === null) ? tp.getFullYear() : Number(year);
+      var m = (month === undefined || month === null) ? tp.getMonth() : Number(month);
+      var last = new Date(y, m + 1, 0).getDate();
+      var first = y + '-' + pad2(m + 1) + '-01';
+      var isFuture = first > today;
+      var isThisMonth = (y === tp.getFullYear() && m === tp.getMonth());
+      var uptoDay = isFuture ? 0 : (isThisMonth ? Math.min(last, tp.getDate()) : last);
+      var cur = Logic.monthPeriod(state, y, m, uptoDay);
+      cur.monthLabel = (m + 1) + '월';
+      cur.uptoDay = cur.dayCount;
+      cur.isThisMonth = isThisMonth;
+      cur.isFuture = isFuture;
+
+      /* 지난달 같은 기간(1일~같은 날짜, 말일 보정은 monthPeriod가 합니다) */
+      var py = m === 0 ? y - 1 : y;
+      var pm = m === 0 ? 11 : m - 1;
+      var prevLast = new Date(py, pm + 1, 0).getDate();
+      /* 이번 달이 아직 진행 중이면 같은 날짜까지, 다 지난 달이면 지난달 전체와 비교합니다 */
+      var prevDay = cur.dayCount >= cur.lastDay ? prevLast : Math.min(cur.dayCount, prevLast);
+      var prev = Logic.monthPeriod(state, py, pm, prevDay);
+      prev.monthLabel = (pm + 1) + '월';
+
+      /* 기분 · 일기 */
+      var moodCounts = {}, moodTotal = 0, moodSum = 0, diaryDays = 0;
+      Object.keys(state.logs).forEach(function (k) {
+        if (k < cur.from || k > cur.to) return;
+        var rec = state.logs[k];
+        if (!rec) return;
+        if (rec.mood && ND.moodByValue(Number(rec.mood))) {
+          var v = Number(rec.mood);
+          moodCounts[v] = (moodCounts[v] || 0) + 1;
+          moodTotal++; moodSum += v;
+        }
+        if (rec.note && rec.note.trim()) diaryDays++;
+      });
+      var moodRows = ND.MOODS.map(function (mo) {
+        var c = moodCounts[mo.value] || 0;
+        return {
+          value: mo.value, label: mo.label, short: mo.short, emoji: mo.emoji, color: mo.color,
+          count: c, ratio: moodTotal ? c / moodTotal : 0
+        };
+      });
+      var topMood = null;
+      moodRows.forEach(function (row) { if (row.count > 0 && (!topMood || row.count > topMood.count)) topMood = row; });
+      cur.moods = { total: moodTotal, average: moodTotal ? moodSum / moodTotal : 0, top: topMood, rows: moodRows };
+      cur.diaryDays = diaryDays;
+
+      /* 카테고리 */
+      var cats = cur.dayCount ? Logic.categoryRangeStats(state, cur.from, cur.to) : { rows: [], total: 0, done: 0, rate: 0 };
+      cur.categories = cats.rows;
+      cur.topCategory = (cats.rows.length && cats.rows[0].rate > 0) ? cats.rows[0] : null;
+
+      cur.hasData = cur.total > 0 || moodTotal > 0 || diaryDays > 0;
+      cur.records = cur.done + moodTotal + diaryDays;
+      cur.compare = Logic.monthCompare(cur, prev);
+      return cur;
+    },
+
+    /* 지난달 같은 기간과 한 줄 비교: 「지난달보다 달성률 +12%p · 완료 +8개」 */
+    monthCompare: function (cur, prev) {
+      var prevLabel = prev.monthLabel + ' 1일' + (prev.dayCount > 1 ? '~' + prev.dayCount + '일' : '');
+      var base = {
+        prevLabel: prevLabel, prevDayCount: prev.dayCount,
+        prevAvgPct: Math.round(prev.avgRate * 100), prevDone: prev.done,
+        prevTotal: prev.total, prevHasData: prev.total > 0
+      };
+      if (!prev.total) {
+        base.hasPrev = false;
+        base.text = '지난달 같은 기간에는 기록이 없어 비교할 수 없어요.';
+        base.rateDiff = 0; base.doneDiff = 0; base.short = '지난달 기록 없음';
+        return base;
+      }
+      var rateDiff = Math.round((cur.avgRate - prev.avgRate) * 100);
+      var doneDiff = cur.done - prev.done;
+      var ratePart = rateDiff > 0 ? '+' + rateDiff + '%p' : (rateDiff < 0 ? rateDiff + '%p' : '그대로');
+      var donePart = doneDiff > 0 ? '+' + doneDiff + '개' : (doneDiff < 0 ? doneDiff + '개' : '그대로');
+      base.hasPrev = true;
+      base.rateDiff = rateDiff;
+      base.doneDiff = doneDiff;
+      base.text = '지난달보다 달성률 ' + ratePart + ' · 완료 ' + donePart;
+      base.short = '달성률 ' + ratePart + ' · 완료 ' + donePart;
+      return base;
+    },
+
+    /* 이번 달 한 줄 총평 — 조건별 문구 8종 */
+    monthReportLine: function (report) {
+      var ml = report.monthLabel || ((report.month + 1) + '월');
+      if (!report.hasData) {
+        return { emoji: '🌱', text: ml + '은 아직 기록이 없어요. 작은 실천 하나로 시작해 볼까요?' };
+      }
+      var p = Math.round(report.avgRate * 100);
+      if (report.scheduledDays >= 5 && report.avgRate >= 0.8) {
+        return { emoji: '🏆', text: '이번 달 루틴 달성률 ' + p + '%! 스스로와의 약속을 정말 잘 지켰어요.' };
+      }
+      if (report.bestStreak >= 7) {
+        return { emoji: '🔥', text: '최고 ' + report.bestStreak + '일 연속 달성! 꾸준함이 한 달을 만들었어요.' };
+      }
+      if (report.perfectDays >= 3) {
+        return { emoji: '✨', text: '완벽한 날이 ' + report.perfectDays + '일! 루틴을 다 해낸 날이 많았어요.' };
+      }
+      if (report.topCategory && report.topCategory.rate >= 0.8 && report.topCategory.done >= 3) {
+        var tc = report.topCategory;
+        return { emoji: '💪', text: '가장 잘 지킨 건 ' + tc.icon + ' ' + tc.label + '. ' + Math.round(tc.rate * 100) + '% 달성했어요.' };
+      }
+      if (report.moods.total >= 5 && report.moods.average >= 4) {
+        return { emoji: '🫧', text: '기분 좋은 날이 많았어요. 마음까지 잘 챙긴 한 달이었네요.' };
+      }
+      if (report.done > 0) {
+        return { emoji: '🌿', text: '완료 ' + report.done + '개. 작은 실천이 모여 한 달이 됐어요.' };
+      }
+      return { emoji: '🌱', text: '이번 달은 시작 단계예요. 하나만 완료해도 달라지기 시작해요.' };
     },
 
     /* ── 연속 달성 배지 (중복 없이 1회씩) ────────────── */

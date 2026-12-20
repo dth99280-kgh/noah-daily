@@ -251,6 +251,177 @@
     return out.join('');
   }
 
+  /* ── 1.12.0 이번 달 리포트 카드 (1080×1440) ────────────── */
+  function monthStats(state) {
+    var L = ND.Logic;
+    var r = L.monthReport(state);
+    var line = L.monthReportLine(r);
+    var ch = ND.characterById(state.profile.characterId);
+    var lv = ND.levelInfo(state.progress.xp);
+    var m = r.moods.top;
+    return {
+      year: r.year, month: r.month, monthLabel: r.monthLabel,
+      shortMonth: r.year + '.' + ('0' + (r.month + 1)).slice(-2),
+      fromLabel: r.monthLabel + ' 1일' + (r.uptoDay > 1 ? ' ~ ' + r.uptoDay + '일' : ''),
+      rangeTitle: r.year + '년 ' + r.monthLabel + ' 1일' + (r.uptoDay > 1 ? ' ~ ' + r.uptoDay + '일' : '') + ' 기록',
+      hasData: r.hasData,
+      avgRate: r.avgRate, avgPct: Math.round(r.avgRate * 100),
+      done: r.done, tasksDone: r.tasksDone, habitsDone: r.habitsDone,
+      perfectDays: r.perfectDays, bestStreak: r.bestStreak, activeDays: r.activeDays,
+      bestWeekday: r.bestWeekday,
+      topCategory: r.topCategory,
+      mood: m ? { value: m.value, label: m.label, short: m.short, emoji: m.emoji, color: m.color, count: m.count, total: r.moods.total } : null,
+      lineEmoji: line.emoji, lineText: line.text,
+      compareText: r.compare.text, compareShort: r.compare.short, compareHasPrev: r.compare.hasPrev,
+      characterId: ch.id, species: ch.species,
+      characterName: state.profile.characterName || ch.defaultName,
+      level: lv.level, points: state.progress.points
+    };
+  }
+
+  /* SVG <text>는 자동 줄바꿈이 없어 단어 경계에서 직접 나눕니다 (한글 단어 안에서 끊지 않음) */
+  function wrapLines(text, maxLen, maxLines) {
+    var words = String(text || '').split(/\s+/).filter(Boolean);
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      if (!cur) cur = w;
+      else if ((cur + ' ' + w).length <= maxLen) cur += ' ' + w;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = clip(lines[maxLines - 1], maxLen - 1);
+    }
+    return lines;
+  }
+
+  function buildMonth(state) {
+    var s = monthStats(state);
+    var pal = paletteOf(state);
+    var l = pal.light;
+    var brand = l.brand, strong = l.strong, soft = l.soft, tint = l.tint, ink = l.ink;
+    var uid = 'm' + Math.random().toString(36).slice(2, 8);
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(FONT) + '">');
+    out.push('<defs>' +
+      '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFDFA"/>' +
+      '<stop offset="52%" stop-color="#FFF9F3"/>' +
+      '<stop offset="100%" stop-color="' + tint + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="' + uid + 'hero" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFFFF"/>' +
+      '<stop offset="100%" stop-color="' + soft + '"/>' +
+      '</linearGradient>' +
+      '</defs>');
+
+    /* 배경 */
+    out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'bg)"/>');
+    out.push('<circle cx="985" cy="70" r="215" fill="' + soft + '" opacity="0.55"/>');
+    out.push('<circle cx="60" cy="1345" r="180" fill="' + soft + '" opacity="0.5"/>');
+    out.push('<circle cx="1010" cy="1230" r="86" fill="' + brand + '" opacity="0.10"/>');
+    out.push('<rect x="26" y="26" width="' + (W - 52) + '" height="' + (H - 52) + '" rx="46" fill="none" stroke="' + brand + '" stroke-opacity="0.20" stroke-width="3"/>');
+
+    /* 상단 브랜드 · 달 */
+    out.push('<rect x="' + PAD + '" y="72" width="252" height="56" rx="28" fill="' + brand + '"/>');
+    out.push('<text x="' + (PAD + 126) + '" y="110" font-size="27" font-weight="700" fill="' + l.onBrand + '" text-anchor="middle" letter-spacing="1.5">NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="110" font-size="26" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + esc(s.shortMonth) + '</text>');
+
+    out.push('<text x="' + PAD + '" y="228" font-size="66" font-weight="800" fill="' + INK + '" letter-spacing="-1">' + esc(s.monthLabel + ' 리포트') + '</text>');
+    out.push('<text x="' + PAD + '" y="274" font-size="27" font-weight="600" fill="' + MUTE + '">' + esc(s.rangeTitle) + '</text>');
+
+    /* 캐릭터 패널 */
+    var panelY = 316, panelH = 402;
+    out.push('<rect x="' + PAD + '" y="' + (panelY + 10) + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="' + ink + '" opacity="0.06"/>');
+    out.push('<rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="url(#' + uid + 'hero)" stroke="' + brand + '" stroke-opacity="0.22" stroke-width="2"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="#FFFFFF" opacity="0.75"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="' + brand + '" opacity="0.07"/>');
+    var portrait = ND.Art.portraitSvg(s.characterId, {
+      expression: s.hasData && s.avgPct >= 80 ? 'celebrate' : 'happy',
+      pose: 'idle',
+      equipped: state.inventory.equipped,
+      flat: true,
+      reduced: true,
+      embed: true
+    });
+    var pw = 300, ph = Math.round(pw * 210 / 200);
+    var px = PAD + 205 - pw / 2;
+    var py = panelY + 200 - ph / 2 + 6;
+    out.push(portrait.replace('<svg ', '<svg x="' + Math.round(px) + '" y="' + Math.round(py) + '" width="' + pw + '" height="' + ph + '" '));
+
+    var infoX = PAD + 400;
+    out.push('<text x="' + infoX + '" y="' + (panelY + 96) + '" font-size="46" font-weight="800" fill="' + INK + '">' + esc(clip(s.characterName, 10)) + '</text>');
+    out.push('<rect x="' + infoX + '" y="' + (panelY + 118) + '" width="132" height="44" rx="22" fill="' + strong + '"/>');
+    out.push('<text x="' + (infoX + 66) + '" y="' + (panelY + 148) + '" font-size="25" font-weight="800" fill="#FFFFFF" text-anchor="middle">Lv.' + s.level + '</text>');
+    out.push('<text x="' + (infoX + 152) + '" y="' + (panelY + 148) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(s.species) + '</text>');
+
+    out.push('<line x1="' + infoX + '" y1="' + (panelY + 192) + '" x2="' + (W - PAD - 36) + '" y2="' + (panelY + 192) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + infoX + '" y="' + (panelY + 234) + '" font-size="23" font-weight="700" fill="' + MUTE + '">이번 달 기분</text>');
+    if (s.mood) {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 296) + '" r="28" fill="' + s.mood.color + '" opacity="0.18"/>');
+      out.push('<text x="' + (infoX + 28) + '" y="' + (panelY + 307) + '" font-size="34" text-anchor="middle">' + esc(s.mood.emoji) + '</text>');
+      out.push('<text x="' + (infoX + 70) + '" y="' + (panelY + 307) + '" font-size="30" font-weight="800" fill="' + INK + '">' + esc(s.mood.label) + '</text>');
+    } else {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 296) + '" r="24" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (infoX + 70) + '" y="' + (panelY + 307) + '" font-size="28" font-weight="700" fill="' + MUTE + '">기분 기록 없음</text>');
+    }
+    var streakText = s.bestStreak > 0 ? '최고 ' + s.bestStreak + '일 연속' : '연속 기록 없음';
+    out.push('<rect x="' + (W - PAD - 36 - 246) + '" y="' + (panelY + 270) + '" width="246" height="52" rx="26" fill="' + soft + '"/>');
+    out.push('<text x="' + (W - PAD - 36 - 123) + '" y="' + (panelY + 304) + '" font-size="24" font-weight="800" fill="' + ink + '" text-anchor="middle">' + esc(streakText) + '</text>');
+
+    /* 수치 타일: 루틴 달성률 · 완료 · 완벽한 날 */
+    var tileY = 748, tileH = 142, gap = 20;
+    var tileW = Math.floor((INNER - gap * 2) / 3);
+    var tiles = [
+      { label: '루틴 달성률', value: String(s.avgPct), sub: '%' },
+      { label: '완료', value: num(s.done), sub: '개' },
+      { label: '완벽한 날', value: String(s.perfectDays), sub: '일' }
+    ];
+    tiles.forEach(function (tile, i) {
+      var x = PAD + i * (tileW + gap);
+      out.push('<rect x="' + x + '" y="' + (tileY + 8) + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="' + ink + '" opacity="0.05"/>');
+      out.push('<rect x="' + x + '" y="' + tileY + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 52) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(tile.label) + '</text>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 116) + '" font-size="52" font-weight="800" fill="' + INK + '">' + esc(tile.value) +
+        '<tspan font-size="26" font-weight="700" fill="' + MUTE + '">' + (tile.sub === '%' ? '' : ' ') + esc(tile.sub) + '</tspan></text>');
+    });
+
+    /* 한 줄 총평 */
+    var boxY = 918, boxH = 178;
+    out.push('<rect x="' + PAD + '" y="' + boxY + '" width="' + INNER + '" height="' + boxH + '" rx="36" fill="' + soft + '" opacity="0.72"/>');
+    out.push('<text x="' + (PAD + 32) + '" y="' + (boxY + 48) + '" font-size="21" font-weight="700" fill="' + ink + '">이번 달 한 줄 총평</text>');
+    out.push('<text x="' + (PAD + 34) + '" y="' + (boxY + 118) + '" font-size="44">' + esc(s.lineEmoji) + '</text>');
+    var lines = wrapLines(s.lineText, 22, 2);
+    lines.forEach(function (ln, i) {
+      out.push('<text x="' + (PAD + 100) + '" y="' + (boxY + 108 + i * 48) + '" font-size="33" font-weight="800" fill="' + INK + '">' + esc(ln) + '</text>');
+    });
+
+    /* 요약 카드: 카테고리 · 요일 · 지난달 비교 */
+    var cardY = 1116, cardH = 190;
+    out.push('<rect x="' + PAD + '" y="' + cardY + '" width="' + INNER + '" height="' + cardH + '" rx="30" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<line x1="' + (PAD + 30) + '" y1="' + (cardY + 64) + '" x2="' + (W - PAD - 30) + '" y2="' + (cardY + 64) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<line x1="' + (PAD + 30) + '" y1="' + (cardY + 127) + '" x2="' + (W - PAD - 30) + '" y2="' + (cardY + 127) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    var rows = [
+      { label: '가장 잘 지킨 카테고리', value: s.topCategory ? s.topCategory.icon + ' ' + s.topCategory.label + ' ' + Math.round(s.topCategory.rate * 100) + '%' : '–' },
+      { label: '가장 활발한 요일', value: s.bestWeekday ? s.bestWeekday.label + '요일 · ' + s.bestWeekday.done + '개' : '–' },
+      { label: '지난달 비교', value: s.compareShort || s.compareText }
+    ];
+    rows.forEach(function (row, i) {
+      var baseY = cardY + 43 + i * 63;
+      out.push('<text x="' + (PAD + 30) + '" y="' + baseY + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(row.label) + '</text>');
+      out.push('<text x="' + (W - PAD - 30) + '" y="' + baseY + '" font-size="24" font-weight="800" fill="' + INK + '" text-anchor="end">' + esc(row.value) + '</text>');
+    });
+
+    /* 푸터 */
+    out.push('<line x1="' + PAD + '" y1="1342" x2="' + (W - PAD) + '" y2="1342" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + PAD + '" y="1384" font-size="25" font-weight="700" fill="' + strong + '">오늘도 한 걸음, NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="1384" font-size="20" font-weight="600" fill="' + MUTE + '" text-anchor="end">dth99280-kgh.github.io/noah-daily</text>');
+
+    out.push('</svg>');
+    return out.join('');
+  }
+
   /* ── SVG → PNG ─────────────────────────────────────── */
   function rasterize(svg, cb) {
     var img = new Image();
@@ -328,6 +499,45 @@
     });
   }
 
+  /* 1.12.0: 이번 달 리포트 카드 PNG (오늘의 달성 카드와 같은 캔버스 굽기 흐름) */
+  function monthPng(state, cb) {
+    var ready = (ND.Art && ND.Art.ensureCharImages)
+      ? ND.Art.ensureCharImages(state && state.inventory ? state.inventory.equipped : null,
+          state && state.profile ? state.profile.characterId : null)
+      : Promise.resolve(true);
+    var promise = ready.then(function () {
+      return new Promise(function (resolve, reject) {
+        var svg;
+        try { svg = buildMonth(state); } catch (e) { reject(e); return; }
+        rasterize(svg, function (err, canvas) {
+          if (err) { reject(err); return; }
+          var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
+          function okBlob(blob) {
+            info.blob = blob;
+            info.bytes = blob ? blob.size : 0;
+            try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
+            resolve(info);
+          }
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
+          } else {
+            okBlob(null);
+            info.dataUrl = canvas.toDataURL('image/png');
+          }
+        });
+      });
+    });
+    if (cb) {
+      promise.then(function (r) { cb(null, r); }, function (e) { cb(e); });
+    }
+    return promise;
+  }
+
+  function monthFileName(state) {
+    var r = monthStats(state);
+    return 'noah-daily-month-' + r.year + '-' + ('0' + (r.month + 1)).slice(-2) + '.png';
+  }
+
   /* 기기 공유 시트가 파일 공유를 지원하는지 */
   function canSystemShare() {
     try {
@@ -362,6 +572,10 @@
     download: download,
     fileName: fileName,
     canSystemShare: canSystemShare,
-    systemShare: systemShare
+    systemShare: systemShare,
+    monthStats: monthStats,
+    buildMonth: buildMonth,
+    monthPng: monthPng,
+    monthFileName: monthFileName
   };
 })();

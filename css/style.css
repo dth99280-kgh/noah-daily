@@ -3181,3 +3181,147 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   .mood-dist__row { grid-template-columns: 20px 30px 1fr 34px; gap: 6px; }
   .task-focus { width: 38px; }
 }
+
+/* ── 1.12.0: 한글 줄바꿈 디테일 · 이번 달 리포트 ─────────────────── */
+/* 단어 중간 줄바꿈(「밤이에 / 요」)과 한 글자 고아 줄을 막습니다.
+ * keep-all: 띄어쓰기에서만 줄을 바꿈 · overflow-wrap: 아주 긴 낱말만 예외로 접음
+ * balance: 여러 줄 제목·문장의 줄 길이를 고르게 · pretty: 마지막 줄 고아 낱말 완화 */
+.topbar__title,
+.topbar__sub,
+.season-card__title,
+.season-card__desc,
+.review-hero__line,
+.review-hero__quote,
+.hero__bubble,
+.room-bubble,
+.week-link__title,
+.week-link__sub,
+.month-cmp__text,
+.month-cmp__sub,
+.empty__title,
+.empty__desc,
+.preset-empty,
+.preset-sec__hint,
+.record-card__note,
+.note-card__text,
+.review-stat__sub,
+.section-head h2,
+.habit-stat__title,
+.cat-stat__best,
+.mood-dist__top,
+.modal__title,
+.modal__sub,
+.field__hint,
+.toast,
+.toast__text,
+.goal-item__reason,
+.goal-row__meta,
+.wr-note,
+.muted,
+.share-chip {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.topbar__title,
+.topbar__sub,
+.season-card__title,
+.season-card__desc,
+.review-hero__line,
+.review-hero__quote,
+.hero__bubble,
+.room-bubble,
+.week-link__title,
+.week-link__sub,
+.month-cmp__text,
+.month-cmp__sub,
+.empty__title,
+.empty__desc,
+.preset-empty,
+.review-stat__sub,
+.habit-stat__title,
+.cat-stat__best,
+.mood-dist__top,
+.modal__title,
+.modal__sub,
+.toast__text,
+.muted.text-sm,
+.field__hint,
+.setting-row__desc,
+.ach-row__desc {
+  text-wrap: balance;
+}
+.wr-note,
+.review-foot-note,
+.preset-sec__hint,
+.record-card__note,
+.note-card__text {
+  text-wrap: pretty;
+}
+
+/* 이번 달 리포트 입구 카드 (통계 탭) */
+.month-link {
+  background: linear-gradient(135deg, var(--brand-tint) 0%, var(--surface) 58%, var(--brand-tint) 140%);
+  border-color: var(--brand-soft);
+}
+.month-link .week-link__sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+}
+.month-link .ic:last-child { flex: 0 0 auto; color: var(--text-mute); }
+
+/* 이번 달 리포트 모달: 지난달 같은 기간 비교 한 줄 */
+.month-cmp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--brand-soft);
+  background: var(--brand-tint);
+  min-width: 0;
+}
+.month-cmp.is-none { border-color: var(--line); background: var(--surface-2); }
+.month-cmp__icon { flex: 0 0 auto; font-size: 19px; line-height: 1; }
+.month-cmp__body { display: grid; gap: 2px; min-width: 0; }
+.month-cmp__text { font-size: 13px; font-weight: 850; color: var(--text); letter-spacing: -0.01em; line-height: 1.4; }
+.month-cmp__sub { font-size: 11px; font-weight: 650; color: var(--text-mute); line-height: 1.45; }
+.month-mood-top { margin: 8px 0 0; font-size: 11.5px; font-weight: 650; color: var(--text-mute); line-height: 1.5; }
+.month-mood-top b { color: var(--text); font-weight: 850; }
+
+@media (max-width: 360px) {
+  /* 320: 습관별 기록 — 제목과 수치·수정 버튼을 위아래로 나눠 제목이 잘리지 않게 */
+  .habit-stat { grid-template-columns: 1fr; }
+  .habit-stat .row { justify-content: space-between; }
+  /* 320: 방 테마 세트 카드 버튼 — 아이콘을 빼고 한 줄 유지 (「미리 / 보기」 줄바꿈 방지) */
+  .set-card__actions .btn { gap: 0; padding: 0 4px; white-space: nowrap; }
+  .set-card__actions .btn .ic { display: none; }
+  .month-cmp { padding: 10px 12px; gap: 8px; }
+}
+
+/* 1.12.0: 긴 안내 문구도 단어 중간에서 끊지 않도록 (앞 줄바꿈 목록 보강) */
+.review-foot-note,
+.month-mood-top,
+.goal-empty,
+.share-loading .strong,
+.review-empty__desc {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.review-foot-note,
+.month-mood-top,
+.goal-empty,
+.review-empty__desc {
+  text-wrap: pretty;
+}
+
+/* 1.12.0: 앱 화면·모달·토스트의 모든 한글 문장은 낱말 단위로 줄을 바꿉니다 (단어 중간 줄바꿈 0).
+ * 아주 긴 낱말(URL 등)은 overflow-wrap: anywhere 로만 예외 접힘. */
+#screen,
+.modal,
+.toast {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

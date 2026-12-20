@@ -3199,6 +3199,150 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   .task-focus { width: 38px; }
 }
 
+/* ── 1.12.0: 한글 줄바꿈 디테일 · 이번 달 리포트 ─────────────────── */
+/* 단어 중간 줄바꿈(「밤이에 / 요」)과 한 글자 고아 줄을 막습니다.
+ * keep-all: 띄어쓰기에서만 줄을 바꿈 · overflow-wrap: 아주 긴 낱말만 예외로 접음
+ * balance: 여러 줄 제목·문장의 줄 길이를 고르게 · pretty: 마지막 줄 고아 낱말 완화 */
+.topbar__title,
+.topbar__sub,
+.season-card__title,
+.season-card__desc,
+.review-hero__line,
+.review-hero__quote,
+.hero__bubble,
+.room-bubble,
+.week-link__title,
+.week-link__sub,
+.month-cmp__text,
+.month-cmp__sub,
+.empty__title,
+.empty__desc,
+.preset-empty,
+.preset-sec__hint,
+.record-card__note,
+.note-card__text,
+.review-stat__sub,
+.section-head h2,
+.habit-stat__title,
+.cat-stat__best,
+.mood-dist__top,
+.modal__title,
+.modal__sub,
+.field__hint,
+.toast,
+.toast__text,
+.goal-item__reason,
+.goal-row__meta,
+.wr-note,
+.muted,
+.share-chip {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.topbar__title,
+.topbar__sub,
+.season-card__title,
+.season-card__desc,
+.review-hero__line,
+.review-hero__quote,
+.hero__bubble,
+.room-bubble,
+.week-link__title,
+.week-link__sub,
+.month-cmp__text,
+.month-cmp__sub,
+.empty__title,
+.empty__desc,
+.preset-empty,
+.review-stat__sub,
+.habit-stat__title,
+.cat-stat__best,
+.mood-dist__top,
+.modal__title,
+.modal__sub,
+.toast__text,
+.muted.text-sm,
+.field__hint,
+.setting-row__desc,
+.ach-row__desc {
+  text-wrap: balance;
+}
+.wr-note,
+.review-foot-note,
+.preset-sec__hint,
+.record-card__note,
+.note-card__text {
+  text-wrap: pretty;
+}
+
+/* 이번 달 리포트 입구 카드 (통계 탭) */
+.month-link {
+  background: linear-gradient(135deg, var(--brand-tint) 0%, var(--surface) 58%, var(--brand-tint) 140%);
+  border-color: var(--brand-soft);
+}
+.month-link .week-link__sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+}
+.month-link .ic:last-child { flex: 0 0 auto; color: var(--text-mute); }
+
+/* 이번 달 리포트 모달: 지난달 같은 기간 비교 한 줄 */
+.month-cmp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--brand-soft);
+  background: var(--brand-tint);
+  min-width: 0;
+}
+.month-cmp.is-none { border-color: var(--line); background: var(--surface-2); }
+.month-cmp__icon { flex: 0 0 auto; font-size: 19px; line-height: 1; }
+.month-cmp__body { display: grid; gap: 2px; min-width: 0; }
+.month-cmp__text { font-size: 13px; font-weight: 850; color: var(--text); letter-spacing: -0.01em; line-height: 1.4; }
+.month-cmp__sub { font-size: 11px; font-weight: 650; color: var(--text-mute); line-height: 1.45; }
+.month-mood-top { margin: 8px 0 0; font-size: 11.5px; font-weight: 650; color: var(--text-mute); line-height: 1.5; }
+.month-mood-top b { color: var(--text); font-weight: 850; }
+
+@media (max-width: 360px) {
+  /* 320: 습관별 기록 — 제목과 수치·수정 버튼을 위아래로 나눠 제목이 잘리지 않게 */
+  .habit-stat { grid-template-columns: 1fr; }
+  .habit-stat .row { justify-content: space-between; }
+  /* 320: 방 테마 세트 카드 버튼 — 아이콘을 빼고 한 줄 유지 (「미리 / 보기」 줄바꿈 방지) */
+  .set-card__actions .btn { gap: 0; padding: 0 4px; white-space: nowrap; }
+  .set-card__actions .btn .ic { display: none; }
+  .month-cmp { padding: 10px 12px; gap: 8px; }
+}
+
+/* 1.12.0: 긴 안내 문구도 단어 중간에서 끊지 않도록 (앞 줄바꿈 목록 보강) */
+.review-foot-note,
+.month-mood-top,
+.goal-empty,
+.share-loading .strong,
+.review-empty__desc {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.review-foot-note,
+.month-mood-top,
+.goal-empty,
+.review-empty__desc {
+  text-wrap: pretty;
+}
+
+/* 1.12.0: 앱 화면·모달·토스트의 모든 한글 문장은 낱말 단위로 줄을 바꿉니다 (단어 중간 줄바꿈 0).
+ * 아주 긴 낱말(URL 등)은 overflow-wrap: anywhere 로만 예외 접힘. */
+#screen,
+.modal,
+.toast {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 </style>
 </head>
 <body>
@@ -3307,7 +3451,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.11.0',
+    version: '1.12.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -5571,16 +5715,9 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       };
     },
 
-    /* ── 이번 달 할 일 카테고리별 완료율 ──────────────── */
-    categoryMonthStats: function (state, year, month) {
-      var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
-      var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
-      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-      var from = y + '-' + pad(m + 1) + '-01';
-      var to = y + '-' + pad(m + 1) + '-' + pad(new Date(y, m + 1, 0).getDate());
-      var today = todayKey();
-      if (today < to) to = today; /* 아직 오지 않은 날은 모수에서 뺍니다 */
-      var list = from > to ? [] : Logic.tasksInRange(state, from, to);
+    /* ── 할 일 카테고리별 완료율 (기간 지정 · 1.12.0에서 분리) ── */
+    categoryRangeStats: function (state, from, to) {
+      var list = (from && to && from <= to) ? Logic.tasksInRange(state, from, to) : [];
       var by = {};
       list.forEach(function (t) {
         var id = t.category || 'etc';
@@ -5603,9 +5740,22 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       });
       var total = 0, done = 0;
       rows.forEach(function (r) { total += r.total; done += r.done; });
+      return { from: from, to: to, rows: rows, total: total, done: done, rate: total ? done / total : 0 };
+    },
+
+    /* ── 이번 달 할 일 카테고리별 완료율 ──────────────── */
+    categoryMonthStats: function (state, year, month) {
+      var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
+      var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var from = y + '-' + pad(m + 1) + '-01';
+      var to = y + '-' + pad(m + 1) + '-' + pad(new Date(y, m + 1, 0).getDate());
+      var today = todayKey();
+      if (today < to) to = today; /* 아직 오지 않은 날은 모수에서 뺍니다 */
+      var res = Logic.categoryRangeStats(state, from, to);
       return {
-        year: y, month: m, from: from, to: to, rows: rows, total: total, done: done,
-        rate: total ? done / total : 0
+        year: y, month: m, from: from, to: to, rows: res.rows, total: res.total, done: res.done,
+        rate: res.rate
       };
     },
 
@@ -5819,6 +5969,173 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         currentStreak: Logic.dayStreak(state),
         bestDay: bestDay
       };
+    },
+
+    /* ── 이번 달 리포트 (1.12.0) ──────────────────────────
+     * 새 저장 필드 없이 기존 기록(할 일·습관·기분·일기)만 계산합니다.
+     * asOfKey는 기준 날짜(기본 오늘) — 1일·말일 경계를 확인할 때 씁니다. */
+    monthPeriod: function (state, year, month, uptoDay) {
+      var last = new Date(year, month + 1, 0).getDate();
+      var day = Math.max(0, Math.min(last, Number(uptoDay) || 0));
+      var days = [];
+      var totalAll = 0, totalDone = 0, tasksTotal = 0, tasksDone = 0, habitsTotal = 0, habitsDone = 0;
+      var activeDays = 0, perfectDays = 0, scheduledDays = 0, rateSum = 0;
+      var bestStreak = 0, run = 0;
+      var wdDone = [0, 0, 0, 0, 0, 0, 0];
+      for (var i = 1; i <= day; i++) {
+        var k = year + '-' + pad2(month + 1) + '-' + pad2(i);
+        var s = Logic.routineStats(state, k);
+        var wd = parseKey(k).getDay();
+        var level = 0;
+        if (s.total > 0 && s.done > 0) level = Math.max(1, Math.min(4, Math.round(s.rate * 4)));
+        days.push({
+          key: k, day: i, wd: wd, weekday: ND.WEEKDAYS[wd],
+          total: s.total, done: s.done, rate: s.rate, level: level,
+          tasksTotal: s.tasksTotal, tasksDone: s.tasksDone,
+          habitsTotal: s.habitsTotal, habitsDone: s.habitsDone
+        });
+        totalAll += s.total; totalDone += s.done;
+        tasksTotal += s.tasksTotal; tasksDone += s.tasksDone;
+        habitsTotal += s.habitsTotal; habitsDone += s.habitsDone;
+        if (s.total > 0) { scheduledDays++; rateSum += s.rate; }
+        if (s.done > 0) { activeDays++; run++; if (run > bestStreak) bestStreak = run; } else { run = 0; }
+        /* 달력 히트맵 요약의 '완벽한 날'과 같은 기준 — 4단계(달성률 87.5% 이상) */
+        if (s.total > 0 && level === 4) perfectDays++;
+        wdDone[wd] += s.done;
+      }
+      var bestWeekday = null;
+      for (var w = 0; w < 7; w++) {
+        if (wdDone[w] > 0 && (!bestWeekday || wdDone[w] > bestWeekday.done)) {
+          bestWeekday = { wd: w, label: ND.WEEKDAYS[w], done: wdDone[w] };
+        }
+      }
+      return {
+        year: year, month: month, lastDay: last, dayCount: day,
+        from: year + '-' + pad2(month + 1) + '-01',
+        to: year + '-' + pad2(month + 1) + '-' + pad2(day || 1),
+        days: days, total: totalAll, done: totalDone,
+        rate: totalAll ? totalDone / totalAll : 0,
+        avgRate: scheduledDays ? rateSum / scheduledDays : 0,
+        scheduledDays: scheduledDays, activeDays: activeDays, perfectDays: perfectDays,
+        bestStreak: bestStreak, bestWeekday: bestWeekday, wdDone: wdDone,
+        tasksTotal: tasksTotal, tasksDone: tasksDone, habitsTotal: habitsTotal, habitsDone: habitsDone
+      };
+    },
+
+    monthReport: function (state, year, month, asOfKey) {
+      var today = asOfKey || todayKey();
+      var tp = parseKey(today);
+      var y = (year === undefined || year === null) ? tp.getFullYear() : Number(year);
+      var m = (month === undefined || month === null) ? tp.getMonth() : Number(month);
+      var last = new Date(y, m + 1, 0).getDate();
+      var first = y + '-' + pad2(m + 1) + '-01';
+      var isFuture = first > today;
+      var isThisMonth = (y === tp.getFullYear() && m === tp.getMonth());
+      var uptoDay = isFuture ? 0 : (isThisMonth ? Math.min(last, tp.getDate()) : last);
+      var cur = Logic.monthPeriod(state, y, m, uptoDay);
+      cur.monthLabel = (m + 1) + '월';
+      cur.uptoDay = cur.dayCount;
+      cur.isThisMonth = isThisMonth;
+      cur.isFuture = isFuture;
+
+      /* 지난달 같은 기간(1일~같은 날짜, 말일 보정은 monthPeriod가 합니다) */
+      var py = m === 0 ? y - 1 : y;
+      var pm = m === 0 ? 11 : m - 1;
+      var prevLast = new Date(py, pm + 1, 0).getDate();
+      /* 이번 달이 아직 진행 중이면 같은 날짜까지, 다 지난 달이면 지난달 전체와 비교합니다 */
+      var prevDay = cur.dayCount >= cur.lastDay ? prevLast : Math.min(cur.dayCount, prevLast);
+      var prev = Logic.monthPeriod(state, py, pm, prevDay);
+      prev.monthLabel = (pm + 1) + '월';
+
+      /* 기분 · 일기 */
+      var moodCounts = {}, moodTotal = 0, moodSum = 0, diaryDays = 0;
+      Object.keys(state.logs).forEach(function (k) {
+        if (k < cur.from || k > cur.to) return;
+        var rec = state.logs[k];
+        if (!rec) return;
+        if (rec.mood && ND.moodByValue(Number(rec.mood))) {
+          var v = Number(rec.mood);
+          moodCounts[v] = (moodCounts[v] || 0) + 1;
+          moodTotal++; moodSum += v;
+        }
+        if (rec.note && rec.note.trim()) diaryDays++;
+      });
+      var moodRows = ND.MOODS.map(function (mo) {
+        var c = moodCounts[mo.value] || 0;
+        return {
+          value: mo.value, label: mo.label, short: mo.short, emoji: mo.emoji, color: mo.color,
+          count: c, ratio: moodTotal ? c / moodTotal : 0
+        };
+      });
+      var topMood = null;
+      moodRows.forEach(function (row) { if (row.count > 0 && (!topMood || row.count > topMood.count)) topMood = row; });
+      cur.moods = { total: moodTotal, average: moodTotal ? moodSum / moodTotal : 0, top: topMood, rows: moodRows };
+      cur.diaryDays = diaryDays;
+
+      /* 카테고리 */
+      var cats = cur.dayCount ? Logic.categoryRangeStats(state, cur.from, cur.to) : { rows: [], total: 0, done: 0, rate: 0 };
+      cur.categories = cats.rows;
+      cur.topCategory = (cats.rows.length && cats.rows[0].rate > 0) ? cats.rows[0] : null;
+
+      cur.hasData = cur.total > 0 || moodTotal > 0 || diaryDays > 0;
+      cur.records = cur.done + moodTotal + diaryDays;
+      cur.compare = Logic.monthCompare(cur, prev);
+      return cur;
+    },
+
+    /* 지난달 같은 기간과 한 줄 비교: 「지난달보다 달성률 +12%p · 완료 +8개」 */
+    monthCompare: function (cur, prev) {
+      var prevLabel = prev.monthLabel + ' 1일' + (prev.dayCount > 1 ? '~' + prev.dayCount + '일' : '');
+      var base = {
+        prevLabel: prevLabel, prevDayCount: prev.dayCount,
+        prevAvgPct: Math.round(prev.avgRate * 100), prevDone: prev.done,
+        prevTotal: prev.total, prevHasData: prev.total > 0
+      };
+      if (!prev.total) {
+        base.hasPrev = false;
+        base.text = '지난달 같은 기간에는 기록이 없어 비교할 수 없어요.';
+        base.rateDiff = 0; base.doneDiff = 0; base.short = '지난달 기록 없음';
+        return base;
+      }
+      var rateDiff = Math.round((cur.avgRate - prev.avgRate) * 100);
+      var doneDiff = cur.done - prev.done;
+      var ratePart = rateDiff > 0 ? '+' + rateDiff + '%p' : (rateDiff < 0 ? rateDiff + '%p' : '그대로');
+      var donePart = doneDiff > 0 ? '+' + doneDiff + '개' : (doneDiff < 0 ? doneDiff + '개' : '그대로');
+      base.hasPrev = true;
+      base.rateDiff = rateDiff;
+      base.doneDiff = doneDiff;
+      base.text = '지난달보다 달성률 ' + ratePart + ' · 완료 ' + donePart;
+      base.short = '달성률 ' + ratePart + ' · 완료 ' + donePart;
+      return base;
+    },
+
+    /* 이번 달 한 줄 총평 — 조건별 문구 8종 */
+    monthReportLine: function (report) {
+      var ml = report.monthLabel || ((report.month + 1) + '월');
+      if (!report.hasData) {
+        return { emoji: '🌱', text: ml + '은 아직 기록이 없어요. 작은 실천 하나로 시작해 볼까요?' };
+      }
+      var p = Math.round(report.avgRate * 100);
+      if (report.scheduledDays >= 5 && report.avgRate >= 0.8) {
+        return { emoji: '🏆', text: '이번 달 루틴 달성률 ' + p + '%! 스스로와의 약속을 정말 잘 지켰어요.' };
+      }
+      if (report.bestStreak >= 7) {
+        return { emoji: '🔥', text: '최고 ' + report.bestStreak + '일 연속 달성! 꾸준함이 한 달을 만들었어요.' };
+      }
+      if (report.perfectDays >= 3) {
+        return { emoji: '✨', text: '완벽한 날이 ' + report.perfectDays + '일! 루틴을 다 해낸 날이 많았어요.' };
+      }
+      if (report.topCategory && report.topCategory.rate >= 0.8 && report.topCategory.done >= 3) {
+        var tc = report.topCategory;
+        return { emoji: '💪', text: '가장 잘 지킨 건 ' + tc.icon + ' ' + tc.label + '. ' + Math.round(tc.rate * 100) + '% 달성했어요.' };
+      }
+      if (report.moods.total >= 5 && report.moods.average >= 4) {
+        return { emoji: '🫧', text: '기분 좋은 날이 많았어요. 마음까지 잘 챙긴 한 달이었네요.' };
+      }
+      if (report.done > 0) {
+        return { emoji: '🌿', text: '완료 ' + report.done + '개. 작은 실천이 모여 한 달이 됐어요.' };
+      }
+      return { emoji: '🌱', text: '이번 달은 시작 단계예요. 하나만 완료해도 달라지기 시작해요.' };
     },
 
     /* ── 연속 달성 배지 (중복 없이 1회씩) ────────────── */
@@ -8432,6 +8749,177 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     return out.join('');
   }
 
+  /* ── 1.12.0 이번 달 리포트 카드 (1080×1440) ────────────── */
+  function monthStats(state) {
+    var L = ND.Logic;
+    var r = L.monthReport(state);
+    var line = L.monthReportLine(r);
+    var ch = ND.characterById(state.profile.characterId);
+    var lv = ND.levelInfo(state.progress.xp);
+    var m = r.moods.top;
+    return {
+      year: r.year, month: r.month, monthLabel: r.monthLabel,
+      shortMonth: r.year + '.' + ('0' + (r.month + 1)).slice(-2),
+      fromLabel: r.monthLabel + ' 1일' + (r.uptoDay > 1 ? ' ~ ' + r.uptoDay + '일' : ''),
+      rangeTitle: r.year + '년 ' + r.monthLabel + ' 1일' + (r.uptoDay > 1 ? ' ~ ' + r.uptoDay + '일' : '') + ' 기록',
+      hasData: r.hasData,
+      avgRate: r.avgRate, avgPct: Math.round(r.avgRate * 100),
+      done: r.done, tasksDone: r.tasksDone, habitsDone: r.habitsDone,
+      perfectDays: r.perfectDays, bestStreak: r.bestStreak, activeDays: r.activeDays,
+      bestWeekday: r.bestWeekday,
+      topCategory: r.topCategory,
+      mood: m ? { value: m.value, label: m.label, short: m.short, emoji: m.emoji, color: m.color, count: m.count, total: r.moods.total } : null,
+      lineEmoji: line.emoji, lineText: line.text,
+      compareText: r.compare.text, compareShort: r.compare.short, compareHasPrev: r.compare.hasPrev,
+      characterId: ch.id, species: ch.species,
+      characterName: state.profile.characterName || ch.defaultName,
+      level: lv.level, points: state.progress.points
+    };
+  }
+
+  /* SVG <text>는 자동 줄바꿈이 없어 단어 경계에서 직접 나눕니다 (한글 단어 안에서 끊지 않음) */
+  function wrapLines(text, maxLen, maxLines) {
+    var words = String(text || '').split(/\s+/).filter(Boolean);
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      if (!cur) cur = w;
+      else if ((cur + ' ' + w).length <= maxLen) cur += ' ' + w;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      lines[maxLines - 1] = clip(lines[maxLines - 1], maxLen - 1);
+    }
+    return lines;
+  }
+
+  function buildMonth(state) {
+    var s = monthStats(state);
+    var pal = paletteOf(state);
+    var l = pal.light;
+    var brand = l.brand, strong = l.strong, soft = l.soft, tint = l.tint, ink = l.ink;
+    var uid = 'm' + Math.random().toString(36).slice(2, 8);
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(FONT) + '">');
+    out.push('<defs>' +
+      '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFDFA"/>' +
+      '<stop offset="52%" stop-color="#FFF9F3"/>' +
+      '<stop offset="100%" stop-color="' + tint + '"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="' + uid + 'hero" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFFFF"/>' +
+      '<stop offset="100%" stop-color="' + soft + '"/>' +
+      '</linearGradient>' +
+      '</defs>');
+
+    /* 배경 */
+    out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'bg)"/>');
+    out.push('<circle cx="985" cy="70" r="215" fill="' + soft + '" opacity="0.55"/>');
+    out.push('<circle cx="60" cy="1345" r="180" fill="' + soft + '" opacity="0.5"/>');
+    out.push('<circle cx="1010" cy="1230" r="86" fill="' + brand + '" opacity="0.10"/>');
+    out.push('<rect x="26" y="26" width="' + (W - 52) + '" height="' + (H - 52) + '" rx="46" fill="none" stroke="' + brand + '" stroke-opacity="0.20" stroke-width="3"/>');
+
+    /* 상단 브랜드 · 달 */
+    out.push('<rect x="' + PAD + '" y="72" width="252" height="56" rx="28" fill="' + brand + '"/>');
+    out.push('<text x="' + (PAD + 126) + '" y="110" font-size="27" font-weight="700" fill="' + l.onBrand + '" text-anchor="middle" letter-spacing="1.5">NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="110" font-size="26" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + esc(s.shortMonth) + '</text>');
+
+    out.push('<text x="' + PAD + '" y="228" font-size="66" font-weight="800" fill="' + INK + '" letter-spacing="-1">' + esc(s.monthLabel + ' 리포트') + '</text>');
+    out.push('<text x="' + PAD + '" y="274" font-size="27" font-weight="600" fill="' + MUTE + '">' + esc(s.rangeTitle) + '</text>');
+
+    /* 캐릭터 패널 */
+    var panelY = 316, panelH = 402;
+    out.push('<rect x="' + PAD + '" y="' + (panelY + 10) + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="' + ink + '" opacity="0.06"/>');
+    out.push('<rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="url(#' + uid + 'hero)" stroke="' + brand + '" stroke-opacity="0.22" stroke-width="2"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="#FFFFFF" opacity="0.75"/>');
+    out.push('<circle cx="' + (PAD + 205) + '" cy="' + (panelY + 200) + '" r="150" fill="' + brand + '" opacity="0.07"/>');
+    var portrait = ND.Art.portraitSvg(s.characterId, {
+      expression: s.hasData && s.avgPct >= 80 ? 'celebrate' : 'happy',
+      pose: 'idle',
+      equipped: state.inventory.equipped,
+      flat: true,
+      reduced: true,
+      embed: true
+    });
+    var pw = 300, ph = Math.round(pw * 210 / 200);
+    var px = PAD + 205 - pw / 2;
+    var py = panelY + 200 - ph / 2 + 6;
+    out.push(portrait.replace('<svg ', '<svg x="' + Math.round(px) + '" y="' + Math.round(py) + '" width="' + pw + '" height="' + ph + '" '));
+
+    var infoX = PAD + 400;
+    out.push('<text x="' + infoX + '" y="' + (panelY + 96) + '" font-size="46" font-weight="800" fill="' + INK + '">' + esc(clip(s.characterName, 10)) + '</text>');
+    out.push('<rect x="' + infoX + '" y="' + (panelY + 118) + '" width="132" height="44" rx="22" fill="' + strong + '"/>');
+    out.push('<text x="' + (infoX + 66) + '" y="' + (panelY + 148) + '" font-size="25" font-weight="800" fill="#FFFFFF" text-anchor="middle">Lv.' + s.level + '</text>');
+    out.push('<text x="' + (infoX + 152) + '" y="' + (panelY + 148) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(s.species) + '</text>');
+
+    out.push('<line x1="' + infoX + '" y1="' + (panelY + 192) + '" x2="' + (W - PAD - 36) + '" y2="' + (panelY + 192) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + infoX + '" y="' + (panelY + 234) + '" font-size="23" font-weight="700" fill="' + MUTE + '">이번 달 기분</text>');
+    if (s.mood) {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 296) + '" r="28" fill="' + s.mood.color + '" opacity="0.18"/>');
+      out.push('<text x="' + (infoX + 28) + '" y="' + (panelY + 307) + '" font-size="34" text-anchor="middle">' + esc(s.mood.emoji) + '</text>');
+      out.push('<text x="' + (infoX + 70) + '" y="' + (panelY + 307) + '" font-size="30" font-weight="800" fill="' + INK + '">' + esc(s.mood.label) + '</text>');
+    } else {
+      out.push('<circle cx="' + (infoX + 28) + '" cy="' + (panelY + 296) + '" r="24" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (infoX + 70) + '" y="' + (panelY + 307) + '" font-size="28" font-weight="700" fill="' + MUTE + '">기분 기록 없음</text>');
+    }
+    var streakText = s.bestStreak > 0 ? '최고 ' + s.bestStreak + '일 연속' : '연속 기록 없음';
+    out.push('<rect x="' + (W - PAD - 36 - 246) + '" y="' + (panelY + 270) + '" width="246" height="52" rx="26" fill="' + soft + '"/>');
+    out.push('<text x="' + (W - PAD - 36 - 123) + '" y="' + (panelY + 304) + '" font-size="24" font-weight="800" fill="' + ink + '" text-anchor="middle">' + esc(streakText) + '</text>');
+
+    /* 수치 타일: 루틴 달성률 · 완료 · 완벽한 날 */
+    var tileY = 748, tileH = 142, gap = 20;
+    var tileW = Math.floor((INNER - gap * 2) / 3);
+    var tiles = [
+      { label: '루틴 달성률', value: String(s.avgPct), sub: '%' },
+      { label: '완료', value: num(s.done), sub: '개' },
+      { label: '완벽한 날', value: String(s.perfectDays), sub: '일' }
+    ];
+    tiles.forEach(function (tile, i) {
+      var x = PAD + i * (tileW + gap);
+      out.push('<rect x="' + x + '" y="' + (tileY + 8) + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="' + ink + '" opacity="0.05"/>');
+      out.push('<rect x="' + x + '" y="' + tileY + '" width="' + tileW + '" height="' + tileH + '" rx="34" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 52) + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(tile.label) + '</text>');
+      out.push('<text x="' + (x + 32) + '" y="' + (tileY + 116) + '" font-size="52" font-weight="800" fill="' + INK + '">' + esc(tile.value) +
+        '<tspan font-size="26" font-weight="700" fill="' + MUTE + '">' + (tile.sub === '%' ? '' : ' ') + esc(tile.sub) + '</tspan></text>');
+    });
+
+    /* 한 줄 총평 */
+    var boxY = 918, boxH = 178;
+    out.push('<rect x="' + PAD + '" y="' + boxY + '" width="' + INNER + '" height="' + boxH + '" rx="36" fill="' + soft + '" opacity="0.72"/>');
+    out.push('<text x="' + (PAD + 32) + '" y="' + (boxY + 48) + '" font-size="21" font-weight="700" fill="' + ink + '">이번 달 한 줄 총평</text>');
+    out.push('<text x="' + (PAD + 34) + '" y="' + (boxY + 118) + '" font-size="44">' + esc(s.lineEmoji) + '</text>');
+    var lines = wrapLines(s.lineText, 22, 2);
+    lines.forEach(function (ln, i) {
+      out.push('<text x="' + (PAD + 100) + '" y="' + (boxY + 108 + i * 48) + '" font-size="33" font-weight="800" fill="' + INK + '">' + esc(ln) + '</text>');
+    });
+
+    /* 요약 카드: 카테고리 · 요일 · 지난달 비교 */
+    var cardY = 1116, cardH = 190;
+    out.push('<rect x="' + PAD + '" y="' + cardY + '" width="' + INNER + '" height="' + cardH + '" rx="30" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<line x1="' + (PAD + 30) + '" y1="' + (cardY + 64) + '" x2="' + (W - PAD - 30) + '" y2="' + (cardY + 64) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<line x1="' + (PAD + 30) + '" y1="' + (cardY + 127) + '" x2="' + (W - PAD - 30) + '" y2="' + (cardY + 127) + '" stroke="' + LINE + '" stroke-width="2"/>');
+    var rows = [
+      { label: '가장 잘 지킨 카테고리', value: s.topCategory ? s.topCategory.icon + ' ' + s.topCategory.label + ' ' + Math.round(s.topCategory.rate * 100) + '%' : '–' },
+      { label: '가장 활발한 요일', value: s.bestWeekday ? s.bestWeekday.label + '요일 · ' + s.bestWeekday.done + '개' : '–' },
+      { label: '지난달 비교', value: s.compareShort || s.compareText }
+    ];
+    rows.forEach(function (row, i) {
+      var baseY = cardY + 43 + i * 63;
+      out.push('<text x="' + (PAD + 30) + '" y="' + baseY + '" font-size="23" font-weight="700" fill="' + MUTE + '">' + esc(row.label) + '</text>');
+      out.push('<text x="' + (W - PAD - 30) + '" y="' + baseY + '" font-size="24" font-weight="800" fill="' + INK + '" text-anchor="end">' + esc(row.value) + '</text>');
+    });
+
+    /* 푸터 */
+    out.push('<line x1="' + PAD + '" y1="1342" x2="' + (W - PAD) + '" y2="1342" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + PAD + '" y="1384" font-size="25" font-weight="700" fill="' + strong + '">오늘도 한 걸음, NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="1384" font-size="20" font-weight="600" fill="' + MUTE + '" text-anchor="end">dth99280-kgh.github.io/noah-daily</text>');
+
+    out.push('</svg>');
+    return out.join('');
+  }
+
   /* ── SVG → PNG ─────────────────────────────────────── */
   function rasterize(svg, cb) {
     var img = new Image();
@@ -8509,6 +8997,45 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     });
   }
 
+  /* 1.12.0: 이번 달 리포트 카드 PNG (오늘의 달성 카드와 같은 캔버스 굽기 흐름) */
+  function monthPng(state, cb) {
+    var ready = (ND.Art && ND.Art.ensureCharImages)
+      ? ND.Art.ensureCharImages(state && state.inventory ? state.inventory.equipped : null,
+          state && state.profile ? state.profile.characterId : null)
+      : Promise.resolve(true);
+    var promise = ready.then(function () {
+      return new Promise(function (resolve, reject) {
+        var svg;
+        try { svg = buildMonth(state); } catch (e) { reject(e); return; }
+        rasterize(svg, function (err, canvas) {
+          if (err) { reject(err); return; }
+          var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
+          function okBlob(blob) {
+            info.blob = blob;
+            info.bytes = blob ? blob.size : 0;
+            try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
+            resolve(info);
+          }
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
+          } else {
+            okBlob(null);
+            info.dataUrl = canvas.toDataURL('image/png');
+          }
+        });
+      });
+    });
+    if (cb) {
+      promise.then(function (r) { cb(null, r); }, function (e) { cb(e); });
+    }
+    return promise;
+  }
+
+  function monthFileName(state) {
+    var r = monthStats(state);
+    return 'noah-daily-month-' + r.year + '-' + ('0' + (r.month + 1)).slice(-2) + '.png';
+  }
+
   /* 기기 공유 시트가 파일 공유를 지원하는지 */
   function canSystemShare() {
     try {
@@ -8543,7 +9070,11 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     download: download,
     fileName: fileName,
     canSystemShare: canSystemShare,
-    systemShare: systemShare
+    systemShare: systemShare,
+    monthStats: monthStats,
+    buildMonth: buildMonth,
+    monthPng: monthPng,
+    monthFileName: monthFileName
   };
 })();
 
@@ -8709,6 +9240,9 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     shopOwn: 'all',
     shopNewOnly: false,
     share: null,
+    monthReport: null,
+    monthShare: null,
+    monthToken: 0,
     reviewYear: ND.SEASON.reviewYear,
     reviewData: null,
     forceSeason: false,
@@ -9414,7 +9948,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       '<div class="muted text-sm">' + esc(ch.personality) + ' · ' + esc(ch.emotion) + '</div></div>' +
       '<span class="hero__points">' + icon('star', 'ic--sm ic--fill') + num(state.progress.points) + '</span></div>' +
       '<div class="xp"><div class="xp__bar"><i style="width:' + Math.round(lv.ratio * 100) + '%"></i></div>' +
-      '<div class="xp__labels"><span>' + num(lv.total) + ' XP</span><span>' + (lv.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(lv.remain)) + '</span></div></div>' +
+      '<div class="xp__labels"><span>' + num(lv.total) + ' XP</span><span>' + (lv.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(lv.remain) + ' XP') + '</span></div></div>' +
       '<div class="btn-row">' +
       '<button class="btn btn--soft btn--sm" type="button" data-act="char-pick-open">캐릭터 변경</button>' +
       '<button class="btn btn--ghost btn--sm" type="button" data-act="shop-open">상점 열기</button>' +
@@ -9867,6 +10401,9 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       '<div class="card mood-chart">' + moodChartSvg(moodSeries) +
       '<div class="mood-chart__axis"><span>' + esc(L.humanDate(moodSeries[0].key)) + '</span><span>오늘</span></div></div></section>';
 
+    /* 이번 달 리포트 입구 (1.12.0) — 이번 달 섹션(기분 분포·카테고리) 바로 위 */
+    html += monthLinkHtml();
+
     /* 이번 달 기분 분포 + 카테고리별 달성률 */
     html += moodDistHtml();
     html += categoryRateHtml();
@@ -9963,6 +10500,197 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       ? '<p class="cat-stat__best">가장 잘 지킨 카테고리는 <b>' + c.rows[0].icon + ' ' + esc(c.rows[0].label) + '</b> (' + Math.round(c.rows[0].rate * 100) + '%)이에요</p>'
       : '<p class="cat-stat__best">아직 완료한 할 일이 없어요. 하나만 끝내도 달라져요.</p>';
     return html + '<div class="card card--pad cat-rate">' + rows + best + '</div></section>';
+  }
+
+  /* ── 이번 달 리포트 (1.12.0) ────────────────────────────
+   * 통계 탭의 「이번 달 리포트 보기」 → 12월 1일~오늘 요약 · 지난달 같은 기간 비교 ·
+   * 한 줄 총평 · 1080×1440 공유 카드(별도 미리보기 시트의 PNG 저장). */
+  function monthLinkHtml() {
+    var r = L.monthReport(state);
+    var range = r.monthLabel + ' 1일' + (r.uptoDay > 1 ? '~' + r.uptoDay + '일' : '');
+    var sub = r.hasData
+      ? '루틴 달성률 ' + pct(r.avgRate) + '% · 완료 ' + r.done + '개 · 완벽한 날 ' + r.perfectDays + '일'
+      : '아직 기록이 없어요 · 첫 실천을 남겨 볼까요?';
+    return '<section class="section" id="month-report-link">' +
+      '<div class="section-head"><h2>이번 달 리포트</h2><span class="muted">' + esc(range) + ' · 지난달 비교</span></div>' +
+      '<button class="week-link month-link" type="button" data-act="month-report-open">' +
+      '<span class="week-link__icon" aria-hidden="true">🗓️</span>' +
+      '<span class="week-link__body"><span class="week-link__title">이번 달 리포트 보기</span>' +
+      '<span class="week-link__sub">' + esc(sub) + '</span></span>' +
+      icon('right') + '</button></section>';
+  }
+
+  function monthRangeLabel(r) {
+    return r.monthLabel + ' 1일' + (r.uptoDay > 1 ? '~' + r.uptoDay + '일' : '');
+  }
+
+  function monthMoodBlock(r) {
+    var m = r.moods;
+    var head = '<div class="review-block__head"><h3>이번 달 기분</h3>' +
+      '<span>' + (m.total ? m.total + '일 기록 · 평균 ' + m.average.toFixed(1) : '기록 없음') + '</span></div>';
+    if (!m.total) {
+      return '<div class="review-block">' + head + '<p class="goal-empty">이번 달 기분을 아직 기록하지 않았어요.</p></div>';
+    }
+    var rows = m.rows.map(function (x) {
+      return '<div class="review-mood"><span class="review-mood__emoji">' + x.emoji + '</span>' +
+        '<span class="review-mood__label">' + esc(x.short) + '</span>' +
+        '<span class="review-mood__bar"><i style="width:' + Math.round(x.ratio * 100) + '%;background:' + x.color + '"></i></span>' +
+        '<span class="review-mood__count">' + x.count + '</span></div>';
+    }).join('');
+    var top = m.top ? '<p class="month-mood-top">가장 많았던 기분은 <b>' + m.top.emoji + ' ' + esc(m.top.label) + '</b>이에요 · ' + m.top.count + '회</p>' : '';
+    return '<div class="review-block">' + head + '<div class="review-moods">' + rows + '</div>' + top + '</div>';
+  }
+
+  function openMonthReport() {
+    Sound.play('open');
+    ui.monthReport = L.monthReport(state);
+    openModal('month');
+  }
+
+  function modalMonthReport() {
+    var r = ui.monthReport || L.monthReport(state);
+    var line = L.monthReportLine(r);
+    var ch = ND.characterById(state.profile.characterId);
+    var cmp = r.compare;
+    var range = monthRangeLabel(r);
+    var strongMonth = r.hasData && r.avgRate >= 0.8;
+    var body = '';
+
+    body += '<div class="review-hero month-hero">' +
+      '<div class="review-hero__year">MONTHLY REPORT · ' + r.year + '.' + ('0' + (r.month + 1)).slice(-2) + '</div>' +
+      '<div class="review-hero__art">' + A.portraitSvg(ch.id, {
+        expression: r.hasData ? (strongMonth ? 'celebrate' : 'happy') : 'happy',
+        pose: r.hasData && strongMonth ? 'celebrate' : 'idle',
+        equipped: state.inventory.equipped,
+        flat: true,
+        reduced: state.settings.animations === 'reduced'
+      }) + '</div>' +
+      '<div class="review-hero__line"><span class="review-hero__emoji" aria-hidden="true">' + line.emoji + '</span> ' + esc(line.text) + '</div>' +
+      '<div class="review-hero__quote">' + esc(L.characterLine(state, r.hasData ? 'done' : 'idle')) + '</div>' +
+      '</div>';
+
+    if (!r.hasData) {
+      body += '<div class="card card--pad empty month-empty" style="padding:18px;margin-top:12px">' +
+        '<span class="empty__icon">🗓️</span>' +
+        '<span class="empty__title">이번 달 첫 실천을 기다리고 있어요</span>' +
+        '<span class="empty__desc">' + range + '까지 완료한 할 일·습관이나 기분 기록이 없어요.<br>작은 실천 하나면 이곳에 리포트가 차곡차곡 쌓여요.</span>' +
+        '<div class="btn-row mt-12"><button class="btn btn--soft btn--sm" type="button" data-act="task-new">할 일 추가</button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="habit-new">습관 추가</button></div></div>';
+      return modalShell({
+        title: r.year + '년 ' + r.monthLabel + ' 리포트',
+        sub: range + ' · 아직 기록이 없어요',
+        body: body,
+        foot: '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+
+    /* 지난달 같은 기간 비교 한 줄 */
+    var trend = !cmp.hasPrev ? '🕰️'
+      : (cmp.rateDiff > 0 || (cmp.rateDiff === 0 && cmp.doneDiff > 0) ? '📈'
+        : (cmp.rateDiff < 0 || (cmp.rateDiff === 0 && cmp.doneDiff < 0) ? '📉' : '➖'));
+    body += '<div class="month-cmp' + (cmp.hasPrev ? '' : ' is-none') + '" id="month-compare">' +
+      '<span class="month-cmp__icon" aria-hidden="true">' + trend + '</span>' +
+      '<span class="month-cmp__body"><span class="month-cmp__text">' + esc(cmp.text) + '</span>' +
+      '<span class="month-cmp__sub">지난달 같은 기간 ' + esc(cmp.prevLabel) +
+      (cmp.hasPrev ? ' · 달성률 ' + cmp.prevAvgPct + '% · 완료 ' + cmp.prevDone + '개' : '') + '</span></span></div>';
+
+    body += '<div class="review-grid">' +
+      '<div class="review-stat"><span class="review-stat__label">루틴 달성률</span>' +
+      '<span class="review-stat__value">' + pct(r.avgRate) + '<small>%</small></span>' +
+      '<span class="review-stat__sub">' + (r.scheduledDays ? '루틴 있던 ' + r.scheduledDays + '일 평균' : '루틴 기록 없음') + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">완료 수</span>' +
+      '<span class="review-stat__value">' + r.done + '<small>개</small></span>' +
+      '<span class="review-stat__sub">할 일 ' + r.tasksDone + ' · 습관 ' + r.habitsDone + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">완벽한 날</span>' +
+      '<span class="review-stat__value">' + r.perfectDays + '<small>일</small></span>' +
+      '<span class="review-stat__sub">달성률 87.5% 이상</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">최고 연속</span>' +
+      '<span class="review-stat__value">' + r.bestStreak + '<small>일</small></span>' +
+      '<span class="review-stat__sub">' + (r.bestStreak ? '완료한 날이 이어진 기록' : '아직 이어진 날이 없어요') + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">가장 활발한 요일</span>' +
+      '<span class="review-stat__value">' + (r.bestWeekday ? esc(r.bestWeekday.label) + '요일' : '–') + '</span>' +
+      '<span class="review-stat__sub">' + (r.bestWeekday ? '완료 ' + r.bestWeekday.done + '개' : '완료한 날이 없어요') + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">가장 잘 지킨 카테고리</span>' +
+      '<span class="review-stat__value">' + (r.topCategory ? r.topCategory.icon + ' ' + esc(r.topCategory.label) : '–') + '</span>' +
+      '<span class="review-stat__sub">' + (r.topCategory ? r.topCategory.done + '/' + r.topCategory.total + ' · ' + pct(r.topCategory.rate) + '%' : '완료한 할 일이 없어요') + '</span></div>' +
+      '</div>';
+
+    body += monthMoodBlock(r);
+
+    body += '<div class="review-foot-note">' + r.from + ' ~ ' + r.to + ' 기록을 모았어요.<br>' +
+      '루틴 달성률은 루틴(할 일+습관)이 있던 날들의 평균이고, 완벽한 날은 달력 히트맵 4단계(달성률 87.5% 이상) 기준이에요.</div>';
+
+    return modalShell({
+      title: r.year + '년 ' + r.monthLabel + ' 리포트',
+      sub: range + ' · 이번 달 누적 기록',
+      body: body,
+      foot: '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        '<button class="btn btn--primary" type="button" data-act="month-share-open">' + icon('share', 'ic--sm') + '공유 카드</button>'
+    });
+  }
+
+  /* 이번 달 리포트 공유 카드 미리보기 시트 (PNG 저장) */
+  function openMonthShare() {
+    if (!ND.ShareCard || !ND.ShareCard.monthPng) {
+      toast('공유 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    ui.monthShare = { status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.monthToken = (ui.monthToken || 0) + 1;
+    var token = ui.monthToken;
+    var back = ui.modal && ui.modal.type === 'month' ? ui.modal : null;
+    openModal('monthshare', {});
+    ui.returnTo = back;
+    ND.ShareCard.monthPng(state).then(function (info) {
+      if (token !== ui.monthToken || !ui.modal || ui.modal.type !== 'monthshare') return;
+      ui.monthShare = { status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.monthToken || !ui.modal || ui.modal.type !== 'monthshare') return;
+      ui.monthShare = { status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalMonthShare() {
+    var sh = ui.monthShare || { status: 'loading' };
+    var r = ui.monthReport || L.monthReport(state);
+    var lv = ND.levelInfo(state.progress.xp);
+    var name = state.profile.characterName || ND.characterById(state.profile.characterId).defaultName;
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="' + esc(r.monthLabel) + ' 리포트 공유 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        '📊 루틴 달성률 ' + pct(r.avgRate) + '%',
+        icon('check', 'ic--sm') + ' 완료 ' + r.done + '개',
+        '✨ 완벽한 날 ' + r.perfectDays + '일',
+        r.moods.top ? r.moods.top.emoji + ' ' + esc(r.moods.top.label) : '🙂 기분 기록 없음',
+        '🐾 ' + esc(name) + ' Lv.' + lv.level
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · ' + esc(monthRangeLabel(r)) + ' 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="month-share-open">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">이번 달 리포트 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = sh.status === 'ready'
+      ? '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        '<button class="btn btn--primary" type="button" data-act="month-share-save">PNG 저장</button>'
+      : '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+
+    return modalShell({
+      title: r.monthLabel + ' 리포트 공유 카드',
+      sub: monthRangeLabel(r) + ' 기록을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
   }
 
   function statCard(label, value, sub) {
@@ -10071,6 +10799,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     else if (m.type === 'goal') html = modalGoal();
     else if (m.type === 'share') html = modalShare();
     else if (m.type === 'focus') html = modalFocus();
+    else if (m.type === 'month') html = modalMonthReport();
+    else if (m.type === 'monthshare') html = modalMonthShare();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -10996,7 +11726,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         '🎯 ' + s.goalYear + ' 목표 ' + s.goals.length + '개'
       ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
       body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · 오늘 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
-        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 “이미지 저장”을 골라 주세요.</p>';
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
     } else if (sh.status === 'error') {
       body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
         '<span class="empty__desc">' + esc(sh.error) + '</span>' +
@@ -11714,6 +12444,29 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
 
     /* 연말 시즌 · 목표 */
     'review-open': function () { openReview(); },
+    /* 이번 달 리포트 (1.12.0) */
+    'month-report-open': function () { openMonthReport(); },
+    'month-share-open': function () { openMonthShare(); },
+    'month-share-save': function () {
+      var sh = ui.monthShare;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.monthFileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.monthFileName(state), { tone: 'good', icon: '🖼️', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
     'goals-open': function () { Sound.play('open'); openModal('goals'); },
     'goal-new': function () { Sound.play('open'); openGoalEditor(null, ui.modal && ui.modal.type === 'goals'); },
     'goal-edit': function (el) { openGoalEditor(el.getAttribute('data-id'), ui.modal && ui.modal.type === 'goals'); },

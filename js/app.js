@@ -36,6 +36,9 @@
     shopOwn: 'all',
     shopNewOnly: false,
     share: null,
+    monthReport: null,
+    monthShare: null,
+    monthToken: 0,
     reviewYear: ND.SEASON.reviewYear,
     reviewData: null,
     forceSeason: false,
@@ -741,7 +744,7 @@
       '<div class="muted text-sm">' + esc(ch.personality) + ' · ' + esc(ch.emotion) + '</div></div>' +
       '<span class="hero__points">' + icon('star', 'ic--sm ic--fill') + num(state.progress.points) + '</span></div>' +
       '<div class="xp"><div class="xp__bar"><i style="width:' + Math.round(lv.ratio * 100) + '%"></i></div>' +
-      '<div class="xp__labels"><span>' + num(lv.total) + ' XP</span><span>' + (lv.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(lv.remain)) + '</span></div></div>' +
+      '<div class="xp__labels"><span>' + num(lv.total) + ' XP</span><span>' + (lv.maxed ? '최고 레벨' : '다음 레벨까지 ' + num(lv.remain) + ' XP') + '</span></div></div>' +
       '<div class="btn-row">' +
       '<button class="btn btn--soft btn--sm" type="button" data-act="char-pick-open">캐릭터 변경</button>' +
       '<button class="btn btn--ghost btn--sm" type="button" data-act="shop-open">상점 열기</button>' +
@@ -1194,6 +1197,9 @@
       '<div class="card mood-chart">' + moodChartSvg(moodSeries) +
       '<div class="mood-chart__axis"><span>' + esc(L.humanDate(moodSeries[0].key)) + '</span><span>오늘</span></div></div></section>';
 
+    /* 이번 달 리포트 입구 (1.12.0) — 이번 달 섹션(기분 분포·카테고리) 바로 위 */
+    html += monthLinkHtml();
+
     /* 이번 달 기분 분포 + 카테고리별 달성률 */
     html += moodDistHtml();
     html += categoryRateHtml();
@@ -1290,6 +1296,197 @@
       ? '<p class="cat-stat__best">가장 잘 지킨 카테고리는 <b>' + c.rows[0].icon + ' ' + esc(c.rows[0].label) + '</b> (' + Math.round(c.rows[0].rate * 100) + '%)이에요</p>'
       : '<p class="cat-stat__best">아직 완료한 할 일이 없어요. 하나만 끝내도 달라져요.</p>';
     return html + '<div class="card card--pad cat-rate">' + rows + best + '</div></section>';
+  }
+
+  /* ── 이번 달 리포트 (1.12.0) ────────────────────────────
+   * 통계 탭의 「이번 달 리포트 보기」 → 12월 1일~오늘 요약 · 지난달 같은 기간 비교 ·
+   * 한 줄 총평 · 1080×1440 공유 카드(별도 미리보기 시트의 PNG 저장). */
+  function monthLinkHtml() {
+    var r = L.monthReport(state);
+    var range = r.monthLabel + ' 1일' + (r.uptoDay > 1 ? '~' + r.uptoDay + '일' : '');
+    var sub = r.hasData
+      ? '루틴 달성률 ' + pct(r.avgRate) + '% · 완료 ' + r.done + '개 · 완벽한 날 ' + r.perfectDays + '일'
+      : '아직 기록이 없어요 · 첫 실천을 남겨 볼까요?';
+    return '<section class="section" id="month-report-link">' +
+      '<div class="section-head"><h2>이번 달 리포트</h2><span class="muted">' + esc(range) + ' · 지난달 비교</span></div>' +
+      '<button class="week-link month-link" type="button" data-act="month-report-open">' +
+      '<span class="week-link__icon" aria-hidden="true">🗓️</span>' +
+      '<span class="week-link__body"><span class="week-link__title">이번 달 리포트 보기</span>' +
+      '<span class="week-link__sub">' + esc(sub) + '</span></span>' +
+      icon('right') + '</button></section>';
+  }
+
+  function monthRangeLabel(r) {
+    return r.monthLabel + ' 1일' + (r.uptoDay > 1 ? '~' + r.uptoDay + '일' : '');
+  }
+
+  function monthMoodBlock(r) {
+    var m = r.moods;
+    var head = '<div class="review-block__head"><h3>이번 달 기분</h3>' +
+      '<span>' + (m.total ? m.total + '일 기록 · 평균 ' + m.average.toFixed(1) : '기록 없음') + '</span></div>';
+    if (!m.total) {
+      return '<div class="review-block">' + head + '<p class="goal-empty">이번 달 기분을 아직 기록하지 않았어요.</p></div>';
+    }
+    var rows = m.rows.map(function (x) {
+      return '<div class="review-mood"><span class="review-mood__emoji">' + x.emoji + '</span>' +
+        '<span class="review-mood__label">' + esc(x.short) + '</span>' +
+        '<span class="review-mood__bar"><i style="width:' + Math.round(x.ratio * 100) + '%;background:' + x.color + '"></i></span>' +
+        '<span class="review-mood__count">' + x.count + '</span></div>';
+    }).join('');
+    var top = m.top ? '<p class="month-mood-top">가장 많았던 기분은 <b>' + m.top.emoji + ' ' + esc(m.top.label) + '</b>이에요 · ' + m.top.count + '회</p>' : '';
+    return '<div class="review-block">' + head + '<div class="review-moods">' + rows + '</div>' + top + '</div>';
+  }
+
+  function openMonthReport() {
+    Sound.play('open');
+    ui.monthReport = L.monthReport(state);
+    openModal('month');
+  }
+
+  function modalMonthReport() {
+    var r = ui.monthReport || L.monthReport(state);
+    var line = L.monthReportLine(r);
+    var ch = ND.characterById(state.profile.characterId);
+    var cmp = r.compare;
+    var range = monthRangeLabel(r);
+    var strongMonth = r.hasData && r.avgRate >= 0.8;
+    var body = '';
+
+    body += '<div class="review-hero month-hero">' +
+      '<div class="review-hero__year">MONTHLY REPORT · ' + r.year + '.' + ('0' + (r.month + 1)).slice(-2) + '</div>' +
+      '<div class="review-hero__art">' + A.portraitSvg(ch.id, {
+        expression: r.hasData ? (strongMonth ? 'celebrate' : 'happy') : 'happy',
+        pose: r.hasData && strongMonth ? 'celebrate' : 'idle',
+        equipped: state.inventory.equipped,
+        flat: true,
+        reduced: state.settings.animations === 'reduced'
+      }) + '</div>' +
+      '<div class="review-hero__line"><span class="review-hero__emoji" aria-hidden="true">' + line.emoji + '</span> ' + esc(line.text) + '</div>' +
+      '<div class="review-hero__quote">' + esc(L.characterLine(state, r.hasData ? 'done' : 'idle')) + '</div>' +
+      '</div>';
+
+    if (!r.hasData) {
+      body += '<div class="card card--pad empty month-empty" style="padding:18px;margin-top:12px">' +
+        '<span class="empty__icon">🗓️</span>' +
+        '<span class="empty__title">이번 달 첫 실천을 기다리고 있어요</span>' +
+        '<span class="empty__desc">' + range + '까지 완료한 할 일·습관이나 기분 기록이 없어요.<br>작은 실천 하나면 이곳에 리포트가 차곡차곡 쌓여요.</span>' +
+        '<div class="btn-row mt-12"><button class="btn btn--soft btn--sm" type="button" data-act="task-new">할 일 추가</button>' +
+        '<button class="btn btn--ghost btn--sm" type="button" data-act="habit-new">습관 추가</button></div></div>';
+      return modalShell({
+        title: r.year + '년 ' + r.monthLabel + ' 리포트',
+        sub: range + ' · 아직 기록이 없어요',
+        body: body,
+        foot: '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+
+    /* 지난달 같은 기간 비교 한 줄 */
+    var trend = !cmp.hasPrev ? '🕰️'
+      : (cmp.rateDiff > 0 || (cmp.rateDiff === 0 && cmp.doneDiff > 0) ? '📈'
+        : (cmp.rateDiff < 0 || (cmp.rateDiff === 0 && cmp.doneDiff < 0) ? '📉' : '➖'));
+    body += '<div class="month-cmp' + (cmp.hasPrev ? '' : ' is-none') + '" id="month-compare">' +
+      '<span class="month-cmp__icon" aria-hidden="true">' + trend + '</span>' +
+      '<span class="month-cmp__body"><span class="month-cmp__text">' + esc(cmp.text) + '</span>' +
+      '<span class="month-cmp__sub">지난달 같은 기간 ' + esc(cmp.prevLabel) +
+      (cmp.hasPrev ? ' · 달성률 ' + cmp.prevAvgPct + '% · 완료 ' + cmp.prevDone + '개' : '') + '</span></span></div>';
+
+    body += '<div class="review-grid">' +
+      '<div class="review-stat"><span class="review-stat__label">루틴 달성률</span>' +
+      '<span class="review-stat__value">' + pct(r.avgRate) + '<small>%</small></span>' +
+      '<span class="review-stat__sub">' + (r.scheduledDays ? '루틴 있던 ' + r.scheduledDays + '일 평균' : '루틴 기록 없음') + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">완료 수</span>' +
+      '<span class="review-stat__value">' + r.done + '<small>개</small></span>' +
+      '<span class="review-stat__sub">할 일 ' + r.tasksDone + ' · 습관 ' + r.habitsDone + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">완벽한 날</span>' +
+      '<span class="review-stat__value">' + r.perfectDays + '<small>일</small></span>' +
+      '<span class="review-stat__sub">달성률 87.5% 이상</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">최고 연속</span>' +
+      '<span class="review-stat__value">' + r.bestStreak + '<small>일</small></span>' +
+      '<span class="review-stat__sub">' + (r.bestStreak ? '완료한 날이 이어진 기록' : '아직 이어진 날이 없어요') + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">가장 활발한 요일</span>' +
+      '<span class="review-stat__value">' + (r.bestWeekday ? esc(r.bestWeekday.label) + '요일' : '–') + '</span>' +
+      '<span class="review-stat__sub">' + (r.bestWeekday ? '완료 ' + r.bestWeekday.done + '개' : '완료한 날이 없어요') + '</span></div>' +
+      '<div class="review-stat"><span class="review-stat__label">가장 잘 지킨 카테고리</span>' +
+      '<span class="review-stat__value">' + (r.topCategory ? r.topCategory.icon + ' ' + esc(r.topCategory.label) : '–') + '</span>' +
+      '<span class="review-stat__sub">' + (r.topCategory ? r.topCategory.done + '/' + r.topCategory.total + ' · ' + pct(r.topCategory.rate) + '%' : '완료한 할 일이 없어요') + '</span></div>' +
+      '</div>';
+
+    body += monthMoodBlock(r);
+
+    body += '<div class="review-foot-note">' + r.from + ' ~ ' + r.to + ' 기록을 모았어요.<br>' +
+      '루틴 달성률은 루틴(할 일+습관)이 있던 날들의 평균이고, 완벽한 날은 달력 히트맵 4단계(달성률 87.5% 이상) 기준이에요.</div>';
+
+    return modalShell({
+      title: r.year + '년 ' + r.monthLabel + ' 리포트',
+      sub: range + ' · 이번 달 누적 기록',
+      body: body,
+      foot: '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        '<button class="btn btn--primary" type="button" data-act="month-share-open">' + icon('share', 'ic--sm') + '공유 카드</button>'
+    });
+  }
+
+  /* 이번 달 리포트 공유 카드 미리보기 시트 (PNG 저장) */
+  function openMonthShare() {
+    if (!ND.ShareCard || !ND.ShareCard.monthPng) {
+      toast('공유 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    ui.monthShare = { status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.monthToken = (ui.monthToken || 0) + 1;
+    var token = ui.monthToken;
+    var back = ui.modal && ui.modal.type === 'month' ? ui.modal : null;
+    openModal('monthshare', {});
+    ui.returnTo = back;
+    ND.ShareCard.monthPng(state).then(function (info) {
+      if (token !== ui.monthToken || !ui.modal || ui.modal.type !== 'monthshare') return;
+      ui.monthShare = { status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.monthToken || !ui.modal || ui.modal.type !== 'monthshare') return;
+      ui.monthShare = { status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalMonthShare() {
+    var sh = ui.monthShare || { status: 'loading' };
+    var r = ui.monthReport || L.monthReport(state);
+    var lv = ND.levelInfo(state.progress.xp);
+    var name = state.profile.characterName || ND.characterById(state.profile.characterId).defaultName;
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="' + esc(r.monthLabel) + ' 리포트 공유 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        '📊 루틴 달성률 ' + pct(r.avgRate) + '%',
+        icon('check', 'ic--sm') + ' 완료 ' + r.done + '개',
+        '✨ 완벽한 날 ' + r.perfectDays + '일',
+        r.moods.top ? r.moods.top.emoji + ' ' + esc(r.moods.top.label) : '🙂 기분 기록 없음',
+        '🐾 ' + esc(name) + ' Lv.' + lv.level
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · ' + esc(monthRangeLabel(r)) + ' 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="month-share-open">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">이번 달 리포트 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = sh.status === 'ready'
+      ? '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        '<button class="btn btn--primary" type="button" data-act="month-share-save">PNG 저장</button>'
+      : '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+
+    return modalShell({
+      title: r.monthLabel + ' 리포트 공유 카드',
+      sub: monthRangeLabel(r) + ' 기록을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
   }
 
   function statCard(label, value, sub) {
@@ -1398,6 +1595,8 @@
     else if (m.type === 'goal') html = modalGoal();
     else if (m.type === 'share') html = modalShare();
     else if (m.type === 'focus') html = modalFocus();
+    else if (m.type === 'month') html = modalMonthReport();
+    else if (m.type === 'monthshare') html = modalMonthShare();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -2323,7 +2522,7 @@
         '🎯 ' + s.goalYear + ' 목표 ' + s.goals.length + '개'
       ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
       body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · 오늘 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
-        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 “이미지 저장”을 골라 주세요.</p>';
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
     } else if (sh.status === 'error') {
       body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
         '<span class="empty__desc">' + esc(sh.error) + '</span>' +
@@ -3041,6 +3240,29 @@
 
     /* 연말 시즌 · 목표 */
     'review-open': function () { openReview(); },
+    /* 이번 달 리포트 (1.12.0) */
+    'month-report-open': function () { openMonthReport(); },
+    'month-share-open': function () { openMonthShare(); },
+    'month-share-save': function () {
+      var sh = ui.monthShare;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.monthFileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.monthFileName(state), { tone: 'good', icon: '🖼️', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
     'goals-open': function () { Sound.play('open'); openModal('goals'); },
     'goal-new': function () { Sound.play('open'); openGoalEditor(null, ui.modal && ui.modal.type === 'goals'); },
     'goal-edit': function (el) { openGoalEditor(el.getAttribute('data-id'), ui.modal && ui.modal.type === 'goals'); },
