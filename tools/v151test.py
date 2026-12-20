@@ -165,7 +165,7 @@ ALL_PREVIEWS_CHECK = """() => {
   const bedStr = ND.Art.itemPreview(bed, window.__st);
   const setStr = ND.Art.roomSetPreview(ND.ROOM_SETS[0]);
   return {total: total, bad: bad, bedPastelBg: /_pvbg\\)/.test(bedStr), bedFshadow: /fshadow/.test(bedStr),
-          bedInk: bedStr.indexOf('stroke="#7A5540"') >= 0, setHasDefs: /_paper\\)/.test(setStr),
+          bedInk: bedStr.indexOf('stroke="#7A5540"') >= 0, setHasDefs: /_wall\\)/.test(setStr),
           setHasFshadow: /fshadow/.test(setStr)};
 }"""
 
@@ -233,7 +233,7 @@ def main():
     errs = []
 
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR',
                             timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()
@@ -248,13 +248,13 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
         dist = open(dist_path, encoding='utf-8').read()
-        if ver == '1.10.0':
-            ok('앱 버전 1.10.0')
+        if ver == '1.11.0':
+            ok('앱 버전 1.11.0')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.10.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.10.0-1')
+        if m and m.group(1) == 'noah-daily-v1.11.0-1':
+            ok('서비스워커 캐시 noah-daily-v1.11.0-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         miss = [cid for cid in IDS if ('./assets/characters/%s.webp' % cid) not in sw]
@@ -262,7 +262,7 @@ def main():
             bad('서비스워커 캐시 목록에 빠진 캐릭터: %s' % ', '.join(miss))
         else:
             ok('서비스워커 캐시에 캐릭터 5종 포함 (유지)')
-        need = ["version: '1.10.0'", 'PGRAD', 'pastelDefs', 'fshadow', 'paper', 'INK = ']
+        need = ["version: '1.11.0'", 'PGRAD', 'pastelDefs', 'fshadow', 'paper', 'INK = ']
         miss2 = [n for n in need if n not in dist]
         if miss2:
             bad('dist에 빠진 내용: %s' % ', '.join(miss2))
@@ -296,10 +296,10 @@ def main():
             ok('바닥 접촉 그림자(fshadow) 적용 (%d곳)' % st1['fshadowFills'])
         else:
             bad('접촉 그림자 부족 (%d곳)' % st1['fshadowFills'])
-        if st1['paperPattern'] and st1['paperRect'] == 'none':
-            ok('은은한 종이 질감 패턴 + 터치 방해 없음(pointer-events=none)')
+        if (not st1['paperPattern']) and st1['paperRect'] is None:
+            ok('1.11.0: 도트 디더(_paper) 제거 — 매끄러운 셀 애니 방 배경')
         else:
-            bad('종이 질감 레이어 이상 (pattern=%s, pe=%s)' % (st1['paperPattern'], st1['paperRect']))
+            bad('도트 디더 레이어가 남아 있음 (pattern=%s, pe=%s)' % (st1['paperPattern'], st1['paperRect']))
         if st1['wainscot']:
             ok('기본 방 벽 하단 웨인스코팅 패널 적용')
         else:
@@ -474,9 +474,9 @@ def main():
         else:
             bad('가구 미리보기 마커 부족: %s' % prev)
         if prev['setHasDefs'] and prev['setHasFshadow']:
-            ok('방 세트 미리보기 카드도 같은 파스텔 톤 (defs·그림자)')
+            ok('방 세트 미리보기 카드도 같은 파스텔 톤 (테마 벽 defs·그림자)')
         else:
-            bad('방 세트 미리보기 마커 부족')
+            bad('방 세트 미리보기 마커 부족 (테마 벽·그림자)')
 
         # ── 6. 가구 터치 · 쓰다듬기 · 말풍선
         mark('6. 가구 터치·말풍선')
@@ -635,7 +635,7 @@ def main():
         for i in issues:
             print('  ✗', i)
         sys.exit(1)
-    print('1.10.0 환경 기준 1.5.1 신규 검증 통과 (%d개)' % len(checks))
+    print('1.11.0 환경 기준 1.5.1 신규 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':

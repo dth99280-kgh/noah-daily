@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.7.0 신규 검증(1.10.0 환경 기준 실행): 쿼터뷰(아이소메트릭) 픽셀 도트 방 개편.
+"""NOAH Daily 1.7.0 신규 검증(1.11.0 환경 기준 실행): 쿼터뷰(아이소메트릭) 픽셀 도트 방 개편.
 
 확인 항목
-  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.10.0-1 · sw 캐시 목록에 방 3종·가구 40종 포함 · dist 최신(내장 데이터 URI)
+  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.11.0-1 · sw 캐시 목록에 방 3종·가구 40종 포함 · dist 최신(내장 데이터 URI)
   · assets/rooms/*.webp 3종: 1024×960 무손실 WebP · 256×240 도트(1도트=4px 균일 블록) · 제한 팔레트(≤48색)
   · assets/furniture/*.webp 40종: 슬롯 판 크기와 일치 · 무손실 · 4px 도트 블록 균일 · 잉크 외곽선 #4A2A1D · 투명 모서리
   · tools/make_room_art_pixel.py · tools/make_furniture_art_pixel.py · tools/furniture_vector_v160.js 존재
@@ -60,6 +60,8 @@ def webp_dims(path):
         data = f.read(64)
     assert data[:4] == b'RIFF' and data[8:12] == b'WEBP', 'WebP 형식이 아님'
     chunk = data[12:16]
+    if chunk == b'VP8X':
+        return int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1, False
     if chunk == b'VP8L':
         val = struct.unpack('<I', data[21:25])[0]
         return (val & 0x3FFF) + 1, ((val >> 14) & 0x3FFF) + 1, True
@@ -81,8 +83,19 @@ def uniform_dots(path, px_per_dot):
     return int((span.max(axis=2) > 0).sum()), dw, dh
 
 
+def smooth_stats(path):
+    """매끄러운 일러스트 지표: (안티에일리어싱 반투명 픽셀 수, 색 수, 4px 블록 균일도 깨짐 수)."""
+    im = np.array(Image.open(path).convert('RGBA')).astype(int)
+    a = im[..., 3]
+    semi = int(((a > 10) & (a < 245)).sum())
+    solid = a > 128
+    colors = len(set(map(tuple, im[solid][:, :3].tolist()))) if solid.any() else 0
+    ud = uniform_dots(path, PX_PER_DOT)
+    return semi, colors, (ud[0] if ud else None)
+
+
 def asset_checks():
-    print('· 1. 자산 (쿼터뷰 방 배경 3종 · 가구 픽셀 스프라이트 40종)')
+    print('· 1. 자산 (1.11.0 치비 셀 애니 방 배경 3종 · 가구 40종)')
     hashes = {}
     for name in ROOMS:
         path = os.path.join(ROOT, 'assets', 'rooms', name + '.webp')
@@ -96,21 +109,17 @@ def asset_checks():
             ok('rooms/%s.webp %d×%d (%0.1fKB)' % (name, w, h, kb))
         else:
             bad('rooms/%s.webp 크기 이상 %dx%d' % (name, w, h))
-        if lossless:
-            ok('rooms/%s.webp 무손실 WebP' % name)
+        if (not lossless) and kb < 140:
+            ok('rooms/%s.webp lossy WebP q90 (무손실 530KB 대비 경량)' % name)
         else:
-            bad('rooms/%s.webp 무손실이 아님' % name)
-        ud = uniform_dots(path, PX_PER_DOT)
-        if ud and ud[0] == 0 and (ud[1], ud[2]) == ROOM_DOTS:
-            ok('rooms/%s 도트 격자 %d×%d (1도트=%dpx, 색 섞인 도트 0)' % (name, ud[1], ud[2], PX_PER_DOT))
-        else:
-            bad('rooms/%s 도트 격자 이상: %s' % (name, ud))
+            bad('rooms/%s.webp 형식·용량 이상 (lossless=%s %.1fKB)' % (name, lossless, kb))
+        semi, colors, mixed = smooth_stats(path)
         im = np.array(Image.open(path).convert('RGB'))
-        colors = len(set(map(tuple, im.reshape(-1, 3)[::7].tolist())))
-        if colors <= 48:
-            ok('rooms/%s 제한 팔레트 (표본 %d색)' % (name, colors))
+        colors = len(set(map(tuple, im.reshape(-1, 3)[::11].tolist())))
+        if colors >= 1500:
+            ok('rooms/%s 매끄러운 일러스트 (표본 색 %d종 · 도트 팔레트 아님)' % (name, colors))
         else:
-            bad('rooms/%s 색이 너무 많음 %d' % (name, colors))
+            bad('rooms/%s 색이 너무 적음 %d (도트 의심)' % (name, colors))
     if len(hashes) == 3 and len(set(hashes.values())) == 3:
         ok('방 배경 3종 서로 다른 이미지')
     else:
@@ -132,36 +141,33 @@ def asset_checks():
         w, h, lossless = webp_dims(path)
         total += os.path.getsize(path) / 1024
         dw, dh = SLOT_DOTS[slot]
-        ud = uniform_dots(path, PX_PER_DOT)
         im = np.array(Image.open(path).convert('RGBA')).astype(int)
         alpha = im[..., 3]
-        ink = (np.abs(im[..., :3] - np.array(INK)).sum(axis=2) < 10) & (alpha > 200)
         corners = max(alpha[0, 0], alpha[0, -1], alpha[-1, 0], alpha[-1, -1])
-        solid = alpha > 200
-        colors = len(set(map(tuple, im[solid][:, :3].tolist())))
+        solid = alpha > 128
+        semi = int(((alpha > 10) & (alpha < 245)).sum())
+        colors = len(set(map(tuple, im[solid][:, :3].tolist()))) if solid.any() else 0
         prob = []
         if (w, h) != (dw * PX_PER_DOT, dh * PX_PER_DOT):
             prob.append('크기 %dx%d≠%dx%d' % (w, h, dw * PX_PER_DOT, dh * PX_PER_DOT))
-        if not lossless:
-            prob.append('무손실아님')
-        if not ud or ud[0] != 0:
-            prob.append('도트격자')
+        if lossless:
+            prob.append('무손실(예상치않음)')
         if corners != 0:
             prob.append('모서리불투명')
-        if ink.sum() < 30:
-            prob.append('잉크외곽선부족(%d)' % int(ink.sum()))
-        if colors > 48:
-            prob.append('색과다(%d)' % colors)
+        if semi < 200:
+            prob.append('안티에일리어싱부족(%d)' % semi)
+        if colors < 300:
+            prob.append('색과다아님(%d)' % colors)
         if not (0.02 < solid.mean() < 0.9):
             prob.append('실루엣비율(%.2f)' % solid.mean())
         if prob:
             bad_sp.append(art + ':' + ','.join(prob))
     if not bad_sp:
-        ok('가구 스프라이트 40종: 슬롯 판 크기·무손실·4px 도트 균일·투명 모서리·#4A2A1D 잉크 외곽선·색 ≤48 (합계 %.1fKB)' % total)
+        ok('가구 스프라이트 40종: 슬롯 판 크기·lossy WebP(q90)·투명 모서리·매끄러운 셀 애니(안티에일리어싱·색 300+) (합계 %.1fKB)' % total)
     else:
         bad('가구 스프라이트 문제: %s' % ' / '.join(bad_sp[:6]))
 
-    for f in ('tools/make_room_art_pixel.py', 'tools/make_furniture_art_pixel.py', 'tools/furniture_vector_v160.js'):
+    for f in ('tools/make_room_art_chibi.py', 'tools/make_furniture_art_chibi.py', 'tools/furniture_vector_v1110.js'):
         if os.path.exists(os.path.join(ROOT, f)):
             ok('%s 파이프라인 파일 존재' % f)
         else:
@@ -175,13 +181,13 @@ def static_checks():
     css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
     js = open(os.path.join(ROOT, 'js', 'characters.js'), encoding='utf-8').read()
     dist = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-    if "version: '1.10.0'" in data:
-        ok('앱 버전 1.10.0')
+    if "version: '1.11.0'" in data:
+        ok('앱 버전 1.11.0')
     else:
-        bad('data.js 버전이 1.10.0이 아님')
+        bad('data.js 버전이 1.11.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.10.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.10.0-1')
+    if m and m.group(1) == 'noah-daily-v1.11.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.11.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss = [r for r in ROOMS if ('./assets/rooms/%s.webp' % r) not in sw]
@@ -201,18 +207,18 @@ def static_checks():
             ok('characters.js: %s' % label)
         else:
             bad('characters.js에 %s 없음' % needle)
-    if '#4A2A1D' in js and '#7A5540' in js:
-        ok('잉크 브라운 #4A2A1D · #7A5540 사용')
+    if '#7A5540' in js:
+        ok('방·가구 그룹 외곽선 #7A5540 사용')
     else:
-        bad('잉크 색 상수 누락')
-    if '.room-bg' in css and '.furn-art' in css and 'image-rendering: pixelated' in css:
-        ok('CSS .room-bg/.furn-art image-rendering: pixelated')
+        bad('외곽선 색 상수 누락')
+    if '.room-bg' in css and '.furn-art' in css and not re.search(r'image-rendering:\s*pixelated\s*;', css):
+        ok('CSS .room-bg/.furn-art 픽셀 고정 렌더링 제거 (image-rendering: auto)')
     else:
-        bad('CSS 픽셀 렌더링 규칙 누락')
-    if "version: '1.10.0'" in dist:
-        ok('dist 단일 파일 1.10.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+        bad('CSS 렌더링 규칙 이상')
+    if "version: '1.11.0'" in dist:
+        ok('dist 단일 파일 1.11.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.10.0이 아님')
+        bad('dist 버전이 1.11.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     need = 5 + len(ROOMS) + len(furns)
     if embeds >= need:
@@ -274,7 +280,7 @@ def browser_checks():
     base = 'http://127.0.0.1:%d/' % httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR',
                             timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()
@@ -285,8 +291,8 @@ def browser_checks():
         page.goto(base + 'index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.10.0':
-            ok('실행 중 앱 버전 1.10.0')
+        if ver == '1.11.0':
+            ok('실행 중 앱 버전 1.11.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -313,7 +319,7 @@ def browser_checks():
             bgRender: bg ? getComputedStyle(bg).imageRendering : '', bgLoaded: bg && bg.href && bg.href.baseVal ? true : false,
             bgNatural: bg ? (bg.getAttribute('href') ? 1 : 0) : 0,
             furnArts: furnArts.length, furn: furn.length,
-            artsRendered: furnArts.every(i => getComputedStyle(i).imageRendering === 'pixelated'),
+            artsRendered: furnArts.every(i => getComputedStyle(i).imageRendering !== 'pixelated'),
             inks: furn.every(g => g.getAttribute('stroke') === '#7A5540'),
             furnHit: svg.querySelectorAll('.furni-hit').length, hitAreas: svg.querySelectorAll('.furni-hit__area').length,
             charHit: svg.querySelectorAll('.char-hit').length, charArea: svg.querySelectorAll('.char-hit__area').length,
@@ -332,22 +338,22 @@ def browser_checks():
             ok('방 SVG url(#) 참조 모두 해석')
         else:
             bad('방 SVG url 참조 누락: %s' % info['missing'][:5])
-        if info['bgHref'].endswith('assets/rooms/bg_room.webp') and info['bgRender'] == 'pixelated':
-            ok('기본 방: 쿼터뷰 픽셀 배경 assets/rooms/bg_room.webp · image-rendering=pixelated')
+        if info['bgHref'].endswith('assets/rooms/bg_room.webp') and info['bgRender'] != 'pixelated':
+            ok('기본 방: 치비 셀 애니 배경 assets/rooms/bg_room.webp · 픽셀 고정 렌더링 아님(%s)' % info['bgRender'])
         else:
             bad('방 배경 이미지/렌더링 이상: %s / %s' % (info['bgHref'], info['bgRender']))
         if info['furnArts'] == 6 and info['artsRendered'] and info['furn'] == 6 and info['inks']:
-            ok('가구 6슬롯: 픽셀 스프라이트 6개(pixelated) · .furn 외곽선 #7A5540')
+            ok('가구 6슬롯: 치비 스프라이트 6개(매끄러운 확대) · .furn 외곽선 #7A5540')
         else:
             bad('가구 스프라이트 구성 이상: %s' % info)
-        if info['furnHit'] == 6 and info['hitAreas'] == 6 and info['charHit'] == 1 and info['charArea'] == 1 and info['charArt'] and info['charRender'] == 'pixelated':
-            ok('가구 터치 6슬롯 + 캐릭터 히트/픽셀 이미지 유지')
+        if info['furnHit'] == 6 and info['hitAreas'] == 6 and info['charHit'] == 1 and info['charArea'] == 1 and info['charArt'] and info['charRender'] != 'pixelated':
+            ok('가구 터치 6슬롯 + 캐릭터 히트/치비 이미지 유지')
         else:
             bad('히트/캐릭터 구성 이상: %s' % info)
-        if info['hasWains'] and info['hasPaper'] and info['hasWall']:
-            ok('벽지 웨인스코팅(_wains) · 도트 질감(_paper) · 테마 벽(_wall) 레이어 유지')
+        if info['hasWains'] and (not info['hasPaper']) and info['hasWall']:
+            ok('벽지 웨인스코팅(_wains) · 테마 벽(_wall) 레이어 유지 · 1.11.0 도트 디더(_paper) 제거')
         else:
-            bad('방 레이어 마커 누락: wains=%s paper=%s wall=%s' % (info['hasWains'], info['hasPaper'], info['hasWall']))
+            bad('방 레이어 마커 이상: wains=%s paper=%s wall=%s' % (info['hasWains'], info['hasPaper'], info['hasWall']))
 
         # ── 히트 박스 기하: 서로 겹치지 않음 + 방 안
         layout = page.evaluate("() => ND.Art.roomLayout")
@@ -368,7 +374,7 @@ def browser_checks():
             bad('히트 박스 겹침: %s' % ', '.join(overlap))
         outbox = [k for k, v in boxes.items() if v[0] < 0 or v[1] < 0 or v[0] + v[2] > 320 or v[1] + v[3] > 300]
         if not outbox and layout['dot'] == 1.25 and abs(layout['charScale'] * 2.714 - layout['dot']) < 0.05:
-            ok('모든 히트 박스가 방(320×300) 안 · 도트 격자 일치(캐릭터 도트 %.2f ≈ 방 도트 %.2f)' % (layout['charScale'] * 2.714, layout['dot']))
+            ok('모든 히트 박스가 방(320×300) 안 · 캐릭터/방 배율 유지(CHAR_SCALE %.2f · ROOM_DOT %.2f)' % (layout['charScale'], layout['dot']))
         else:
             bad('히트 박스/격자 이상: %s' % outbox)
 
@@ -494,7 +500,7 @@ def browser_checks():
             const r = check(str);
             if (!r.ok || r.missing.length) out.bad.push(it.id + ':' + r.missing.join(','));
             if (it.cat === 'furniture') {
-              if (str.indexOf('class="furn-art"') < 0 || str.indexOf('image-rendering:pixelated') < 0) out.bad.push(it.id + ':스프라이트아님');
+              if (str.indexOf('class="furn-art"') < 0 || str.indexOf('image-rendering:pixelated') >= 0) out.bad.push(it.id + ':스프라이트아님');
             }
             if (it.cat === 'wallpaper' && str.indexOf('_wains)') < 0) out.bad.push(it.id + ':웨인스코팅없음');
             if (it.cat === 'background' && str.indexOf('class="room-bg"') < 0) out.bad.push(it.id + ':배경이미지없음');
@@ -509,7 +515,7 @@ def browser_checks():
           return out;
         }""")
         if not prev['bad'] and prev['total'] >= 55:
-            ok('방 아이템 미리보기 %d종(가구 40·벽지 10·바닥 8·배경 9·세트 6) url 참조 누락 0 · 가구 픽셀 스프라이트 · 배경 room-bg' % prev['total'])
+            ok('방 아이템 미리보기 %d종(가구 40·벽지 10·바닥 8·배경 9·세트 6) url 참조 누락 0 · 가구 치비 스프라이트 · 배경 room-bg' % prev['total'])
         else:
             bad('미리보기 이상: %s' % prev['bad'][:6])
 
@@ -519,11 +525,11 @@ def browser_checks():
         shop = page.evaluate("""() => {
           const arts = Array.from(document.querySelectorAll('.shop-item .furn-art'));
           return {cards: document.querySelectorAll('.shop-item').length, arts: arts.length,
-                  pixel: arts.every(a => getComputedStyle(a).imageRendering === 'pixelated'),
+                  pixel: arts.every(a => getComputedStyle(a).imageRendering !== 'pixelated'),
                   hrefs: arts.slice(0, 2).map(a => (a.getAttribute('href') || '').slice(-30))};
         }""")
         if shop['cards'] >= 10 and shop['arts'] == shop['cards'] and shop['pixel']:
-            ok('상점 가구 카드 %d장 모두 픽셀 스프라이트(pixelated) 미리보기' % shop['cards'])
+            ok('상점 가구 카드 %d장 모두 치비 스프라이트(매끄러운 확대) 미리보기' % shop['cards'])
         else:
             bad('상점 가구 미리보기 이상: %s' % shop)
         page.screenshot(path=os.path.join(OUT, 'shop-furniture.png'))
@@ -636,7 +642,7 @@ def browser_checks():
           return {ok: true, n: imgs.length, dataUri: hrefs.every(h => h.indexOf('data:image/webp;base64,') === 0), loaded: loaded.every(Boolean),
                   area: svg.querySelectorAll('.furni-hit__area').length, ver: ND.APP.version};
         }""")
-        if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['area'] == 6 and d['ver'] == '1.10.0' and not derr and not dfail:
+        if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['area'] == 6 and d['ver'] == '1.11.0' and not derr and not dfail:
             ok('dist 단일 파일: 방 배경·가구 6종 data URI 로드 · 히트 6 · 오류 0')
         else:
             bad('dist 단일 파일 이상: %s err=%s fail=%s' % (d, derr[:2], dfail[:2]))
@@ -672,7 +678,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.7.0 신규 검증 통과 (%d개, 1.10.0 환경 기준)' % len(checks))
+    print('1.7.0 신규 검증 통과 (%d개, 1.11.0 환경 기준)' % len(checks))
 
 
 if __name__ == '__main__':

@@ -146,7 +146,7 @@ def main():
     errs = []
 
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR',
                             timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()
@@ -160,17 +160,17 @@ def main():
         ver = page.evaluate("() => ND.APP.version")
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_txt = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-        if ver == '1.10.0':
-            ok('앱 버전 1.10.0 (1.4.1 기능 기준 검증)')
+        if ver == '1.11.0':
+            ok('앱 버전 1.11.0 (1.4.1 기능 기준 검증)')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.10.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.10.0-1')
+        if m and m.group(1) == 'noah-daily-v1.11.0-1':
+            ok('서비스워커 캐시 noah-daily-v1.11.0-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         need = ['FOCUS_PRESETS', 'FOCUS_LINES', 'focusBonus', 'moodMonthStats', 'categoryMonthStats',
-                'focus-link', 'focus-ring', 'mood-dist', 'cat-rate', "version: '1.10.0'",
+                'focus-link', 'focus-ring', 'mood-dist', 'cat-rate', "version: '1.11.0'",
                 "case 'focusend':", "case 'breakend':"]
         miss = [n for n in need if n not in dist_txt]
         if miss:

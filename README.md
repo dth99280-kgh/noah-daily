@@ -4,8 +4,8 @@
 빌드 도구(Node.js·npm) 없이 순수 HTML5 + CSS3 + 바닐라 JavaScript로 작성되어,
 정적 파일만 있으면 어떤 브라우저에서든 바로 실행됩니다.
 
-> **현재 버전 1.10.0** — **내 방 프리셋 · 내 코디 프리셋 (각 최대 3개 저장·불러오기)**입니다. 캐릭터 탭 「방 꾸미기」에 **「내 방 프리셋」**(지금 배치한 배경·벽지·바닥 + 가구 6칸 = 9슬롯 전체를 이름으로 저장, 비우면 `내 방 N`, 같은 이름 덮어쓰기, 최대 3개)과 「옷장」에 **「내 코디 프리셋」**(모자·안경·상의·액세서리 4부위 조합 저장·현재 캐릭터 유지, 비우면 `내 코디 N`, 최대 3개)을 추가했습니다. 각 카드에 기존 방 미리보기(`roomPreviewFrom`)·초상 렌더(`portraitSvg`)를 재사용한 썸네일을 표시하고, 원탭 **적용**·**삭제**(확인 모달)·**덮어쓰기**를 지원합니다. 백업 복원 등으로 미보유 아이템이 섞인 프리셋은 보유분만 적용하고 빠진 이름을 토스트로 안내하며, `state.roomPresets`·`state.outfitPresets`는 구버전 세이브에 빈 배열로 자동 마이그레이션되고 JSON 내보내기·검증·복원에도 포함됩니다. `dist/noah-daily.html` 884.0KB(+25.3KB), 서비스워커 캐시 `noah-daily-v1.10.0-1`.
-> 자세한 변경 내용은 [`docs/v1.10.0.md`](docs/v1.10.0.md)를 보세요. (1.9.1은 [`docs/v1.9.1.md`](docs/v1.9.1.md), 1.9.0은 [`docs/v1.9.0.md`](docs/v1.9.0.md), 1.8.0은 [`docs/v1.8.0.md`](docs/v1.8.0.md), 1.7.0은 [`docs/v1.7.0.md`](docs/v1.7.0.md), 1.6.0은 [`docs/v1.6.0.md`](docs/v1.6.0.md), 1.5.1은 [`docs/v1.5.1.md`](docs/v1.5.1.md), 1.5.0은 [`docs/v1.5.0.md`](docs/v1.5.0.md), 1.4.1은 [`docs/v1.4.1.md`](docs/v1.4.1.md), 1.4.0은 [`docs/v1.4.0.md`](docs/v1.4.0.md), 1.3.0은 [`docs/v1.3.0.md`](docs/v1.3.0.md), 1.2.0은 [`docs/v1.2.0.md`](docs/v1.2.0.md), 1.1.0은 [`docs/v1.1.0.md`](docs/v1.1.0.md))
+> **현재 버전 1.11.0** — **치비 셀 애니 스타일 전면 교체**입니다. 사용자가 고른 시안 `downloads/art/noah-daily-char2-chibi.png`(크림 고양이·큼직한 반짝 눈·셀 셰이딩·부드러운 갈색 라인)를 기준으로 캐릭터 5종(토끼·고양이·강아지·곰·여우)·방 배경 9종·가구 40종·착용 아이템 39종을 새 일러스트로 바꿨습니다(픽셀 도트·`image-rendering: pixelated`·도트 디더 제거 → 매끄러운 확대). 캐릭터 5종은 눈 반간격 25·머리 46/110·몸 144/76 으로 비율을 통일해 착용 39종은 **5종 공용 1벌**(perchar 195종 → 39종)로 줄었고, `dist/noah-daily.html`은 2,538.9KB(data URI 93개), 서비스워커 캐시 `noah-daily-v1.11.0-1` 입니다. 밸런스·프리셋·기록 로직은 그대로입니다.
+> 자세한 변경 내용은 [`docs/v1.11.0.md`](docs/v1.11.0.md)를 보세요. (1.10.0은 [`docs/v1.10.0.md`](docs/v1.10.0.md), 1.9.1은 [`docs/v1.9.1.md`](docs/v1.9.1.md), 1.9.0은 [`docs/v1.9.0.md`](docs/v1.9.0.md), 1.8.0은 [`docs/v1.8.0.md`](docs/v1.8.0.md), 1.7.0은 [`docs/v1.7.0.md`](docs/v1.7.0.md), 1.6.0은 [`docs/v1.6.0.md`](docs/v1.6.0.md), 1.5.1은 [`docs/v1.5.1.md`](docs/v1.5.1.md), 1.5.0은 [`docs/v1.5.0.md`](docs/v1.5.0.md), 1.4.1은 [`docs/v1.4.1.md`](docs/v1.4.1.md), 1.4.0은 [`docs/v1.4.0.md`](docs/v1.4.0.md), 1.3.0은 [`docs/v1.3.0.md`](docs/v1.3.0.md), 1.2.0은 [`docs/v1.2.0.md`](docs/v1.2.0.md), 1.1.0은 [`docs/v1.1.0.md`](docs/v1.1.0.md))
 
 ---
 
@@ -99,11 +99,11 @@ noah-daily/
 ├── js/data.js          캐릭터 5종·상점 116종·방 테마 세트 6종·추천 습관 12종·업적 14종·보상/레벨 테이블·기본 상태
 ├── js/storage.js       버전 있는 저장소, 원자적 저장, 백업 내보내기/검증/복원
 ├── js/logic.js         할 일·반복 회차·습관·보상 원장·통계·업적·상점·방 꾸미기·연말 결산·목표·방 세트
-├── assets/characters/  코지 레트로 픽셀 캐릭터 5종 (800×800 무손실 RGBA WebP · 도트 1개 = 11px)
-├── assets/rooms/       1.8.0 쿼터뷰 픽셀 방 배경 9종 (bg_room·bg_blossom·bg_night + 계절 6종 bg_forest·bg_beach·bg_xmas·bg_sea·bg_autumn·bg_cafe, 1024×960 무손실 WebP · 256×240 도트)
-├── assets/furniture/   1.7.0 가구 픽셀 스프라이트 40종 (슬롯별 고정 판 · 무손실 WebP · 잉크 외곽선 #4A2A1D)
-├── assets/wearables/   1.9.1 캐릭터별 착용 픽셀 스프라이트 5종×39종=195종 (<cid>/<art>.webp, 800×800 무손실 WebP · 11px 도트 · 잉크 외곽선 #4A2A1D, 합계 74.1KB) + 1.9.0 공용 폴백 39종 (<art>.webp, 15.9KB)
-├── js/characters.js    캐릭터 일러스트 렌더·앵커·표정 모티프·의상·쿼터뷰 픽셀 방(배경·벽지·바닥·가구·히트 박스)
+├── assets/characters/  1.11.0 치비 셀 애니 캐릭터 5종 (800×800 RGBA WebP q92 · 197KB · 눈 반간격 25·발끝 y=188 로 정규화)
+├── assets/rooms/       1.11.0 치비 셀 애니 쿼터뷰 방 배경 9종 (bg_room·bg_blossom·bg_night + 계절 6종 bg_forest·bg_beach·bg_xmas·bg_sea·bg_autumn·bg_cafe, 1024×960 RGB WebP q90 · 698KB)
+├── assets/furniture/   1.11.0 치비 셀 애니 가구 40종 (슬롯별 고정 판 240×312 등 · WebP q90 · 외곽선 #93655E · 286KB)
+├── assets/wearables/   1.11.0 치비 셀 애니 착용 아이템 5종 공용 39종 (<art>.webp, 800×800 WebP q90 · 치비 앵커 내장 · 외곽선 #93655E · 278KB)
+├── js/characters.js    캐릭터 일러스트 렌더·앵커(CHAR_ART·CHAR_HITS)·표정 모티프·의상·쿼터뷰 방(배경·벽지·바닥·가구·히트 박스)
 ├── js/sound.js         Web Audio 효과음 (완료·레벨업·구매 등)
 ├── js/sharecard.js     오늘의 달성 공유 카드 (SVG→PNG, 1080×1440)
 ├── js/app.js           온보딩, 5탭 화면, 모달, 이벤트, 알림, PWA 설치
@@ -113,15 +113,21 @@ noah-daily/
     ├── verify.py       정적 검증: JS 문법·참조 무결성·데이터·기능 마커·테마/아이템/세트
     ├── uitest.py       브라우저 E2E: 온보딩→할 일→습관→기분→상점→결산→목표→백업
     ├── deeptest.py     심화: 반복 회차 보상·상점 정책·백업 왕복·결산 수치·목표·세트·오프라인
-    ├── v12test.py / v13test.py / v14test.py / v141test.py / v15test.py / v151test.py / v16test.py / v17test.py / v18test.py  버전별 신규 기능 검증 (공유 카드 · 주간 리포트 · 히트맵/내일로/요일 반복/쓰다듬기 · 집중 타이머 · 파스텔 캐릭터 · 파스텔 방 · 픽셀 캐릭터 · 쿼터뷰 픽셀 방 · 계절 픽셀 방/창문 컷아웃/캐릭터별 히트 박스)
-    ├── v19test.py     1.9.0 착용 픽셀 검증 (공용 39종 자산·5종 장착·앞/뒤 레이어·상점·공유 카드·dist·레이아웃 — 1.9.1 환경 기준 갱신)
-    ├── v191test.py    1.9.1 신규 검증 50개 (perchar 195종 자산·도트 굵기 비율 1.000 실측·앵커 기하 195조합·홈 히어로·상점·공유 카드·dist 5종·레이아웃)
-    ├── make_wearable_art_pixel.py  1.9.0/1.9.1 착용 아이템 39종 → 11px 도트 스프라이트 (기본 perchar 195종 · --mode shared 공용 39종, tools/wearable_vector_v180.js 벡터 스냅샷 사용)
+    ├── v12test.py / v13test.py / v14test.py / v141test.py / v15test.py / v151test.py / v16test.py / v17test.py / v18test.py  버전별 신규 기능 검증 (1.11.0 환경 기준 갱신 — 공유 카드 · 주간 리포트 · 히트맵/내일로/요일 반복/쓰다듬기 · 집중 타이머 · 파스텔 캐릭터 · 파스텔 방 · 치비 캐릭터 · 치비 방 · 치비 방 9종/창문 컷아웃/캐릭터별 히트 박스)
+    ├── v19test.py     1.9.0 착용 검증 (1.11.0 환경 기준 갱신 — 공용 39종 치비 스프라이트·5종 장착·앞/뒤 레이어·상점·공유 카드·dist·레이아웃)
+    ├── v191test.py    1.9.1 검증(1.11.0 기준 재작성) — 5종 공용 39종 앵커 통일·195조합 기하·홈 히어로·상점·공유 카드·dist·레이아웃
+    ├── make_wearable_art_chibi.py  1.11.0 착용 아이템 39종 → 800×800 매끄러운 스프라이트 + 갈색 외곽선 #93655E (tools/wearable_vector_v1110.js 치비 앵커 벡터)
+    ├── wearable_vector_v1110.js  1.11.0 착용 벡터 스냅샷 (v1.8.0 드로잉 + 치비 앵커 · 날개·백팩 새 좌표)
+    ├── make_room_art_chibi.py  1.11.0 방 배경 9종 후처리 (1024×960 WebP q90)
+    ├── make_furniture_art_chibi.py  1.11.0 가구 40종 → 아이소 매끄러운 렌더 → 슬롯 판 크기 WebP q90 (tools/furniture_vector_v1110.js 사용)
+    ├── furniture_vector_v1110.js  1.11.0 가구 벡터 스냅샷 (v1.6.0 드로잉 · 외곽선 #93655E)
+    ├── make_character_art_chibi.py  1.11.0 치비 캐릭터 매팅·정규화 (배경 제거·할로 0·눈 반간격 25 정규화·800×800 WebP q92)
+    ├── make_wearable_art_pixel.py  (역사) 1.9.0/1.9.1 착용 아이템 39종 → 11px 도트 스프라이트
     ├── wearable_vector_v180.js  1.8.0 착용 아이템 벡터 드로잉 스냅샷 (착용 스프라이트 굽기 원본 · 안경/가디건 수정본)
-    ├── make_character_art_pixel.py  1.6.0 픽셀 캐릭터 후처리 (배경 제거 · 56도트 재샘플 · 공용 팔레트 · 잉크 외곽선 · 800px 무손실 WebP)
-    ├── make_room_art_pixel.py  1.7.0/1.8.0 쿼터뷰 방 배경 후처리 (기본 방 3종 + 계절 6종 → 1.25unit 도트 격자 · 55/80색 양자화 · 1024×960 무손실 WebP)
-    ├── make_furniture_art_pixel.py  1.7.0 가구 40종 → 아이소 행렬 → 도트 스프라이트 (tools/furniture_vector_v160.js 벡터 원본 사용)
-    ├── furniture_vector_v160.js  1.6.0 가구 벡터 드로잉 스냅샷 (가구 스프라이트 굽기 원본)
+    ├── make_character_art_pixel.py  (역사) 1.6.0 픽셀 캐릭터 후처리
+    ├── make_room_art_pixel.py  (역사) 1.7.0/1.8.0 쿼터뷰 픽셀 방 배경 후처리
+    ├── make_furniture_art_pixel.py  (역사) 1.7.0 가구 40종 픽셀 스프라이트
+    ├── furniture_vector_v160.js  1.6.0 가구 벡터 드로잉 스냅샷 (픽셀 파이프라인용 · 1.11.0 은 v1110 파일 사용)
     ├── make_character_art.py  1.5.0 파스텔 일러스트 흰 배경 투명화·정규화 (WebP 생성)
     ├── v150_shots.py   1.5.0 화면 캡처 (docs용)
     ├── v151_shots.py   1.5.1 화면 캡처 → downloads/art (파스텔 방·상점 카드)
@@ -135,6 +141,8 @@ noah-daily/
     ├── verify_live_v170.py  1.7.0 GitHub Pages 라이브 검증 (방 배경·가구 스프라이트 HTTP·렌더·터치·콘솔 오류)
     ├── verify_live_v180.py  1.8.0 GitHub Pages 라이브 검증 (계절 방 6종·창문 컷아웃·캐릭터별 히트 박스·상점 미리보기·콘솔 오류)
     ├── verify_live_v190.py  1.9.0 GitHub Pages 라이브 검증 (착용 스프라이트 39종·5종 장착·상점·공유 카드·dist·콘솔 오류)
+    ├── verify_live_v1110.py  1.11.0 GitHub Pages 라이브 검증 (버전 1.11.0·치비 자산 5/9/40/39 로드·방·착용·프리셋 썸네일·공유 카드·콘솔 0)
+    ├── v1110test.py   1.11.0 신규 검증 (정적·자산·화면: 치비 캐릭터 5종·방 9종·가구 40종·착용 39종·프리셋 썸네일·공유 카드·넘침 0·디테일 눈 검사·dist)
     ├── verify_live_v1100.py  1.10.0 GitHub Pages 라이브 검증 (내 방/내 코디 프리셋 저장·썸네일·적용·마이그레이션·콘솔 오류)
     ├── v1100test.py   1.10.0 신규 검증 (정적·로직·화면: 내 방 프리셋·내 코디 프리셋 CRUD·최대 3개·덮어쓰기·즉시 반영·미보유 방어·마이그레이션·JSON 왕복·레이아웃·dist)
     ├── v1100_shots_final.py  1.10.0 대표 스크린샷 → downloads/art (내 방 프리셋·내 코디 프리셋·적용 직후)
@@ -150,6 +158,7 @@ noah-daily/
 
 ```
 noah-daily/
+├── docs/v1.11.0.md     치비 셀 애니 전면 교체(레퍼런스 노트·캐릭터 5종·방 9종·가구 40종·착용 39종·공용 앵커·성능/용량·검증·한계) 설명
 ├── docs/v1.10.0.md     내 방·내 코디 프리셋(9/4슬롯 스냅샷·최대 3개·덮어쓰기·미보유 방어·미리보기·마이그레이션)·검증 설명
 ├── docs/v1.9.1.md      캐릭터별 perchar 195종·도트 굵기 1.00 통일·산타 모자 위쪽 여유(+22px)·용량·검증 설명
 ├── docs/v1.9.0.md      착용 아이템 39종 픽셀 스프라이트·파이프라인·앵커·레이어·벡터 결함 수정·검증 설명
@@ -191,13 +200,14 @@ python3 tools/v13test.py     # 1.3.0 신규 검증 38개 (주간 리포트·연�
 python3 tools/v14test.py     # 1.4.0 신규 검증 56개 (히트맵·날짜 상세·내일로·요일 반복·쓰다듬기·레이아웃·저장 호환)
 python3 tools/v141test.py    # 1.4.1 신규 검증 48개 (집중 타이머·완료 보너스/중복 방지·기분 분포·카테고리 달성률·레이아웃·저장 호환)
 python3 tools/v15test.py     # 1.5.0 신규 검증 47개 (캐릭터 5종 로드·홈/방/변경 화면·의상 앵커·표정 모티프·공유 카드·레이아웃)
-python3 tools/v151test.py    # 1.5.1 신규 검증 41개 (파스텔 방 구조·테마 9종·미리보기·가구 터치·픽셀 외곽선·레이아웃)
-python3 tools/v16test.py     # 1.6.0 신규 검증 91개 (1.7.0 환경 기준 — 픽셀 캐릭터 5종·도트 격자·앵커·선택 카드·상점 미리보기·쓰다듬기·레이아웃)
-python3 tools/v17test.py     # 1.7.0 신규 검증 58개 (1.8.0 환경 기준 — 쿼터뷰 방 배경 3종·가구 스프라이트 40종·도트 격자·히트 박스 비겹침·벽지/바닥 클립·미리보기·터치·dist 단일 파일·레이아웃)
-python3 tools/v18test.py     # 1.8.0 신규 검증 50개 (계절 쿼터뷰 방 6종·실루엣 일치·벽지 창문 컷아웃 픽셀 검증·캐릭터별 히트 박스 5종·상점 배경 미리보기·dist·레이아웃)
-python3 tools/v19test.py     # 1.9.0 착용 픽셀 검증 (1.9.1 환경 기준 갱신 — 공용 39종 자산·5종 장착·앞/뒤 레이어·상점·공유 카드·dist·레이아웃)
-python3 tools/v1100test.py    # 1.10.0 신규 검증 (내 방 프리셋·내 코디 프리셋 — 정적·로직·화면·레이아웃·dist)
-python3 tools/v191test.py    # 1.9.1 신규 검증 50개 (캐릭터별 perchar 195종 자산·도트 굵기 비율 1.000 실측·앵커 기하 195조합·홈 히어로·상점·공유 카드·dist 5종·레이아웃)
+python3 tools/v151test.py    # 1.5.1 신규 검증 41개 (파스텔 방 구조·테마 9종·미리보기·가구 터치·외곽선·레이아웃)
+python3 tools/v16test.py     # 1.6.0 신규 검증 91개 (1.11.0 환경 기준 — 치비 캐릭터 5종·매끄러운 일러스트·할로 0·앵커·선택 카드·상점 미리보기·쓰다듬기·레이아웃)
+python3 tools/v17test.py     # 1.7.0 신규 검증 55개 (1.11.0 환경 기준 — 치비 방 3종·가구 40종·히트 박스 비겹침·벽지/바닥 클립·미리보기·터치·dist 단일 파일·레이아웃)
+python3 tools/v18test.py     # 1.8.0 신규 검증 48개 (1.11.0 환경 기준 — 치비 방 9종·창문 컷아웃 검증·캐릭터별 히트 박스 5종·상점 배경 미리보기·dist·레이아웃)
+python3 tools/v19test.py     # 1.9.0 착용 검증 40개 (1.11.0 환경 기준 갱신 — 공용 39종 치비 스프라이트·5종 장착·앞/뒤 레이어·상점·공유 카드·dist·레이아웃)
+python3 tools/v1100test.py    # 1.10.0 신규 검증 80개 (내 방 프리셋·내 코디 프리셋 — 정적·로직·화면·레이아웃·dist)
+python3 tools/v1110test.py    # 1.11.0 신규 검증 (치비 셀 애니 전면 교체 — 정적·자산·화면·프리셋 썸네일·공유 카드·넘침 0·디테일 눈 검사·dist)
+python3 tools/v191test.py    # 1.9.1 검증 45개 (1.11.0 기준 재작성 — 5종 공용 39종 앵커 통일·기하 195조합·홈 히어로·상점·공유 카드·dist·레이아웃)
 python3 tools/layout_probe.py  # 390×844·320×568 × 18화면 레이아웃 점검
 python3 tools/share_probe.py   # 공유 카드 PNG 파일 생성 확인
 python3 tools/v11_shots.py   # 1.1.0 화면 캡처 → downloads/art (Playwright 필요)
@@ -212,7 +222,7 @@ python3 tools/build_standalone.py   # dist/noah-daily.html 재빌드
 
 - 기본 컬러: 웜 피치 `#E8927C`, 배경 `#FFFBF7`, 텍스트 `#3D322C`
 - 라운드: 카드 22~30px, 버튼 14px, 칩 999px
-- 캐릭터는 800×800 픽셀 아트(무손실 WebP, 도트 1개 = 11px)이고, 1.9.0부터 착용 아이템 39종(모자·안경·상의·액세서리)도 같은 11px 도트·잉크 외곽선 `#4A2A1D`의 픽셀 스프라이트(`assets/wearables/`, `image-rendering: pixelated`)라 확대해도 도트가 살아 있습니다. 1.9.1부터는 5종 캐릭터별로 미리 구운 perchar 195종(`assets/wearables/<cid>/<art>.webp`)을 써서 다섯 캐릭터 모두 착용 도트 = 캐릭터 도트 11px(1.00배)입니다. 1.7.0부터 방은 쿼터뷰 픽셀 방 배경 이미지(1024×960 무손실 WebP, 1도트 = 1.25 room unit) + 가구 픽셀 스프라이트 40종(같은 도트 격자, 잉크 외곽선 `#4A2A1D`)으로 그려지고, 1.8.0에서 계절 배경 6종이 더해져 방 배경이 9종이 되었습니다. 벽지·바닥 패턴·몰딩·질감은 SVG 레이어(`image-rendering: pixelated`, 잉크 `#7A5540`, PGRAD 27종, fshadow, paper)가 쿼터뷰 벽·바닥 다각형에 클립되어 얹히고, 벽지는 창문 모양(`ROOM_WINDOW`)을 evenodd 구멍으로 뚫어 창틀·커튼을 가리지 않습니다. 캐릭터 쓰다듬기 히트 박스는 5종 실루엣(`CHAR_HITS`)마다 다릅니다.
+- 1.11.0부터 그림체는 **치비 셀 애니 일러스트**입니다. 기준 시안은 `downloads/art/noah-daily-char2-chibi.png`이며, 캐릭터 5종은 800×800 RGBA WebP(q92)·눈 반간격 25·눈높이 ~98.6·머리 46/110·몸 144/76·발끝 188 로 정규화되어 `CHAR_ART` 앵커가 5종 동일합니다. 외곽선은 부드러운 갈색 `#9B655F`(가구·착용은 `#93655E`), 렌더링은 기본 보간(`image-rendering: auto`)입니다. 방은 1024×960 치비 일러스트 배경 9종(같은 쿼터뷰 구도·창문 위치, `ROOM_GEOM`·`ROOM_WINDOW` 유지) 위에 가구 스프라이트 40종(슬롯 판 크기 동일)을 얹고, 벽지·바닥·몰딩·접촉 그림자·빛 번짐은 SVG 레이어로 클립되어 벽지는 창문 모양(`ROOM_WINDOW`)을 evenodd 구멍으로 뚫어 창틀·커튼을 가리지 않습니다. 1.6.0의 도트 디더(`paper`)와 `image-rendering: pixelated`는 제거했습니다. 착용 아이템 39종은 5종 공용 1벌에 치비 앵커 변환을 구워 넣어(`WEAR_PERCHAR_Y = 0`, 런타임 transform 없음) 다섯 캐릭터 모두 같은 자리에 얹힙니다. 캐릭터 쓰다듬기 히트 박스는 5종 본체 실루엣(`CHAR_HITS`)마다 다릅니다.
 - 캐릭터 표정: 기쁨(하트)·위로(눈꺼풀+눈물방울)·수면(눈꺼풀+달)·레벨업(링)·축하(색종이) / 동작: 숨쉬기·바운스·폴짝·스웨이
 - 컬러 테마는 라이트/다크 각각 7개 토큰(brand·strong·soft·tint·ink·onBrand)을 검증합니다.
 
@@ -220,6 +230,7 @@ python3 tools/build_standalone.py   # dist/noah-daily.html 재빌드
 
 ## 7. 버전 기록
 
+- **1.11.0** (2026-12-20): 치비 셀 애니 스타일 전면 교체 — 사용자가 고른 시안 `noah-daily-char2-chibi.png` 기준으로 캐릭터 5종(`images` CLI 5회: 고양이=시안 매팅, 나머지 4종 `--edit` → 배경·접지 그림자 제거·할로 0 → 눈 반간격 25 정규화 → 800×800 WebP q92, 합계 197.2KB) · 방 배경 9종(기존 픽셀 방 `--edit` 9회, 같은 쿼터뷰 구도·창문·러그·바닥, 1024×960 WebP q90, 697.9KB) · 가구 40종(v1.6.0 벡터 `furniture_vector_v1110.js` 아이소 매끄러운 렌더, 슬롯 판 크기 유지, 286.3KB) · 착용 39종(`wearable_vector_v1110.js` 치비 앵커 · 날개·백팩 새 좌표 · 외곽선 #93655E 5px, 800×800 WebP q90, 5종 공용 1벌 278.1KB). `CHAR_ART` 5종 동일 앵커(눈 100/98.6/25 · 머리 100/46/110 · 몸 100/144/76 + `lid`), `CHAR_HITS` 재측정, 치비 눈을 덮는 눈꺼풀, `WEAR_PERCHAR_Y = 0`·공용 경로, `paper` 도트 디더·`image-rendering: pixelated` 제거. perchar 195종 → 공용 39종, `dist/noah-daily.html` 2,538.9KB(data URI 93), 캐시 `noah-daily-v1.11.0-1`. 레퍼런스 노트 `work/v1110-art/chibi-style-reference-notes.md`. `docs/v1.11.0.md`·`tools/v1110test.py`·`tools/verify_live_v1110.py`·`tools/make_*_art_chibi.py` 신규. 기존 테스트 전부 1.11.0 기준으로 갱신(1.11.0 신규 47개 포함 합계 796개 검사 통과).
 - **1.10.0** (2026-12-20): 내 방 프리셋 · 내 코디 프리셋(각 최대 3개 저장·불러오기) — 캐릭터 탭 「방 꾸미기」에 「내 방 프리셋」(배경·벽지·바닥 + 가구 6칸 = 9슬롯 스냅샷, 비우면 `내 방 N`, 같은 이름 덮어쓰기, 원탭 적용, 미보유 아이템은 보유분만 적용+토스트, 삭제 확인 모달)과 「옷장」에 「내 코디 프리셋」(모자·안경·상의·액세서리 4부위, 현재 캐릭터 유지·옷만 교체, 비우면 `내 코디 N`) 추가. 카드 썸네일은 기존 방 미리보기(`roomPreviewFrom` 공용 — `roomSetPreview`·`roomPresetPreview`)와 초상 렌더(`portraitSvg`) 재사용. `state.roomPresets`·`state.outfitPresets`(`ND.PRESET_LIMIT = 3`) — `Storage.validate`가 최대 3개·잘못된 ID/슬롯·객체 아님·긴 이름을 방어하고 슬롯이 비면 기본값(배경·벽지·바닥), 프리셋 속 미보유 ID는 유지, 구버전 세이브·백업은 빈 배열로 자동 마이그레이션, JSON 내보내기/가져오기 요약에 개수 포함. `dist/noah-daily.html` 884.0KB(+25.3KB, data URI 249개), 서비스워커 캐시 `noah-daily-v1.10.0-1`. `docs/v1.10.0.md`·`tools/v1100test.py`·`tools/verify_live_v1100.py` 신규.
 - **1.9.1** (2026-12-20): 캐릭터별(perchar) 착용 도트 굵기 통일 & 픽셀 디테일 보정 — `assets/wearables/<cid>/<art>.webp` 5종×39종=195종(합계 74.1KB, +58.2KB, 800×800 무손실 WebP·11px 도트·잉크 외곽선 `#4A2A1D`). `tools/make_wearable_art_pixel.py` 기본 perchar 모드가 캐릭터별 `anchorTransform`을 굽기 전에 적용(+2도트=22px 아래로 구워 산타 모자 꼭지 잘림 방지 → 런타임 이미지 `y=-5.5` 로컬). `js/characters.js`는 perchar에서 런타임 그룹 transform을 걸지 않고 `assets/wearables/<cid>/<art>.webp`를 그림, 공용 39종은 폴백. `ensureCharImages(equipped, cid)`·공유 카드·`build_standalone.py`(perchar 195종 내장, `dist` 858.7KB·data URI 249개)·`sw.js`(`noah-daily-v1.9.1-1`, perchar 195+공용 39). 도트 굵기 비율 1.9.0 토끼 모자 0.711~곰 1.077 → 1.9.1 5종×4부위 1.000. `docs/v1.9.1.md`·`tools/v191test.py` 신규.
 - **1.9.0** (2026-12-20): 착용 아이템 39종(모자 12·안경 7·상의 10·액세서리 10)을 픽셀 도트 스프라이트로 교체 — `assets/wearables/*.webp` 39종(합계 15.9KB, 800×800 무손실 WebP·1도트=11px=캐릭터와 같은 굵기·72×72 도트·잉크 외곽선 `#4A2A1D`·팔레트 149색). `tools/wearable_vector_v180.js`(v1.8.0 벡터 스냅샷)을 `tools/make_wearable_art_pixel.py`로 브라우저 렌더→도트 양자화(새 이미지 생성 0회). 기존 `anchorTransform`(머리·눈·몸) 그대로 적용, `ACC_BACK_ARTS`(날개·백팩·후광)는 몸 뒤 레이어. 초상 뷰박스 위쪽 여유(-4/-8), 공유 카드 `ensureCharImages(equipped)`가 장착 아이템 data URI 내장(`data:image/webp;` 고정). 상점 미리보기·꾸미기·홈 반영, dist data URI 93개(772KB), 서비스워커 캐시 `noah-daily-v1.9.0-1`. v1.8.0 벡터 결함 수정: 가을 가디건 SVG 파싱 깨짐(따옴표·break 누락), 동글·눈꽃 안경 테 투명도로 안 보임, 물안경 한 덩어리. `tools/v19test.py` 40개 통과.

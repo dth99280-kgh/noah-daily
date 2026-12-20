@@ -102,7 +102,7 @@ def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     fails = 0
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         for (w, h) in [(390, 844), (320, 568)]:
             ctx = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2, locale='ko-KR',
                                 timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)

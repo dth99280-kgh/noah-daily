@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""1.10.0 대표 스크린샷 (390 라이브 기준): 내 방 프리셋 3개 카드 · 내 코디 프리셋 3개 카드 · 방 프리셋 적용 직후
+"""1.11.0 대표 스크린샷 (390 라이브 기준): 내 방 프리셋 3개 카드 · 내 코디 프리셋 3개 카드 · 방 프리셋 적용 직후
 → downloads/art/noah-daily-v1100-live-*.png
 
 사용: python3 tools/v1100_shots_final.py [--base https://dth99280-kgh.github.io/noah-daily/]

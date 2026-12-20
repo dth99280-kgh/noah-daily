@@ -58,7 +58,7 @@ def main():
     httpd = serve()
     errors = []
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = browser.new_context(
             viewport={'width': 390, 'height': 844},
             device_scale_factor=2,

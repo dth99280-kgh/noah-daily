@@ -121,7 +121,7 @@ def main():
     errs = []
 
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR',
                             timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()
@@ -136,13 +136,13 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
         dist = open(dist_path, encoding='utf-8').read()
-        if ver == '1.10.0':
-            ok('앱 버전 1.10.0 (1.5.0 기능 기준 검증)')
+        if ver == '1.11.0':
+            ok('앱 버전 1.11.0 (1.5.0 기능 기준 검증)')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.10.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.10.0-1')
+        if m and m.group(1) == 'noah-daily-v1.11.0-1':
+            ok('서비스워커 캐시 noah-daily-v1.11.0-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         miss = [cid for cid in IDS if ('./assets/characters/%s.webp' % cid) not in sw]
@@ -150,7 +150,7 @@ def main():
             bad('서비스워커 캐시 목록에 빠진 캐릭터: %s' % ', '.join(miss))
         else:
             ok('서비스워커 캐시에 캐릭터 5종 포함 (오프라인)')
-        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.10.0'"]
+        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.11.0'"]
         miss2 = [n for n in need if n not in dist]
         if miss2:
             bad('dist에 빠진 내용: %s' % ', '.join(miss2))
@@ -348,31 +348,32 @@ def main():
             out[id] = {
               hrefs: imgs.map(i => i.getAttribute('href') || ''),
               ys: imgs.map(i => i.getAttribute('y')),
-              perchar: imgs.length === 4 && imgs.every(i => (i.getAttribute('href') || '').indexOf('assets/wearables/' + id + '/') >= 0),
+              shared: imgs.length === 4 && imgs.every(i => /assets\/wearables\/[a-z]+\.webp$/.test(i.getAttribute('href') || '')),
               noTf: grp('.headwear') === '' && grp('.face') === '' && grp('.outfit') === '' && grp('.acc-front') === '',
-              yShift: imgs.every(i => i.getAttribute('y') === '-5.5')
+              yShift: imgs.every(i => i.getAttribute('y') === '0')
             };
           });
           return out;
         }""")
         for cid in IDS:
             a = anchors.get(cid) or {}
-            if a.get('perchar') and a.get('noTf') and a.get('yShift'):
-                ok('%s 의상 앵커: perchar 스프라이트(%s/…) 경로 · 앵커 내장(런타임 변환 없음) · y=-5.5' % (cid, cid))
+            if a.get('shared') and a.get('noTf') and a.get('yShift'):
+                ok('%s 의상 앵커: 공용 치비 스프라이트(assets/wearables/<art>.webp) · 앵커 내장(런타임 변환 없음) · y=0' % cid)
             else:
                 bad('%s 의상 앵커 이상: %s' % (cid, a))
+        # 1.11.0: 5종 캐릭터가 같은 눈·머리·몸 비율로 정규화되어 착용 스프라이트 1벌(공용 39종)이 5종 모두에 그대로 얹힘
         distinct = page.evaluate("""() => {
           const set = new Set(['rabbit','cat','dog','bear','fox'].map(id => {
             const svg = ND.Art.portraitSvg(id, {equipped: {hat:'ht_beanie'}});
-            const m = /class="hat"[^>]*>[^<]*<image[^>]*href="([^"]+)"/.exec(svg) || /wearables\/([a-z]+)\/beanie\.webp/.exec(svg);
+            const m = /wearables\/([a-z]+)\.webp/.exec(svg);
             return m ? m[1] : '';
           }));
           return set.size;
         }""")
-        if distinct >= 5:
-            ok('캐릭터마다 착용 스프라이트가 다름 — perchar 5종 경로 (%d종)' % distinct)
+        if distinct == 1:
+            ok('치비 캐릭터 5종 앵커 통일 — 착용 스프라이트 1벌(공용 beanie.webp)이 5종 모두 같은 자리·크기로 얹힘')
         else:
-            bad('캐릭터별 착용 스프라이트가 다르지 않습니다 (%d종)' % distinct)
+            bad('공용 착용 스프라이트 경로가 5종에서 달라짐 (%d종)' % distinct)
 
         # ── 8. 공유 카드에 캐릭터 포함
         mark('8. 공유 카드')

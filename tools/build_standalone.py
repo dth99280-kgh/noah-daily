@@ -59,7 +59,7 @@ for art in furn_arts:
     with open(path, 'rb') as f:
         b64 = base64.b64encode(f.read()).decode('ascii')
     furn_parts.append("  %s: 'data:image/webp;base64,%s'" % (art, b64))
-room_js = ('<script>\n/* 쿼터뷰 픽셀 방 배경 내장 (assets/rooms/*.webp) + 가구 스프라이트 내장 (assets/furniture/*.webp) */\n'
+room_js = ('<script>\n/* 쿼터뷰 방 배경 내장 (assets/rooms/*.webp) + 가구 스프라이트 내장 (assets/furniture/*.webp) */\n'
            'window.ND = window.ND || {};\n'
            'ND.ROOM_EMBED_ONLY = true;\n'
            'ND.FURN_EMBED_ONLY = true;\n'
@@ -69,24 +69,20 @@ html = html.replace('</body>', room_js + '\n</body>')
 print('방 배경 내장:', len(ROOM_IDS), '종 · 가구 스프라이트 내장:', len(furn_arts), '종')
 
 
-# 1.9.0/1.9.1: 착용 아이템 픽셀 스프라이트를 파일 하나에 넣습니다 (data URI)
-# 1.9.1: 런타임은 5종 캐릭터 모두 캐릭터별 perchar(assets/wearables/<cid>/<art>.webp, 키 '<cid>/<art>')를 쓰므로
-# dist 에는 perchar 195종만 내장한다(공용 39종 폴백은 dist 밖 라이브 자산에만 둔다 — 단일 파일 용량 절약).
-wear_perchar = sorted(_glob.glob(os.path.join(ROOT, 'assets', 'wearables', '*', '*.webp')))
-wear_arts = [os.path.join(os.path.basename(os.path.dirname(p)), os.path.splitext(os.path.basename(p))[0]) for p in wear_perchar]
+# 1.11.0: 착용 아이템 스프라이트(5종 공용 39종, assets/wearables/<art>.webp)를 파일 하나에 넣습니다 (data URI)
+wear_files = sorted(_glob.glob(os.path.join(ROOT, 'assets', 'wearables', '*.webp')))
 wear_parts = []
-for p in wear_perchar:
+for p in wear_files:
     art = os.path.splitext(os.path.basename(p))[0]
-    cid = os.path.basename(os.path.dirname(p))
     with open(p, 'rb') as f:
         b64 = base64.b64encode(f.read()).decode('ascii')
-    wear_parts.append("  '%s/%s': 'data:image/webp;base64,%s'" % (cid, art, b64))
-wear_js = ('<script>\n/* 착용 아이템 픽셀 스프라이트 내장 (1.9.1 캐릭터별 assets/wearables/<cid>/*.webp 5종×39종) */\n'
+    wear_parts.append("  '%s': 'data:image/webp;base64,%s'" % (art, b64))
+wear_js = ('<script>\n/* 착용 아이템 스프라이트 내장 (1.11.0 치비 셀 애니 5종 공용 39종) */\n'
            'window.ND = window.ND || {};\n'
            'ND.WEAR_EMBED_ONLY = true;\n'
            'ND.WEAR_IMAGES = {\n' + ',\n'.join(wear_parts) + '\n};\n</script>')
 html = html.replace('</body>', wear_js + '\n</body>')
-print('착용 아이템 스프라이트 내장: 캐릭터별(perchar)', len(wear_perchar), '종')
+print('착용 아이템 스프라이트 내장: 공용', len(wear_files), '종')
 
 # 매니페스트/아이콘 링크는 단일 파일에서 의미 없음 → 주석 처리
 html = html.replace('<link rel="manifest" href="manifest.json" />', '<!-- 단일 파일 빌드: 매니페스트 없음 -->')

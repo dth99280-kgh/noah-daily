@@ -66,7 +66,7 @@ def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR',
                             timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()
@@ -81,7 +81,7 @@ def main():
         # ── 1. 버전
         mark('1. 버전')
         ver = page.evaluate("() => ND.APP.version")
-        if re.match(r'^1\.(?:[2-9]|10)\.\d+$', ver):
+        if re.match(r'^1\.(?:[2-9]|1[0-9])\.\d+$', ver):
             ok('앱 버전 %s (1.2.0 이후 유지)' % ver)
         else:
             bad('버전 표시 이상: %s' % ver)

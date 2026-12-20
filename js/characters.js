@@ -271,25 +271,24 @@
       '<path d="M189 116 Q200 130 190 146 Q180 148 184 134 Q186 122 189 116 Z" fill="' + c.belly + '"/>';
   }
 
-  /* ── 착용 아이템 (1.9.0 픽셀 도트 스프라이트 · 1.9.1 캐릭터별 perchar) ─────────
-   * 모자 12·안경 7·상의 10·액세서리 10 = 39종을 tools/make_wearable_art_pixel.py 로 구운
-   * 800×800 무손실 WebP(1도트 = 11px = 2.75 로컬 단위, 잉크 외곽선 #4A2A1D)로 그립니다.
-   * 1.9.1부터는 5종 캐릭터 × 39종 = 195종(assets/wearables/<cid>/<art>.webp)을 anchorTransform(머리·눈·몸)을
-   * 적용해 미리 구워, 5종 모두 캐릭터 도트(11px)와 같은 굵기(1.00배)로 그려집니다.
-   * 구울 때 위로 솟는 모자(곰 산타 모자 등)가 잘리지 않게 +5.5 로컬(22px = 도트 2개) 아래로 옮겼으므로
-   * 이미지는 y=-5.5 로컬에 놓고, 런타임 anchorTransform 은 적용하지 않습니다(이미 스프라이트에 반영).
-   * 구형 39종 공용 스프라이트(assets/wearables/<art>.webp)는 perchar 가 없는 캐릭터의 폴백으로 남겨 둡니다.
+  /* ── 착용 아이템 (1.11.0 치비 셀 애니 스프라이트 · 5종 공용 39종) ─────────
+   * 모자 12·안경 7·상의 10·액세서리 10 = 39종을 tools/make_wearable_art_chibi.py 로 구운
+   * 800×800 RGBA WebP(매끄러운 벡터 렌더 + 부드러운 갈색 외곽선 #93655E)로 그립니다.
+   * 1.11.0: 5종 캐릭터가 눈 반간격 25·눈높이 98.6·머리 폭 110·몸통 144~188 로 같은 비율로
+   * 정규화되어 있어, 적용 아이템을 치비 앵커(머리·눈·몸)로 구운 공용 1벌(assets/wearables/<art>.webp)이
+   * 5종 모두 같은 자리에 얹힙니다. anchorTransform 이 스프라이트에 이미 반영되어 있으므로
+   * WEAR_PERCHAR(구운 앵커 사용 표시)가 참인 캐릭터는 런타임 transform 을 걸지 않습니다.
    * 뒤 레이어(날개·백팩·후광)는 캐릭터 몸 뒤(acc-back), 나머지는 앞(acc-front)에 그립니다. */
   var ACC_BACK_ARTS = { wings: 1, backpack: 1, halo: 1 };
   var WEAR_PERCHAR = { rabbit: 1, cat: 1, dog: 1, bear: 1, fox: 1 };
-  var WEAR_PERCHAR_Y = -5.5;
+  var WEAR_PERCHAR_Y = 0;
 
   function wearImage(it, cls, cid, embed) {
     var src = wearArtSrc(it.art, cid, embed);
     var pk = !!(cid && WEAR_PERCHAR[cid]);
     return '<image class="wear-art' + (cls ? ' ' + cls : '') + '" x="0" y="' + (pk ? WEAR_PERCHAR_Y : 0) +
       '" width="200" height="200" preserveAspectRatio="none" ' +
-      'style="image-rendering:pixelated;pointer-events:none" href="' + esc(src) + '"/>';
+      'style="pointer-events:none" href="' + esc(src) + '"/>';
   }
 
   function topMarkup(ch, itemId, embed) {
@@ -329,12 +328,19 @@
    *   head : [머리 중심 x, 머리 꼭대기 y, 머리 폭]  (도형 기준 100, 39, 104)
    *   body : [몸 중심 x, 어깨 y, 몸 폭]     (도형 기준 100, 118, 84, 발끝 188)
    */
+  /* 1.11.0 치비 셀 애니 일러스트(800×800, tools/make_character_art_chibi.py) — 200×200 로컬 좌표계.
+   * 5종 모두 눈 반간격 25·발끝 y=188·머리 폭 110 으로 정규화되어 앵커가 같습니다.
+   *   eyes : [눈 중심 x, 눈 y, 눈 반간격]   (1.11.0 기준 100, 98.6, 25)
+   *   head : [머리 중심 x, 머리 꼭대기 y, 머리 폭]  (100, 46, 110)
+   *   body : [몸 중심 x, 어깨 y, 몸 폭]     (100, 144, 76, 발끝 188)
+   *   lid  : 눈꺼풀(잠·위로 표정)이 눈을 덮을 때 쓰는 얼굴 살색 — 일러스트에서 실측
+   * (기준 시안: downloads/art/noah-daily-char2-chibi.png) */
   var CHAR_ART = {
-    rabbit: { eyes: [101.1, 113.6, 16.5], head: [101.1, 36, 74], body: [101, 130, 70] },
-    cat: { eyes: [98.8, 86.1, 19.3], head: [98.8, 36, 102], body: [100, 130, 76] },
-    dog: { eyes: [101.8, 80.6, 21.3], head: [101.8, 36, 104], body: [100, 130, 78] },
-    bear: { eyes: [101.2, 84.8, 22.0], head: [101.2, 36, 112], body: [101, 130, 80] },
-    fox: { eyes: [101.3, 91.6, 17.9], head: [101.3, 36, 100], body: [101, 132, 76] }
+    rabbit: { eyes: [100, 97.6, 25.0], head: [100, 46, 110], body: [100, 144, 76], lid: '#FEF7E8' },
+    cat: { eyes: [100, 98.7, 25.0], head: [100, 46, 110], body: [100, 144, 76], lid: '#FFF8E8' },
+    dog: { eyes: [100, 98.4, 25.0], head: [100, 46, 110], body: [100, 144, 76], lid: '#FEF8EA' },
+    bear: { eyes: [100, 98.7, 25.0], head: [100, 46, 110], body: [100, 144, 76], lid: '#ECBC8B' },
+    fox: { eyes: [100, 98.5, 25.0], head: [100, 46, 110], body: [100, 144, 76], lid: '#FABC8D' }
   };
 
   /* 이미지 주소: 화면은 상대 경로(캐시 재사용), 단일 파일(dist)·공유 카드는 data URI */
@@ -348,11 +354,14 @@
     return CHAR_ART[ch.id] || CHAR_ART.rabbit;
   }
 
-  /* 도형 캐릭터 좌표 → 일러스트의 같은 부위로 옮기는 transform */
+  /* 옛 표준 프레임(눈 100/92 반간격 18 · 머리 100/39 폭 104 · 몸 100/118 폭 84, 아래 186)의
+   * 착용 아이템을 치비 앵커(art)의 같은 부위로 옮기는 transform.
+   * 1.11.0 착용 스프라이트는 이 변환을 구울 때 이미 반영했으므로(WEAR_PERCHAR) 런타임에서는 쓰지 않지만,
+   * 기준값을 새 치비 비율에 맞게 갱신해 둡니다. */
   function anchorTransform(kind, art) {
     if (kind === 'glasses') {
       var e = art.eyes;
-      var sg = Math.min(e[2] / 18, 1);
+      var sg = e[2] / 18;
       return 'translate(' + (e[0] - 100 * sg).toFixed(2) + ' ' + (e[1] - 92 * sg).toFixed(2) + ') scale(' + sg.toFixed(3) + ')';
     }
     if (kind === 'head') {
@@ -361,39 +370,40 @@
       return 'translate(' + (h[0] - 100 * sh).toFixed(2) + ' ' + (h[1] - 39 * sh).toFixed(2) + ') scale(' + sh.toFixed(3) + ')';
     }
     var b = art.body;
-    var sx = (b[2] / 84) * 0.92;
-    var sy = (178 - b[1]) / 70;
+    var sx = b[2] / 84;
+    var sy = (188 - b[1]) / 68;
     return 'translate(' + (b[0] - 100 * sx).toFixed(2) + ' ' + (b[1] - 118 * sy).toFixed(2) + ') scale(' + sx.toFixed(3) + ' ' + sy.toFixed(3) + ')';
   }
 
   function artImage(ch, embed) {
     var src = charArtSrc(ch.id, embed);
-    /* style 속성으로도 픽셀 유지 — 공유 카드처럼 SVG를 직렬화해 그릴 때도 도트가 뭉개지지 않게 */
+    /* 1.11.0: 매끄러운 셀 애니 일러스트라 픽셀 고정 렌더링 없이 기본 보간으로 그립니다 */
     return '<image class="char-art" x="0" y="0" width="200" height="200" preserveAspectRatio="none" ' +
-      'style="image-rendering:pixelated" href="' + esc(src) + '"/>';
+      'href="' + esc(src) + '"/>';
   }
 
-  /* 눈 위에 얹는 눈꺼풀 (잠·위로 표정) — 눈 좌표는 CHAR_ART.eyes 기준 */
+  /* 눈 위에 얹는 눈꺼풀 (잠·위로 표정) — 눈 좌표는 CHAR_ART.eyes 기준.
+   * 1.11.0: 치비 눈(가로 24×세로 23 로컬)을 덮도록 반지름을 키우고, 얼굴 살색(art.lid)으로 덮습니다. */
   function eyelidMarkup(ch, expression, art) {
     if (expression !== 'sleep' && expression !== 'comfort') return '';
     var e = art.eyes;
-    var k = Math.min(e[2] / 18, 1);
-    var r = 6.4 * k;
+    var k = e[2] / 25;
+    var r = 12.6 * k;
     var y = e[1];
-    var fur = ch.colors.fur;
+    var fur = art.lid || ch.colors.fur;
     var line = ch.colors.line;
     var s = '<g class="eyelids">';
     [e[0] - e[2], e[0] + e[2]].forEach(function (x) {
       s += '<ellipse cx="' + x.toFixed(2) + '" cy="' + y.toFixed(2) + '" rx="' + r.toFixed(2) +
         '" ry="' + (r * 0.95).toFixed(2) + '" fill="' + fur + '"/>';
       if (expression === 'sleep') {
-        s += '<path d="M' + (x - r * 0.62).toFixed(2) + ' ' + (y + r * 0.1).toFixed(2) +
-          ' Q' + x.toFixed(2) + ' ' + (y + r * 0.5).toFixed(2) + ' ' + (x + r * 0.62).toFixed(2) + ' ' + (y + r * 0.1).toFixed(2) +
-          '" fill="none" stroke="' + line + '" stroke-width="' + (1.5 * k).toFixed(2) + '" stroke-linecap="round" opacity="0.85"/>';
+        s += '<path d="M' + (x - r * 0.56).toFixed(2) + ' ' + (y + r * 0.02).toFixed(2) +
+          ' Q' + x.toFixed(2) + ' ' + (y + r * 0.42).toFixed(2) + ' ' + (x + r * 0.56).toFixed(2) + ' ' + (y + r * 0.02).toFixed(2) +
+          '" fill="none" stroke="' + line + '" stroke-width="' + (2.2 * k).toFixed(2) + '" stroke-linecap="round" opacity="0.8"/>';
       } else {
-        s += '<path d="M' + (x - r * 0.6).toFixed(2) + ' ' + (y + r * 0.26).toFixed(2) +
-          ' Q' + x.toFixed(2) + ' ' + (y - r * 0.16).toFixed(2) + ' ' + (x + r * 0.6).toFixed(2) + ' ' + (y + r * 0.26).toFixed(2) +
-          '" fill="none" stroke="' + line + '" stroke-width="' + (1.5 * k).toFixed(2) + '" stroke-linecap="round" opacity="0.85"/>';
+        s += '<path d="M' + (x - r * 0.54).toFixed(2) + ' ' + (y + r * 0.22).toFixed(2) +
+          ' Q' + x.toFixed(2) + ' ' + (y - r * 0.2).toFixed(2) + ' ' + (x + r * 0.54).toFixed(2) + ' ' + (y + r * 0.22).toFixed(2) +
+          '" fill="none" stroke="' + line + '" stroke-width="' + (2.2 * k).toFixed(2) + '" stroke-linecap="round" opacity="0.8"/>';
       }
     });
     s += '</g>';
@@ -564,7 +574,7 @@
     return s;
   }
 
-  /* 방·미리보기 공통 defs: 파스텔 그라데이션 + 빛 번짐 + 접촉 그림자 + 도트 디더 질감 */
+  /* 방·미리보기 공통 defs: 파스텔 그라데이션 + 빛 번짐 + 접촉 그림자 (1.11.0: 도트 디더 제거) */
   function pastelDefs(u) {
     return '<defs>' + pgrads(u) +
       '<radialGradient id="' + u + 'glow" cx="50%" cy="50%" r="50%">' +
@@ -581,13 +591,7 @@
       '<radialGradient id="' + u + 'sheen" cx="50%" cy="50%" r="50%">' +
       '<stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.62"/>' +
       '<stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>' +
-      /* 1.6.0: 수채화 종이 알갱이 → 2단위 사각 도트 디더 (16비트 질감) */
-      '<pattern id="' + u + 'paper" width="14" height="14" patternUnits="userSpaceOnUse">' +
-      '<rect x="2" y="2" width="2" height="2" fill="#7A5540" opacity="0.05"/>' +
-      '<rect x="10" y="6" width="2" height="2" fill="#7A5540" opacity="0.04"/>' +
-      '<rect x="6" y="10" width="2" height="2" fill="#FFFFFF" opacity="0.22"/>' +
-      '<rect x="12" y="12" width="2" height="2" fill="#7A5540" opacity="0.03"/>' +
-      '</pattern>' +
+      /* 1.11.0: 1.6.0 의 14×14 도트 디더 패턴(paper)은 픽셀 그림 전용이라 제거했습니다 */
       '</defs>';
   }
 
@@ -658,11 +662,11 @@
   /* 1.8.0: 캐릭터별 쓰다듬기 히트 박스 — 800×800 픽셀 아트(알파 실루엣)의 실제 범위를 200 로컬 좌표로 옮긴 [x0, y0, x1, y1].
    * 실루엣 경계 + 여유(좌우 2.5 · 위 4.5 · 아래 1.5 로컬 단위)라 5종이 서로 다른 폭을 가집니다. */
   var CHAR_HITS = {
-    rabbit: [63.0, 29.5, 139.5, 189.5],
-    cat: [45.5, 29.5, 168.8, 189.5],
-    dog: [30.0, 29.5, 172.5, 189.5],
-    bear: [42.5, 29.5, 160.3, 189.5],
-    fox: [48.0, 29.5, 174.0, 189.5]
+    rabbit: [43.8, 13.5, 156.5, 189.5],
+    cat: [35.5, 31.5, 164.8, 189.5],
+    dog: [27.5, 33.8, 172.8, 189.5],
+    bear: [39.5, 36.2, 160.8, 189.5],
+    fox: [38.0, 30.2, 176.8, 189.5]
   };
 
   /* 캐릭터 로컬 히트 박스 → 방 unit 사각형 [x, y, w, h] (러그 중심·발끝 기준 배치와 같은 변환) */
@@ -686,18 +690,11 @@
     return 'assets/furniture/' + art + '.webp';
   }
 
-  /* 1.9.0/1.9.1: 착용 아이템 픽셀 스프라이트 주소 — 단일 파일(dist)·공유 카드는 data URI
-   * 1.9.1: 캐릭터별 perchar(assets/wearables/<cid>/<art>.webp, WEAR_IMAGES 키 '<cid>/<art>') 우선,
-   *       perchar 가 없는 캐릭터만 공용(assets/wearables/<art>.webp, 키 '<art>') 폴백. */
+  /* 1.11.0: 착용 아이템 스프라이트 주소 — 5종 공용 39종(assets/wearables/<art>.webp).
+   * 단일 파일(dist)·공유 카드는 data URI(ND.WEAR_IMAGES 키 '<art>'). */
   function wearArtSrc(art, cid, embed) {
-    if (cid && WEAR_PERCHAR[cid]) {
-      var key = cid + '/' + art;
-      var inline = ND.WEAR_IMAGES && ND.WEAR_IMAGES[key];
-      if (inline && (embed || ND.WEAR_EMBED_ONLY)) return inline;
-      return 'assets/wearables/' + key + '.webp';
-    }
-    var inline2 = ND.WEAR_IMAGES && ND.WEAR_IMAGES[art];
-    if (inline2 && (embed || ND.WEAR_EMBED_ONLY)) return inline2;
+    var inline = ND.WEAR_IMAGES && ND.WEAR_IMAGES[art];
+    if (inline && (embed || ND.WEAR_EMBED_ONLY)) return inline;
     return 'assets/wearables/' + art + '.webp';
   }
 
@@ -984,7 +981,7 @@
     var fshadow = u ? 'fill="url(#' + u + 'fshadow)"' : 'fill="#7A5640" opacity="0.24"';
     var s = '<g class="furn fd-' + slot + '" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' +
       '<ellipse cx="' + (x + w * 0.5).toFixed(1) + '" cy="' + (y + h - 8).toFixed(1) + '" rx="' + (w * 0.34).toFixed(1) + '" ry="5.5" ' + fshadow + ' stroke="none"/>' +
-      '<image class="furn-art" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" preserveAspectRatio="none" style="image-rendering:pixelated;pointer-events:none" href="' + esc(furnArtSrc(it.art)) + '"/>' +
+      '<image class="furn-art" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(furnArtSrc(it.art)) + '"/>' +
       '</g>';
     return s;
   }
@@ -1017,8 +1014,8 @@
       '<stop offset="60%" stop-color="' + def.accent + '" stop-opacity="0.08"/>' +
       '<stop offset="100%" stop-color="' + def.accent + '" stop-opacity="0"/></radialGradient>';
 
-    /* 1) 쿼터뷰 픽셀 방 배경 (image-rendering: pixelated) — 1.8.0: 계절 배경 6종도 각자의 픽셀 방 이미지 */
-    s += '<image class="room-bg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="image-rendering:pixelated;pointer-events:none" href="' + esc(roomArtSrc(bg.artId)) + '"/>';
+    /* 1) 쿼터뷰 방 배경 (1.11.0: 매끄러운 치비 셀 애니 일러스트 9종 — 픽셀 고정 렌더링 없음) */
+    s += '<image class="room-bg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(roomArtSrc(bg.artId)) + '"/>';
     /* 테마 벽·바닥 색을 은은하게 덧입혀 배경별 톤 통일 */
     s += '<g pointer-events="none">' +
       '<polygon points="' + ptsStr(polys.faceL) + '" fill="url(#' + u + 'wall)" opacity="' + (isNight ? '0.16' : '0.10') + '"/>' +
@@ -1031,8 +1028,7 @@
     s += floorLayer(state, u, G);
     /* 3) 몰딩·걸레받이 도트 강조 */
     s += moldingAccents(u, polys, G);
-    /* 4) 도트 디더 질감 — 터치 방해 없음 */
-    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + u + 'paper)" pointer-events="none"/>';
+    /* 4) (1.11.0) 도트 디더 질감 제거 — 매끄러운 셀 애니 방 일러스트 */
     /* 5) 창가·조명 아래 따뜻한 빛 번짐 */
     s += '<ellipse cx="' + (G.cx - 34) + '" cy="' + (G.yBack - 34) + '" rx="96" ry="70" fill="url(#' + u + 'glow)" opacity="' + (isNight ? '0.10' : '0.34') + '" pointer-events="none"/>';
 
@@ -1171,7 +1167,7 @@
         '<linearGradient id="' + u + 'bgbg" x1="0" y1="0" x2="0" y2="1">' +
         '<stop offset="0%" stop-color="' + bgd.def.wallTop + '"/><stop offset="100%" stop-color="' + bgd.def.wallBottom + '"/></linearGradient>' +
         '<rect x="0" y="0" width="320" height="300" fill="url(#' + u + 'bgbg)"/>' +
-        '<image class="room-bg" x="0" y="0" width="320" height="300" preserveAspectRatio="none" style="image-rendering:pixelated" href="' + esc(roomArtSrc(bgd.artId)) + '"/>' +
+        '<image class="room-bg" x="0" y="0" width="320" height="300" preserveAspectRatio="none" href="' + esc(roomArtSrc(bgd.artId)) + '"/>' +
         wallpaperLayer(fake3, u, null, { preview: true }) + '</svg>';
     } else if (item.cat === 'theme') {
       var pal = ND.PALETTES[item.themeId];
@@ -1258,13 +1254,11 @@
         if (it && it.art && arts.indexOf(it.art) < 0) arts.push(it.art);
       });
     }
-    var pk = !!(cid && WEAR_PERCHAR[cid]);
     for (var k = 0; k < arts.length; k++) {
       (function (art) {
-        var key = pk ? cid + '/' + art : art;
-        if (ND.WEAR_IMAGES && ND.WEAR_IMAGES[key]) return;
-        tasks.push(fetchDataUri('assets/wearables/' + key + '.webp').then(function (d) {
-          if (d) { ND.WEAR_IMAGES = ND.WEAR_IMAGES || {}; ND.WEAR_IMAGES[key] = d; }
+        if (ND.WEAR_IMAGES && ND.WEAR_IMAGES[art]) return;
+        tasks.push(fetchDataUri('assets/wearables/' + art + '.webp').then(function (d) {
+          if (d) { ND.WEAR_IMAGES = ND.WEAR_IMAGES || {}; ND.WEAR_IMAGES[art] = d; }
         }));
       })(arts[k]);
     }

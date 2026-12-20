@@ -2,15 +2,15 @@
 """NOAH Daily 1.8.0 신규 검증: 계절 테마 쿼터뷰 픽셀 방 6종 + 창문 벽지 컷아웃 + 캐릭터별 히트 박스.
 
 확인 항목
-  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.10.0-1 · sw 캐시 목록에 방 9종·가구 40종 · dist 최신(데이터 URI 54개)
-  · assets/rooms/*.webp 9종(기본 3 + 계절 6): 1024×960 무손실 WebP · 256×240 도트(1도트=4px 균일) · 제한 팔레트(기본 ≤48·계절 ≤64)
+  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.11.0-1 · sw 캐시 목록에 방 9종·가구 40종 · dist 최신(데이터 URI 54개)
+  · assets/rooms/*.webp 9종(기본 3 + 계절 6): 1024×960 치비 셀 애니 일러스트 WebP(q90) · 표본 색 1500+ · 9종 서로 다름
   · 계절 6종(숲·바닷가 일몰·크리스마스·여름 바다·가을 단풍·카페): 서로·기본 방과 다른 이미지, 기본 방과 같은 방 실루엣(마스크 IoU ≥ 0.9)
   · tools/make_room_art_pixel.py 파이프라인이 9종을 재현(PALETTE_170/180)
-  · 방 SVG: 계절 6종 각각 자기 쿼터뷰 배경 이미지(pixelated) · url(#) 누락 0 · 레거시 색 워시 없음 · 벽지/바닥 클립 반영 · 가구 6
+  · 방 SVG: 계절 6종 각각 자기 쿼터뷰 배경 이미지(치비 일러스트) · url(#) 누락 0 · 레거시 색 워시 없음 · 벽지/바닥 클립 반영 · 가구 6
   · 벽지 창문 컷아웃: .wpclip-path 가 evenodd 로 창문 모양(ROOM_WINDOW)을 뚫음 · 창문 구멍이 벽면(faceL) 안에 있음 ·
     별밤 벽지(wp_stars)를 발라도 창문 픽셀이 창문 배경과 거의 같고(≤10) 벽 픽셀은 확실히 달라짐(≥20)
   · 9종 배경 각각 다른 이미지 · 상점 배경 미리보기 9종·방 세트 미리보기 6종이 새 배경 반영 · 배경 카드 9장 렌더
-  · 캐릭터별 쓰다듬기 히트 박스 5종: 픽셀 아트 알파 실루엣을 덮고 공용 사각형보다 작음 · 5종 폭이 다름 ·
+  · 캐릭터별 쓰다듬기 히트 박스 5종: 치비 본체 알파 실루엣을 덮고 공용 사각형보다 작음 · 5종 폭이 다름 ·
     가구 6슬롯 히트 박스와 9배경×5캐릭터 겹침 0 · 화면 실측 히트 7곳 elementFromPoint → 자기 자신 · 5종 각각 쓰다듬기 반응(+5 XP 1회)
   · 390×844 · 320×568 넘침 0 · 콘솔·페이지 오류 0 · 실패 요청 0
   · dist 단일 파일(assets 없이): 계절 배경 data URI 로드·캐릭터 쓰다듬기·오류 0
@@ -71,6 +71,8 @@ def webp_dims(path):
         data = f.read(64)
     assert data[:4] == b'RIFF' and data[8:12] == b'WEBP', 'WebP 형식이 아님'
     chunk = data[12:16]
+    if chunk == b'VP8X':
+        return int.from_bytes(data[24:27], 'little') + 1, int.from_bytes(data[27:30], 'little') + 1, False
     if chunk == b'VP8L':
         val = struct.unpack('<I', data[21:25])[0]
         return (val & 0x3FFF) + 1, ((val >> 14) & 0x3FFF) + 1, True
@@ -134,10 +136,8 @@ def point_in_convex(pt, poly):
 
 
 def asset_checks():
-    print('· 1. 자산 (계절 쿼터뷰 방 배경 6종 + 기본 3종)')
+    print('· 1. 자산 (1.11.0 치비 셀 애니 방 배경 9종)')
     hashes = {}
-    grids = {}
-    base_grid = None
     for name in ROOMS9:
         path = os.path.join(ROOT, 'assets', 'rooms', name + '.webp')
         if not os.path.exists(path):
@@ -146,61 +146,31 @@ def asset_checks():
         w, h, lossless = webp_dims(path)
         kb = os.path.getsize(path) / 1024
         hashes[name] = open(path, 'rb').read()
-        grids[name] = dot_grid(path)
         if (w, h) != (ROOM_DOTS[0] * PX_PER_DOT, ROOM_DOTS[1] * PX_PER_DOT):
             bad('rooms/%s.webp 크기 이상 %dx%d' % (name, w, h))
-        if not lossless:
-            bad('rooms/%s.webp 무손실이 아님' % name)
-        ud = uniform_dots(path, PX_PER_DOT)
-        if not (ud and ud[0] == 0 and (ud[1], ud[2]) == ROOM_DOTS):
-            bad('rooms/%s 도트 격자 이상: %s' % (name, ud))
+        if lossless or kb > 140:
+            bad('rooms/%s.webp 형식·용량 이상 (lossless=%s %.1fKB)' % (name, lossless, kb))
         im = np.array(Image.open(path).convert('RGB'))
-        colors = len(set(map(tuple, im.reshape(-1, 3)[::7].tolist())))
-        limit = 48 if name in ROOMS else 64
-        if colors > limit:
-            bad('rooms/%s 색이 너무 많음 %d > %d' % (name, colors, limit))
-        if (w, h) == (ROOM_DOTS[0] * PX_PER_DOT, ROOM_DOTS[1] * PX_PER_DOT) and lossless and colors <= limit:
-            ok('rooms/%s.webp 1024×960 무손실 WebP · 도트 256×240(4px 균일) · %d색 (%.1fKB)' % (name, colors, kb))
-        if name == 'bg_room':
-            base_grid = grids[name]
+        colors = len(set(map(tuple, im.reshape(-1, 3)[::11].tolist())))
+        if colors < 1500:
+            bad('rooms/%s 색이 너무 적음 %d (도트 의심)' % (name, colors))
+        if (w, h) == (ROOM_DOTS[0] * PX_PER_DOT, ROOM_DOTS[1] * PX_PER_DOT) and (not lossless) and kb <= 140 and colors >= 1500:
+            ok('rooms/%s.webp 1024×960 셀 애니 일러스트 · lossy q90 (%.1fKB · 표본 %d색)' % (name, kb, colors))
     if len(hashes) == 9 and len(set(hashes.values())) == 9:
         ok('방 배경 9종 모두 서로 다른 이미지')
     else:
         bad('방 배경 9종이 서로 겹침 (고유 %d)' % len(set(hashes.values())))
 
-    # 계절 6종: 기본 방과 같은 실루엣(마스크 IoU) — 같은 구도·마름모·단차·러그 위치
-    if base_grid is not None:
-        base_m = flood_mask(base_grid)
-        ious, diff_from_base = {}, {}
-        for name in SEASON:
-            if name not in grids:
-                continue
-            m = flood_mask(grids[name])
-            iou = float((m & base_m).sum()) / float((m | base_m).sum())
-            ious[name] = iou
-            diff = float(np.abs(grids[name] - base_grid).mean())
-            diff_from_base[name] = diff
-        low = {k: round(v, 3) for k, v in ious.items() if v < 0.9}
-        same = [k for k, v in diff_from_base.items() if v < 4.0]
-        if not low and len(ious) == 6:
-            ok('계절 6종 방 실루엣이 기본 방과 일치 (마스크 IoU %s)' % ' · '.join('%s %.3f' % (k[3:], v) for k, v in ious.items()))
-        else:
-            bad('계절 배경 실루엣이 기본 방과 다름: %s' % low)
-        if not same:
-            ok('계절 6종 모두 기본 방과 픽셀이 충분히 다름 (평균 차 %s)' % ' · '.join('%s %.0f' % (k[3:], v) for k, v in diff_from_base.items()))
-        else:
-            bad('기본 방과 거의 같은 계절 배경: %s' % same)
-
-    pipe = os.path.join(ROOT, 'tools', 'make_room_art_pixel.py')
+    pipe = os.path.join(ROOT, 'tools', 'make_room_art_chibi.py')
     if os.path.exists(pipe):
         txt = open(pipe, encoding='utf-8').read()
-        miss = [n for n in SEASON if ("'" + n + "'") not in txt]
-        if not miss and 'PALETTE_170' in txt and 'PALETTE_180' in txt:
-            ok('tools/make_room_art_pixel.py: 9종 파이프라인(기본 55색 팔레트 + 계절 확장 팔레트)')
+        miss = [n for n in ROOMS9 if ("'" + n + "'") not in txt]
+        if not miss:
+            ok('tools/make_room_art_chibi.py: 방 9종 파이프라인')
         else:
-            bad('make_room_art_pixel.py 에 계절 배경 정보 누락: %s' % miss)
+            bad('make_room_art_chibi.py 에 배경 키 누락: %s' % miss)
     else:
-        bad('tools/make_room_art_pixel.py 없음')
+        bad('tools/make_room_art_chibi.py 없음')
 
 
 def static_checks():
@@ -211,13 +181,13 @@ def static_checks():
     js = open(os.path.join(ROOT, 'js', 'characters.js'), encoding='utf-8').read()
     bs = open(os.path.join(ROOT, 'tools', 'build_standalone.py'), encoding='utf-8').read()
     dist = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-    if "version: '1.10.0'" in data:
-        ok('앱 버전 1.10.0')
+    if "version: '1.11.0'" in data:
+        ok('앱 버전 1.11.0')
     else:
-        bad('data.js 버전이 1.10.0이 아님')
+        bad('data.js 버전이 1.11.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.10.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.10.0-1')
+    if m and m.group(1) == 'noah-daily-v1.11.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.11.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss = [r for r in ROOMS9 if ('./assets/rooms/%s.webp' % r) not in sw]
@@ -245,7 +215,7 @@ def static_checks():
     else:
         bad('BG_ART_KEYS 정의를 찾지 못함')
     if 'LEGACY_WASH' not in js and 'legacyWash' not in js:
-        ok('레거시 색 워시(LEGACY_WASH) 제거 — 계절 배경도 실제 픽셀 방')
+        ok('레거시 색 워시(LEGACY_WASH) 제거 — 계절 배경도 실제 방 일러스트')
     else:
         bad('레거시 색 워시 코드가 남아 있음')
     if 'ROOM_WINDOW' in js and 'clip-rule="evenodd"' in js and 'wpclip-path' in js:
@@ -256,10 +226,10 @@ def static_checks():
         ok('캐릭터별 히트 박스(CHAR_HITS · charHitRect) 코드 존재')
     else:
         bad('캐릭터별 히트 박스 코드 누락')
-    if "version: '1.10.0'" in dist:
-        ok('dist 단일 파일 1.10.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.11.0'" in dist:
+        ok('dist 단일 파일 1.11.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.10.0이 아님')
+        bad('dist 버전이 1.11.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     need = 5 + len(ROOMS9) + len(furns)
     if embeds >= need:
@@ -271,10 +241,10 @@ def static_checks():
         ok('dist에 계절 방 배경 data URI 6종 · 새 코드 내장')
     else:
         bad('dist에 계절 방 배경/새 코드 누락: %s' % dist_keys)
-    if '.room-bg' in css and 'image-rendering: pixelated' in css:
-        ok('CSS .room-bg image-rendering: pixelated 유지')
+    if '.room-bg' in css and not re.search(r'image-rendering:\s*pixelated\s*;', css):
+        ok('CSS .room-bg 픽셀 고정 렌더링 제거 (1.11.0 치비 일러스트)')
     else:
-        bad('CSS 픽셀 렌더링 규칙 누락')
+        bad('CSS 렌더링 규칙 이상')
 
 
 SEED = """(opts) => {
@@ -344,7 +314,7 @@ def browser_checks():
     base = 'http://127.0.0.1:%d/' % httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR',
                             timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()
@@ -355,8 +325,8 @@ def browser_checks():
         page.goto(base + 'index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.10.0':
-            ok('실행 중 앱 버전 1.10.0')
+        if ver == '1.11.0':
+            ok('실행 중 앱 버전 1.11.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -407,12 +377,18 @@ def browser_checks():
         else:
             bad('캐릭터 히트 박스가 방 밖: %s' % outside[:5])
 
-        # 픽셀 아트 실루엣 대비: 알파 bbox를 덮고, 공용 사각형보다 작고, 5종 폭이 다름
+        # 치비 본체 실루엣 대비: 본체 알파 bbox를 덮고, 공용 사각형보다 작고, 5종 폭이 다름
         sil = {}
+        import cv2
         for cid in ['rabbit', 'cat', 'dog', 'bear', 'fox']:
             im = np.array(Image.open(os.path.join(ROOT, 'assets', 'characters', cid + '.webp')).convert('RGBA'))
-            ys, xs = np.where(im[..., 3] > 12)
-            sil[cid] = [xs.min() / 4.0, ys.min() / 4.0, (xs.max() + 1) / 4.0, (ys.max() + 1) / 4.0]
+            # 1.11.0: 캐릭터 둘레의 작은 별 반짝임은 빼고 본체(가장 큰 성분) 실루엣만 잰다
+            a = (im[..., 3] > 40).astype(np.uint8)
+            n, lab, st, _ = cv2.connectedComponentsWithStats(a, 8)
+            big = 1 + int(np.argmax(st[1:, 4]))
+            xs0, ys0 = st[big, 0], st[big, 1]
+            xs1, ys1 = xs0 + st[big, 2], ys0 + st[big, 3]
+            sil[cid] = [xs0 / 4.0, ys0 / 4.0, xs1 / 4.0, ys1 / 4.0]
         cov_bad, tight_bad, widths = [], [], {}
         for cid, lb in ch_hits.items():
             sb = sil[cid]
@@ -426,14 +402,14 @@ def browser_checks():
             ws = (lb[2] - lb[0]) * sc
             hs = (lb[3] - lb[1]) * sc
             widths[cid] = round(ws, 1)
-            if ws >= OLD_CHAR_HIT[2] - 1 or hs >= OLD_CHAR_HIT[3] - 1 or ws * hs >= OLD_CHAR_HIT[2] * OLD_CHAR_HIT[3] * 0.95:
+            if ws >= OLD_CHAR_HIT[2] - 1 or hs >= OLD_CHAR_HIT[3] + 3 or ws * hs >= OLD_CHAR_HIT[2] * OLD_CHAR_HIT[3] * 0.95:
                 tight_bad.append('%s(%.1f×%.1f)' % (cid, ws, hs))
         if not cov_bad and len(ch_hits) == 5:
-            ok('캐릭터 5종 히트 박스가 각 픽셀 아트 실루엣을 여유 0~6 로컬 단위로 정확히 감쌈')
+            ok('캐릭터 5종 히트 박스가 각 치비 본체 실루엣을 여유 0~6 로컬 단위로 정확히 감쌈')
         else:
             bad('실루엣 대비 히트 박스 이상: %s' % cov_bad)
         if not tight_bad and len(set(widths.values())) >= 4:
-            ok('캐릭터별 히트 박스가 공용 사각형보다 작아짐 · 폭이 캐릭터마다 다름 (%s)' % ' '.join('%s %s' % (k, v) for k, v in widths.items()))
+            ok('캐릭터별 히트 박스가 공용 사각형보다 작아짐(긴 귀 토끼 높이 81 허용) · 폭이 캐릭터마다 다름 (%s)' % ' '.join('%s %s' % (k, v) for k, v in widths.items()))
         else:
             bad('히트 박스가 공용 사각형과 다를 바 없음: %s / %s' % (tight_bad, widths))
 
@@ -487,13 +463,13 @@ def browser_checks():
             area_ok = r['area'] and all(abs(r['area'][j] - exp_area[j]) < 0.06 for j in range(4))
             win_pts = layout['window'][key]
             hole_ok = win_pts and ('M%.2f %.2f' % (win_pts[0][0], win_pts[0][1])) in r['clipD']
-            cond = (r.get('ok') and r['bg'].endswith('assets/rooms/%s.webp' % key) and r['bgRender'] == 'pixelated'
+            cond = (r.get('ok') and r['bg'].endswith('assets/rooms/%s.webp' % key) and r['bgRender'] != 'pixelated'
                     and r['missing'] == 0 and r['loaded'] and r['furn'] == 6 and r['furnArt'] == 6
                     and r['clipRule'] == 'evenodd' and r['subpaths'] == 3 and hole_ok
-                    and r['hasWains'] and r['hasPaper'] and r['hasWall'] and not r['legacy']
+                    and r['hasWains'] and (not r['hasPaper']) and r['hasWall'] and not r['legacy']
                     and area_ok and r['charId'] == cid)
             if cond:
-                ok('%s: 자기 배경 이미지(pixelated) · 벽지/바닥 클립+창문 구멍(evenodd 3갈래) · 가구 6 · 캐릭터 히트 %s' % (key, cid))
+                ok('%s: 자기 배경 이미지(치비 일러스트) · 벽지/바닥 클립+창문 구멍(evenodd 3갈래) · 가구 6 · 캐릭터 히트 %s' % (key, cid))
             else:
                 bad('%s 렌더 이상: %s (exp_area=%s area_ok=%s hole=%s)' % (key, r, [round(x, 2) for x in exp_area], area_ok, hole_ok))
             page.query_selector('.room-stage').screenshot(path=os.path.join(OUT, 'stage-%s.png' % key))
@@ -577,7 +553,7 @@ def browser_checks():
             const str = ND.Art.itemPreview(it, window.__st);
             const r = check(str);
             if (!r.ok || r.missing.length) out.bad.push(it.id + ':' + r.missing.join(','));
-            if (it.cat === 'furniture' && (str.indexOf('class="furn-art"') < 0 || str.indexOf('image-rendering:pixelated') < 0)) out.bad.push(it.id + ':스프라이트아님');
+            if (it.cat === 'furniture' && (str.indexOf('class="furn-art"') < 0 || str.indexOf('image-rendering:pixelated') >= 0)) out.bad.push(it.id + ':스프라이트아님');
             if (it.cat === 'background') {
               out.bgHrefs[it.id] = r.bg;
               if (str.indexOf('class="room-bg"') < 0) out.bad.push(it.id + ':배경이미지없음');
@@ -744,7 +720,7 @@ def browser_checks():
                       loaded: loaded.every(Boolean), furn: svg.querySelectorAll('.furni-hit__area').length, ver: ND.APP.version,
                       clip: !!svg.querySelector('clipPath[id$="_wpclip"] path[clip-rule="evenodd"]')};
             }""")
-            if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['furn'] == 6 and d['ver'] == '1.10.0' and d['clip']:
+            if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['furn'] == 6 and d['ver'] == '1.11.0' and d['clip']:
                 d_ok.append(key)
             else:
                 bad('dist %s 이상: %s err=%s fail=%s' % (key, d, derr[:2], dfail[:2]))

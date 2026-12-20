@@ -33,7 +33,7 @@ def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
                             locale='ko-KR', timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()

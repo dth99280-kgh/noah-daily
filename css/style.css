@@ -1749,29 +1749,24 @@ html[data-mode="dark"] .points-bar { color: var(--star); }
   transform-origin: 50% 100%;
   animation: breathe 5s ease-in-out infinite;
 }
-/* 1.6.0 코지 레트로 픽셀 캐릭터: 도트가 뭉개지지 않게 픽셀 그대로 확대합니다 */
+/* 1.11.0 치비 셀 애니: 매끄러운 일러스트를 기본 보간(auto)으로 부드럽게 확대합니다
+ * (1.6.0~1.9.1 의 image-rendering: pixelated 규칙은 픽셀 아트 전용이라 제거) */
 .nd-char .char-art {
   overflow: visible;
   pointer-events: none;
-  image-rendering: -webkit-optimize-contrast;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
-/* 1.7.0 쿼터뷰 픽셀 방: 배경·가구 스프라이트도 도트가 뭉개지지 않게 픽셀 그대로 확대 */
 .room-stage .room-bg, .room-stage .furn-art, .room-svg image.room-bg, .room-svg image.furn-art,
 .set-card__art .room-bg, .set-card__art .furn-art, .shop-item__art .room-bg, .shop-item__art .furn-art {
-  image-rendering: -webkit-optimize-contrast;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
-/* 1.9.0 착용 아이템(모자·안경·상의·액세서리) 픽셀 스프라이트도 같은 규칙 */
 .wear-art {
   overflow: visible;
   pointer-events: none;
-  image-rendering: -webkit-optimize-contrast;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
-/* 캐릭터 선택 카드·상점 미리보기·프로필 아바타도 같은 규칙 */
 .char-art, .wear-art, .portrait-svg image.char-art, .portrait-svg image.wear-art {
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 /* 캐릭터 쓰다듬기 히트 영역: 보이지 않지만 터치를 받습니다 */
 .nd-char + .char-hit__area, .char-hit__area {

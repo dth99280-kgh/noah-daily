@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.10.0 신규 검증: 내 방 프리셋 · 내 코디 프리셋 (각 최대 3개 저장·불러오기).
+"""NOAH Daily 1.11.0 신규 검증: 내 방 프리셋 · 내 코디 프리셋 (각 최대 3개 저장·불러오기).
 
 확인 항목
-  · 정적: 버전 1.10.0 · 서비스워커 캐시 noah-daily-v1.10.0-1 · PRESET_LIMIT 3 ·
+  · 정적: 버전 1.11.0 · 서비스워커 캐시 noah-daily-v1.11.0-1 · PRESET_LIMIT 3 ·
     data.js(createState roomPresets/outfitPresets·슬롯 상수) · logic.js(저장·적용·삭제·활성·미보유) ·
     storage.js(검증·마이그레이션·백업 요약) · characters.js(roomPreviewFrom·roomPresetPreview) ·
-    app.js(내 방 프리셋/내 코디 프리셋 섹션·폼·액션) · css(preset-*) · docs/v1.10.0.md · README ·
-    dist 1.10.0 (data URI 249 · 900KB 미만 · 프리셋 코드 포함)
+    app.js(내 방 프리셋/내 코디 프리셋 섹션·폼·액션) · css(preset-*) · docs/v1.11.0.md · README ·
+    dist 1.11.0 (data URI 93 · 2,600KB 미만 · 프리셋 코드 포함)
   · 로직: 빈 이름 기본값('내 방 N'·'내 코디 N') · 최대 3개 제한 · 같은 이름/id 덮어쓰기 ·
     9슬롯(방)·4슬롯(코디) 스냅샷 · 적용 즉시 반영(roomSet 해제·roomsChanged) · 빈 슬롯 비우기 ·
     미보유 아이템 건너뛰기 + missing 보고 · 삭제 · 지금 상태와 같은지(active) ·
@@ -81,13 +81,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.10.0'" in data:
-        ok('앱 버전 1.10.0')
+    if "version: '1.11.0'" in data:
+        ok('앱 버전 1.11.0')
     else:
-        bad('data.js 버전이 1.10.0이 아님')
+        bad('data.js 버전이 1.11.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.10.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.10.0-1')
+    if m and m.group(1) == 'noah-daily-v1.11.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.11.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss_sw = [f for f in ('./js/data.js', './js/storage.js', './js/logic.js', './js/characters.js',
@@ -156,35 +156,35 @@ def static_checks():
     else:
         bad('css 프리셋 스타일 누락: %s' % miss)
 
-    doc = os.path.join(ROOT, 'docs', 'v1.10.0.md')
+    doc = os.path.join(ROOT, 'docs', 'v1.11.0.md')
     readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
     if os.path.exists(doc) and os.path.getsize(doc) > 1500:
-        ok('docs/v1.10.0.md 문서 존재 (%.1fKB)' % (os.path.getsize(doc) / 1024))
+        ok('docs/v1.11.0.md 문서 존재 (%.1fKB)' % (os.path.getsize(doc) / 1024))
     else:
-        bad('docs/v1.10.0.md 없음/너무 짧음')
-    if '1.10.0' in readme and 'docs/v1.10.0.md' in readme:
-        ok('README.md 버전 기록·문서 링크에 1.10.0 반영')
+        bad('docs/v1.11.0.md 없음/너무 짧음')
+    if '1.11.0' in readme and 'docs/v1.11.0.md' in readme:
+        ok('README.md 버전 기록·문서 링크에 1.11.0 반영')
     else:
-        bad('README.md에 1.10.0 기록/링크 없음')
+        bad('README.md에 1.11.0 기록/링크 없음')
 
-    if "version: '1.10.0'" in dist:
-        ok('dist 단일 파일 1.10.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
+    if "version: '1.11.0'" in dist:
+        ok('dist 단일 파일 1.11.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
     else:
-        bad('dist 버전이 1.10.0이 아님')
+        bad('dist 버전이 1.11.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
-    if embeds >= 5 + 9 + 40 + 195:
-        ok('dist data URI 이미지 %d개 (캐릭터 5 + 방 9 + 가구 40 + 착용 perchar 195 = 249)' % embeds)
+    if embeds >= 5 + 9 + 40 + 39:
+        ok('dist data URI 이미지 %d개 (캐릭터 5 + 방 9 + 가구 40 + 공용 착용 39 = 93)' % embeds)
     else:
-        bad('dist 내장 이미지 부족: %d < 249' % embeds)
+        bad('dist 내장 이미지 부족: %d < 93' % embeds)
     dkb = os.path.getsize(dist_path) / 1024
-    if dkb < 900:
-        ok('dist %.1fKB — 1.9.1 858.7KB 대비 +%.1fKB (900KB 미만 유지)' % (dkb, dkb - 858.7))
+    if dkb < 2600:
+        ok('dist %.1fKB — 1.9.1 858.7KB 대비 +%.0fKB (1.11.0 치비 전면 교체 기준 2,600KB 미만)' % (dkb, dkb - 858.7))
     else:
-        bad('dist가 900KB를 넘음: %.1fKB' % dkb)
+        bad('dist가 2,600KB를 넘음: %.1fKB' % dkb)
     miss_d = [n for n in ('roomPresetSectionHtml', 'outfitPresetSectionHtml', 'saveRoomPreset', 'applyOutfitPreset',
                           'PRESET_LIMIT', 'roomPresetPreview') if n not in dist]
     if not miss_d:
-        ok('dist에 1.10.0 프리셋 코드 내장 (섹션·저장/적용·미리보기·PRESET_LIMIT)')
+        ok('dist에 1.11.0 프리셋 코드 내장 (섹션·저장/적용·미리보기·PRESET_LIMIT)')
     else:
         bad('dist 프리셋 코드 누락: %s' % miss_d)
 
@@ -611,7 +611,7 @@ def browser_checks():
     base = 'http://127.0.0.1:%d/' % httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=['--disable-dev-shm-usage', '--mute-audio'])
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, locale='ko-KR',
                             timezone_id='Asia/Seoul', is_mobile=True, has_touch=True)
         page = ctx.new_page()
@@ -623,8 +623,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.10.0':
-            ok('실행 중 앱 버전 1.10.0')
+        if ver == '1.11.0':
+            ok('실행 중 앱 버전 1.11.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -682,8 +682,8 @@ def browser_checks():
         want_furn = sorted(a + '.webp' for a in XMAS_FURN_ARTS)
         if (prev and prev.get('svg') and prev['bg'].endswith('assets/rooms/bg_xmas.webp') and sorted(prev['furn']) == want_furn
                 and prev['char'].endswith('assets/characters/cat.webp') and len(prev['wear']) == 4
-                and all(any(w.endswith('cat/%s.webp' % a) for w in prev['wear']) for a in XMAS_EQ_ARTS)):
-            ok('방 프리셋 카드 썸네일: 픽셀 방 미리보기 재사용 — bg_xmas · 가구 6종(lightXmas·decorWreath·bedXmas·deskXmas·chairCafe·decorTree) · 현재 캐릭터(고양이)+착용 4종')
+                and all(any(w.endswith('wearables/%s.webp' % a) for w in prev['wear']) for a in XMAS_EQ_ARTS)):
+            ok('방 프리셋 카드 썸네일: 방 미리보기 재사용 — bg_xmas · 가구 6종(lightXmas·decorWreath·bedXmas·deskXmas·chairCafe·decorTree) · 현재 캐릭터(고양이)+착용 4종(공용 39종)')
         else:
             bad('방 프리셋 썸네일 이상: %s' % prev)
 
@@ -849,9 +849,9 @@ def browser_checks():
 
         oprev = outfit_preview_info(page, '겨울 코디')
         if (oprev and oprev.get('svg') and oprev['char'].endswith('assets/characters/cat.webp')
-                and len(oprev['wear']) == 4 and all(any(w.endswith('cat/%s.webp' % a) for w in oprev['wear']) for a in XMAS_EQ_ARTS)
+                and len(oprev['wear']) == 4 and all(any(w.endswith('wearables/%s.webp' % a) for w in oprev['wear']) for a in XMAS_EQ_ARTS)
                 and oprev['viewBox'] == '0 -4 200 210'):
-            ok('코디 프리셋 카드 썸네일: 기존 초상 렌더 재사용 — 현재 캐릭터(고양이) + 모자·안경·상의·액세서리 4종(perchar cat/*)')
+            ok('코디 프리셋 카드 썸네일: 초상 렌더 재사용 — 현재 캐릭터(고양이) + 모자·안경·상의·액세서리 4종(공용 39종)')
         else:
             bad('코디 프리셋 썸네일 이상: %s' % oprev)
 
@@ -1125,8 +1125,8 @@ def browser_checks():
           return { ok: true, n: imgs.length, wear: wear.length, wearData: wear.every(h => h.indexOf('data:image/webp;base64,') === 0),
                    loaded: loaded.every(Boolean), eq: ND.App.getState().outfitPresets[0] && ND.App.getState().outfitPresets[0].equipped };
         }""")
-        if (dver == '1.10.0' and dinfo.get('ok') and dinfo['n'] == 12 and dinfo['dataUri'] and dinfo['loaded']
-                and dinfo['room'] == ROOM_XMAS and dinfo['presetN'] == 1 and dinfo['stageData'] and dinfo['ver'] == '1.10.0'):
+        if (dver == '1.11.0' and dinfo.get('ok') and dinfo['n'] == 12 and dinfo['dataUri'] and dinfo['loaded']
+                and dinfo['room'] == ROOM_XMAS and dinfo['presetN'] == 1 and dinfo['stageData'] and dinfo['ver'] == '1.11.0'):
             ok('dist 단일 파일: 방 프리셋 저장 → 썸네일 %d장(방 배경·가구 6·캐릭터·착용 4) 모두 data URI 로드 · 적용 즉시 반영(무대 배경도 data URI)' % (dinfo['n'] if dinfo.get('ok') else 0))
         else:
             bad('dist 방 프리셋 이상: ver=%s %s' % (dver, dinfo))
@@ -1168,7 +1168,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.10.0 신규 검증 통과 (%d개)' % len(checks))
+    print('1.11.0 신규 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':
