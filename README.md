@@ -115,7 +115,7 @@ noah-daily/
     ├── deeptest.py     심화: 반복 회차 보상·상점 정책·백업 왕복·결산 수치·목표·세트·오프라인
     ├── v12test.py / v13test.py / v14test.py / v141test.py / v15test.py / v151test.py / v16test.py / v17test.py / v18test.py  버전별 신규 기능 검증 (공유 카드 · 주간 리포트 · 히트맵/내일로/요일 반복/쓰다듬기 · 집중 타이머 · 파스텔 캐릭터 · 파스텔 방 · 픽셀 캐릭터 · 쿼터뷰 픽셀 방 · 계절 픽셀 방/창문 컷아웃/캐릭터별 히트 박스)
     ├── v19test.py     1.9.0 착용 픽셀 검증 (공용 39종 자산·5종 장착·앞/뒤 레이어·상점·공유 카드·dist·레이아웃 — 1.9.1 환경 기준 갱신)
-    ├── v191test.py    1.9.1 신규 검증 (perchar 195종 자산·도트 굵기 비율 1.000 실측·앵커 기하 195조합·홈 히어로·상점·공유 카드·dist 5종·레이아웃)
+    ├── v191test.py    1.9.1 신규 검증 50개 (perchar 195종 자산·도트 굵기 비율 1.000 실측·앵커 기하 195조합·홈 히어로·상점·공유 카드·dist 5종·레이아웃)
     ├── make_wearable_art_pixel.py  1.9.0/1.9.1 착용 아이템 39종 → 11px 도트 스프라이트 (기본 perchar 195종 · --mode shared 공용 39종, tools/wearable_vector_v180.js 벡터 스냅샷 사용)
     ├── wearable_vector_v180.js  1.8.0 착용 아이템 벡터 드로잉 스냅샷 (착용 스프라이트 굽기 원본 · 안경/가디건 수정본)
     ├── make_character_art_pixel.py  1.6.0 픽셀 캐릭터 후처리 (배경 제거 · 56도트 재샘플 · 공용 팔레트 · 잉크 외곽선 · 800px 무손실 WebP)
@@ -192,7 +192,7 @@ python3 tools/v16test.py     # 1.6.0 신규 검증 91개 (1.7.0 환경 기준 �
 python3 tools/v17test.py     # 1.7.0 신규 검증 58개 (1.8.0 환경 기준 — 쿼터뷰 방 배경 3종·가구 스프라이트 40종·도트 격자·히트 박스 비겹침·벽지/바닥 클립·미리보기·터치·dist 단일 파일·레이아웃)
 python3 tools/v18test.py     # 1.8.0 신규 검증 50개 (계절 쿼터뷰 방 6종·실루엣 일치·벽지 창문 컷아웃 픽셀 검증·캐릭터별 히트 박스 5종·상점 배경 미리보기·dist·레이아웃)
 python3 tools/v19test.py     # 1.9.0 착용 픽셀 검증 (1.9.1 환경 기준 갱신 — 공용 39종 자산·5종 장착·앞/뒤 레이어·상점·공유 카드·dist·레이아웃)
-python3 tools/v191test.py    # 1.9.1 신규 검증 (캐릭터별 perchar 195종 자산·도트 굵기 비율 1.000 실측·앵커 기하 195조합·홈 히어로·상점·공유 카드·dist 5종·레이아웃)
+python3 tools/v191test.py    # 1.9.1 신규 검증 50개 (캐릭터별 perchar 195종 자산·도트 굵기 비율 1.000 실측·앵커 기하 195조합·홈 히어로·상점·공유 카드·dist 5종·레이아웃)
 python3 tools/layout_probe.py  # 390×844·320×568 × 18화면 레이아웃 점검
 python3 tools/share_probe.py   # 공유 카드 PNG 파일 생성 확인
 python3 tools/v11_shots.py   # 1.1.0 화면 캡처 → downloads/art (Playwright 필요)
