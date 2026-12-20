@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.17.0',
+    version: '1.18.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -312,6 +312,10 @@
   /* ── 집중 기록 (1.17.0) — 완료한 집중 세션만 state.focusLog에 최근 500개까지 ── */
   ND.FOCUS_LOG_LIMIT = 500;
   ND.FOCUS_LOG_MINUTES_MAX = 1440;
+
+  /* ── 기록 검색 (1.18.0) — 일기(log.note)·할 일(제목·단계·메모)·습관 이름을 최신 날짜순으로 찾기 ── */
+  ND.SEARCH_LIMIT = 100;       // 한 번에 보여 주는 최대 결과 수 (개수는 전체를 셈)
+  ND.SEARCH_SNIPPET = 72;      // 일기·메모에서 일치 부분이 드러나게 잘라 보여 줄 글자 수
 
   /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) ─────── */
   ND.ROUTINE_PACKS = [

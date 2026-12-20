@@ -2,7 +2,7 @@
 """NOAH Daily 1.11.0 신규 검증: 내 방 프리셋 · 내 코디 프리셋 (각 최대 3개 저장·불러오기).
 
 확인 항목
-  · 정적: 버전 1.11.0 · 서비스워커 캐시 noah-daily-v1.17.0-1 · PRESET_LIMIT 3 ·
+  · 정적: 버전 1.11.0 · 서비스워커 캐시 noah-daily-v1.18.0-1 · PRESET_LIMIT 3 ·
     data.js(createState roomPresets/outfitPresets·슬롯 상수) · logic.js(저장·적용·삭제·활성·미보유) ·
     storage.js(검증·마이그레이션·백업 요약) · characters.js(roomPreviewFrom·roomPresetPreview) ·
     app.js(내 방 프리셋/내 코디 프리셋 섹션·폼·액션) · css(preset-*) · docs/v1.11.0.md · README ·
@@ -81,13 +81,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.17.0'" in data:
-        ok('앱 버전 1.17.0')
+    if "version: '1.18.0'" in data:
+        ok('앱 버전 1.18.0')
     else:
-        bad('data.js 버전이 1.17.0이 아님')
+        bad('data.js 버전이 1.18.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.17.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.17.0-1')
+    if m and m.group(1) == 'noah-daily-v1.18.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.18.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss_sw = [f for f in ('./js/data.js', './js/storage.js', './js/logic.js', './js/characters.js',
@@ -167,10 +167,10 @@ def static_checks():
     else:
         bad('README.md에 1.11.0 기록/링크 없음')
 
-    if "version: '1.17.0'" in dist:
-        ok('dist 단일 파일 1.17.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
+    if "version: '1.18.0'" in dist:
+        ok('dist 단일 파일 1.18.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
     else:
-        bad('dist 버전이 1.17.0이 아님')
+        bad('dist 버전이 1.18.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     if embeds >= 5 + 9 + 40 + 39:
         ok('dist data URI 이미지 %d개 (캐릭터 5 + 방 9 + 가구 40 + 공용 착용 39 = 93)' % embeds)
@@ -623,8 +623,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.17.0':
-            ok('실행 중 앱 버전 1.17.0')
+        if ver == '1.18.0':
+            ok('실행 중 앱 버전 1.18.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -1125,8 +1125,8 @@ def browser_checks():
           return { ok: true, n: imgs.length, wear: wear.length, wearData: wear.every(h => h.indexOf('data:image/webp;base64,') === 0),
                    loaded: loaded.every(Boolean), eq: ND.App.getState().outfitPresets[0] && ND.App.getState().outfitPresets[0].equipped };
         }""")
-        if (dver == '1.17.0' and dinfo.get('ok') and dinfo['n'] == 12 and dinfo['dataUri'] and dinfo['loaded']
-                and dinfo['room'] == ROOM_XMAS and dinfo['presetN'] == 1 and dinfo['stageData'] and dinfo['ver'] == '1.17.0'):
+        if (dver == '1.18.0' and dinfo.get('ok') and dinfo['n'] == 12 and dinfo['dataUri'] and dinfo['loaded']
+                and dinfo['room'] == ROOM_XMAS and dinfo['presetN'] == 1 and dinfo['stageData'] and dinfo['ver'] == '1.18.0'):
             ok('dist 단일 파일: 방 프리셋 저장 → 썸네일 %d장(방 배경·가구 6·캐릭터·착용 4) 모두 data URI 로드 · 적용 즉시 반영(무대 배경도 data URI)' % (dinfo['n'] if dinfo.get('ok') else 0))
         else:
             bad('dist 방 프리셋 이상: ver=%s %s' % (dver, dinfo))

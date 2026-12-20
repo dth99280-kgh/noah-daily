@@ -45,6 +45,8 @@
     reviewData: null,
     forceSeason: false,
     recordsFilter: 'all',
+    searchQuery: '',
+    searchScope: 'all',
     sortMode: 'time',
     hideDone: false,
     modal: null,
@@ -1048,11 +1050,17 @@
       if (ui.recordsFilter === 'tasks') return L.dayInfo(state, k).doneCount > 0;
       return true;
     });
+    var searching = !!L.searchKey(ui.searchQuery);
 
-    var html = topbar('마음과 하루의 기록', '기록',
+    var html = '<div class="records-tab' + (searching ? ' is-searching' : '') + '" id="records-tab">';
+    html += topbar('마음과 하루의 기록', '기록',
       '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
+    /* 1.18.0 기록 검색 — 탭 상단 입력·범위 칩·결과(렌더링을 분리해 입력칸을 다시 그리지 않음) */
+    html += recordSearchHtml();
+
+    html += '<div class="records-rest">';
     html += '<div class="filter-row">' + filters.map(function (f) {
       return '<button class="opt' + (ui.recordsFilter === f.id ? ' is-active' : '') + '" type="button" data-act="records-filter" data-filter="' + f.id + '">' + f.label + '</button>';
     }).join('') + '</div>';
@@ -1094,7 +1102,179 @@
       html += '</div>';
     }
     html += '</section>';
+    html += '</div></div>';
     return html;
+  }
+
+  /* ── 기록 검색 (1.18.0) ─────────────────────────────────
+     입력할 때는 화면 전체를 다시 그리지 않고 결과 상자(#record-search-results)만 바꿉니다.
+     그래서 한글 IME 조합 중에도 입력칸이 다시 만들어지지 않고 커서·조합이 끊기지 않습니다. */
+  var SEARCH_SCOPES = [
+    { id: 'all', label: '전체' },
+    { id: 'diary', label: '일기' },
+    { id: 'task', label: '할 일' },
+    { id: 'habit', label: '습관' }
+  ];
+
+  function searchScopeLabel(id) {
+    for (var i = 0; i < SEARCH_SCOPES.length; i++) if (SEARCH_SCOPES[i].id === id) return SEARCH_SCOPES[i].label;
+    return '전체';
+  }
+
+  function searchScopeOf(id) {
+    for (var i = 0; i < SEARCH_SCOPES.length; i++) if (SEARCH_SCOPES[i].id === id) return id;
+    return 'all';
+  }
+
+  /* 글자 안의 일치 부분을 <mark>로 감쌉니다(나머지는 esc로 안전하게). */
+  function searchHighlightHtml(text, query) {
+    var s = String(text == null ? '' : text);
+    var ranges = L.searchMatchRanges(s, query);
+    if (!ranges.length) return esc(s);
+    var out = '', pos = 0;
+    for (var i = 0; i < ranges.length; i++) {
+      out += esc(s.slice(pos, ranges[i][0])) + '<mark class="search-mark">' + esc(s.slice(ranges[i][0], ranges[i][1])) + '</mark>';
+      pos = ranges[i][1];
+    }
+    return out + esc(s.slice(pos));
+  }
+
+  function searchGuideHtml() {
+    return '<div class="search-guide">' +
+      '<span class="search-guide__icon" aria-hidden="true">' + icon('search') + '</span>' +
+      '<span class="search-guide__body">' +
+      '<span class="search-guide__title">찾고 싶은 단어를 입력해 보세요</span>' +
+      '<span class="search-guide__desc">일기·할 일·습관에서 지난 날짜까지 모두 찾아요.</span>' +
+      '</span></div>';
+  }
+
+  function searchItemHtml(it, q) {
+    var isDiary = it.kind === 'diary';
+    var isHabit = it.kind === 'habit';
+    var kindLabel = isDiary ? '일기' : (isHabit ? '습관' : '할 일');
+    var emoji = isDiary ? '📝' : (isHabit ? '🌿' : '✅');
+    var titleHtml = isDiary
+      ? searchHighlightHtml(L.searchSnippet(it.title, q, ND.SEARCH_SNIPPET || 72), q)
+      : searchHighlightHtml(it.title, q);
+    var detailHtml = '';
+    if (it.via === 'step' || it.via === 'memo') {
+      var tag = it.via === 'step' ? '단계' : '메모';
+      detailHtml = '<span class="search-item__detail"><span class="search-item__detail-tag">' + tag + '</span>' +
+        searchHighlightHtml(L.searchSnippet(it.detail, q, 60), q) + '</span>';
+    }
+    var meta = [];
+    var cat = ND.categoryById(it.category || 'etc');
+    if (isDiary) {
+      if (it.mood) { var m = ND.moodByValue(it.mood); if (m) meta.push(m.emoji + ' ' + esc(m.label)); }
+    } else if (isHabit) {
+      meta.push(cat.icon + ' ' + esc(cat.label));
+      if (it.repeat) meta.push(esc(it.repeat));
+    } else {
+      meta.push(cat.icon + ' ' + esc(cat.label));
+      meta.push(it.done ? '완료' : '미완료');
+      if (it.repeat) meta.push('반복 ' + esc(it.repeat));
+      else if (it.occurrence) meta.push('반복 일정');
+    }
+    var metaHtml = meta.length
+      ? '<span class="search-item__meta">' + meta.map(function (x) { return '<span class="search-item__meta-item">' + x + '</span>'; }).join('<span class="search-item__dot" aria-hidden="true">·</span>') + '</span>'
+      : '';
+    return '<button class="search-item" type="button" data-act="search-open" data-kind="' + it.kind + '" data-key="' + esc(it.date) + '">' +
+      '<span class="search-item__icon search-item__icon--' + it.kind + '" aria-hidden="true">' + emoji + '</span>' +
+      '<span class="search-item__body">' +
+      '<span class="search-item__top"><span class="search-item__date">' + esc(recordDateLabel(it.date)) + '</span>' +
+      '<span class="search-chip search-chip--' + it.kind + '">' + kindLabel + '</span></span>' +
+      '<span class="search-item__title">' + titleHtml + '</span>' +
+      detailHtml + metaHtml +
+      '</span>' +
+      '<span class="search-item__go" aria-hidden="true">' + icon('right') + '</span>' +
+      '</button>';
+  }
+
+  function searchEmptyHtml(res) {
+    var other = res.allTotal - res.total;
+    var desc, btn = '';
+    if (res.scope !== 'all' && other > 0) {
+      desc = '다른 범위에 ' + num(other) + '개가 있어요.';
+      btn = '<button class="btn btn--soft btn--sm" type="button" data-act="search-scope-all">전체에서 보기</button>';
+    } else {
+      desc = '다른 단어로 찾아보거나<br>검색 범위를 바꿔 보세요.';
+    }
+    return '<div class="empty search-empty">' +
+      '<span class="empty__icon" aria-hidden="true">🔍</span>' +
+      '<span class="empty__title">「' + esc(res.query) + '」 검색 결과가 없어요</span>' +
+      '<span class="empty__desc">' + desc + '</span>' + btn +
+      '</div>';
+  }
+
+  function searchResultsHtml() {
+    var q = L.searchKey(ui.searchQuery);
+    if (!q) return searchGuideHtml();
+    var res = L.searchRecords(state, ui.searchQuery, ui.searchScope);
+    if (!res.total) return searchEmptyHtml(res);
+    var html = '<div class="search-summary">' +
+      '<span class="search-summary__count">「' + esc(res.query) + '」 검색 결과 <b>' + num(res.total) + '</b>개</span>' +
+      '<span class="search-summary__scope">' + esc(res.scope === 'all' ? '전체 기록' : searchScopeLabel(res.scope)) + '에서</span></div>';
+    if (res.limited > 0) {
+      html += '<p class="search-more">전체 ' + num(res.total) + '개 중 최신 ' + num(res.items.length) + '개만 보여요.</p>';
+    }
+    html += '<div class="search-list">' + res.items.map(function (it) { return searchItemHtml(it, q); }).join('') + '</div>';
+    return html;
+  }
+
+  function recordSearchHtml() {
+    var val = String(ui.searchQuery || '');
+    var scopes = SEARCH_SCOPES.map(function (s) {
+      var on = ui.searchScope === s.id;
+      return '<button class="opt record-search__scope' + (on ? ' is-active' : '') + '" type="button" data-act="search-scope" data-scope="' + s.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + s.label + '</button>';
+    }).join('');
+    return '<section class="record-search" id="record-search" aria-label="기록 검색">' +
+      '<div class="record-search__bar">' +
+      '<span class="record-search__icon" aria-hidden="true">' + icon('search') + '</span>' +
+      '<input class="input record-search__input" id="record-search-input" type="text" inputmode="search" enterkeyhint="search" role="searchbox" data-field="recordSearch" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="일기·할 일 검색" aria-label="일기·할 일 검색" value="' + esc(val) + '">' +
+      '<button class="record-search__clear" id="record-search-clear" type="button" data-act="search-clear" aria-label="검색어 지우기"' + (val.length ? '' : ' hidden') + '>' + icon('close', 'ic--sm') + '</button>' +
+      '</div>' +
+      '<div class="record-search__scopes" role="group" aria-label="검색 범위">' + scopes + '</div>' +
+      '<div class="record-search__results" id="record-search-results" aria-live="polite">' + searchResultsHtml() + '</div>' +
+      '</section>';
+  }
+
+  function syncSearchScopeChips() {
+    $$('.record-search__scope').forEach(function (b) {
+      var on = b.getAttribute('data-scope') === ui.searchScope;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* 검색 결과 상자만 다시 그립니다(입력칸·칩·아래 기록 영역은 건드리지 않음). */
+  function updateSearchView() {
+    var root = $('#records-tab');
+    if (!root) return;
+    var input = $('#record-search-input');
+    if (input) ui.searchQuery = input.value;
+    var searching = !!L.searchKey(ui.searchQuery);
+    root.classList.toggle('is-searching', searching);
+    var clear = $('#record-search-clear');
+    if (clear) clear.hidden = !(input && input.value.length > 0);
+    syncSearchScopeChips();
+    var host = $('#record-search-results');
+    if (host) host.innerHTML = searchResultsHtml();
+  }
+
+  /* 검색 결과에서 날짜 상세(캘린더)로 이동 — 그 날의 상세 패널이 바로 보이게 스크롤합니다. */
+  function openDayDetail(key) {
+    if (!key) return;
+    var d = L.parseKey(key);
+    ui.tab = 'calendar';
+    ui.calYear = d.getFullYear();
+    ui.calMonth = d.getMonth();
+    ui.calSelected = key;
+    render();
+    var panel = document.querySelector('.day-panel');
+    if (panel) {
+      var top = panel.getBoundingClientRect().top + window.scrollY - 12;
+      window.scrollTo(0, Math.max(0, top));
+    }
   }
 
   function shortDate(key) {
@@ -3973,6 +4153,32 @@
       ui.recordsFilter = el.getAttribute('data-filter');
       render();
     },
+    /* 기록 검색 (1.18.0) — 결과 상자만 바꾸고 입력칸은 유지 */
+    'search-scope': function (el) {
+      ui.searchScope = searchScopeOf(el.getAttribute('data-scope'));
+      Sound.play('tap');
+      updateSearchView();
+    },
+    'search-scope-all': function () {
+      ui.searchScope = 'all';
+      Sound.play('tap');
+      updateSearchView();
+    },
+    'search-clear': function () {
+      ui.searchQuery = '';
+      var inp = $('#record-search-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      Sound.play('tap');
+      updateSearchView();
+    },
+    'search-open': function (el) {
+      var kind = el.getAttribute('data-kind');
+      var key = el.getAttribute('data-key');
+      if (!key) return;
+      Sound.play('open');
+      if (kind === 'diary') openModal('diary', { key: key });
+      else openDayDetail(key);
+    },
 
     /* 연말 시즌 · 목표 */
     'review-open': function () { openReview(); },
@@ -4900,6 +5106,11 @@
         $$('#modal-root .range-value').forEach(function (n) { n.textContent = ui.form.manual + '%'; });
       }
       else if (field === 'quickTitle') { /* submit 시 읽음 */ }
+      else if (field === 'recordSearch') {
+        /* 입력 중에는 결과 상자만 다시 그립니다 — 입력칸을 다시 그리지 않아 한글 조합이 끊기지 않음 */
+        ui.searchQuery = el.value;
+        updateSearchView();
+      }
     });
 
     document.addEventListener('change', function (e) {

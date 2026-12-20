@@ -107,7 +107,8 @@ appjs = read(os.path.join(ROOT, 'js', 'app.js'))
 DYNAMIC_IDS = {'important-section', 'ob-name', 'ob-task', 'weekly-report',
                 'focus-link', 'focus-link-sub', 'focus-link-time', 'focus-link-title',
                 'focus-ring', 'focus-state', 'focus-time', 'focus-task', 'focus-taskname',
-                'focus-toggle', 'focus-toggle-label'}
+                'focus-toggle', 'focus-toggle-label',
+                'records-tab', 'record-search-input', 'record-search-clear', 'record-search-results'}
 ids_used = set(re.findall(r"\$\('#([a-zA-Z0-9_-]+)'", appjs)) | set(re.findall(r"getElementById\('([^']+)'\)", appjs))
 ids_used -= DYNAMIC_IDS
 ids_defined = set(re.findall(r'id="([^"]+)"', html))
@@ -493,7 +494,7 @@ try:
     else:
         dist = read(dist_path)
         need = ['YEAR IN REVIEW', 'ROOM_SETS', 'goalProgress', 'ND.ShareCard', 'ROUTINE_PACKS', 'STREAK_MILESTONES', 'weekReport',
-                'HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'FOCUS_PRESETS', 'moodMonthStats', 'CHAR_ART', 'PGRAD', 'pastelDefs', 'CHAR_HITS', 'ROOM_WINDOW', 'roomPresetSectionHtml', 'PRESET_LIMIT', 'toggleTaskStep', 'task-steps-chip', "version: '1.17.0'"]
+                'HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'FOCUS_PRESETS', 'moodMonthStats', 'CHAR_ART', 'PGRAD', 'pastelDefs', 'CHAR_HITS', 'ROOM_WINDOW', 'roomPresetSectionHtml', 'PRESET_LIMIT', 'toggleTaskStep', 'task-steps-chip', "version: '1.18.0'"]
         miss = [n for n in need if n not in dist]
         if miss:
             err('dist 빌드가 오래되었습니다: %s' % ', '.join(miss))
@@ -516,20 +517,20 @@ else:
 try:
     ver = re.search(r"version: '([0-9.]+)'", datjs).group(1)
     sw_ver = re.search(r"const VERSION = 'noah-daily-v([0-9.]+(?:-[0-9]+)?)'", sw).group(1)
-    if ver != '1.17.0':
-        err('앱 버전이 1.17.0이 아닙니다: %s' % ver)
-    elif not sw_ver.startswith('1.17.0-'):
-        err('서비스워커 캐시 버전이 1.17.0-* 형식이 아닙니다: %s' % sw_ver)
+    if ver != '1.18.0':
+        err('앱 버전이 1.18.0이 아닙니다: %s' % ver)
+    elif not sw_ver.startswith('1.18.0-'):
+        err('서비스워커 캐시 버전이 1.18.0-* 형식이 아닙니다: %s' % sw_ver)
     else:
-        ok('버전 1.17.0 · 서비스워커 캐시 noah-daily-v%s' % sw_ver)
+        ok('버전 1.18.0 · 서비스워커 캐시 noah-daily-v%s' % sw_ver)
     if 'js/sharecard.js' not in html:
         err('index.html이 js/sharecard.js를 불러오지 않습니다')
     elif './js/sharecard.js' not in sw:
         err('서비스워커 캐시에 sharecard.js가 없습니다')
     else:
         ok('공유 카드 스크립트 로드 · 오프라인 캐시 포함')
-    if "version: '1.17.0'" not in dist:
-        err('dist의 버전이 1.17.0이 아닙니다')
+    if "version: '1.18.0'" not in dist:
+        err('dist의 버전이 1.18.0이 아닙니다')
     if 'noah-daily-v1.1.0' in dist or 'noah-daily-v1.1.0' in sw:
         warn('1.1.0 캐시 이름이 남아 있습니다')
     if 'noah-daily-v1.2.0' in sw:

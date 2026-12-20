@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.17.0 신규 검증: 집중 타이머 기록·주간 통계.
+"""NOAH Daily 1.18.0 신규 검증: 집중 타이머 기록·주간 통계.
 
 확인 항목
-  · 정적: 버전 1.17.0 · sw 캐시 noah-daily-v1.17.0-1 · data(FOCUS_LOG_LIMIT 500 · createState focusLog) ·
+  · 정적: 버전 1.18.0 · sw 캐시 noah-daily-v1.18.0-1 · data(FOCUS_LOG_LIMIT 500 · createState focusLog) ·
     logic(addFocusLog·focusLogToday·focusLogWeek·focusLogTotals·focusLogRecent·resetRecords) ·
     storage(focusLog 정리·요약·내보내기) · app(focusComplete 기록·토스트 · focus-link__today · focusLogHtml ·
-    fl-* · focus__today · 초기화 안내) · css(1.17.0 블록) · docs/v1.17.0.md·docs/v1.17.0-references.md·README ·
-    dist 1.17.0/data URI 93/용량
+    fl-* · focus__today · 초기화 안내) · css(1.18.0 블록) · docs/v1.17.0.md·docs/v1.17.0-references.md·README ·
+    dist 1.18.0/data URI 93/용량
   · 로직: addFocusLog 모양·id·오늘 합계·XP/별/원장/업적 변화 0 · 휴식(kind break)·0분·음수·NaN 미기록 ·
     1440분 상한 · 날짜/at 기본값 · 500개 상한(오래된 것부터 정리) · focusLogToday · focusLogWeek(월 시작 ·
     주 경계: 지난주 일요일·다음 주 월요일 제외 · weekStart 0이면 일~토로 이동 · 7칸 · bestDay) · focusLogTotals ·
@@ -20,7 +20,7 @@
     두 번째 완료(보너스 없음·이미 받았어요·오늘 2회·50분) · 휴식 미기록 · 중간 초기화 미기록 ·
     선택 해제(할 일 없이 집중) · 새로고침 뒤 유지 · 500개/긴 제목 경계값 · 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 ·
     콘솔·페이지·요청 오류 0
-  · dist 단일 파일(assets 없이): 1.17.0 실행 · 집중 완료 → 기록 · 홈 오늘 줄 · 통계 집중 기록 · 오류 0
+  · dist 단일 파일(assets 없이): 1.18.0 실행 · 집중 완료 → 기록 · 홈 오늘 줄 · 통계 집중 기록 · 오류 0
 """
 import functools
 import http.server
@@ -186,13 +186,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.17.0'" in data:
-        ok('앱 버전 1.17.0')
+    if "version: '1.18.0'" in data:
+        ok('앱 버전 1.18.0')
     else:
-        bad('data.js 버전이 1.17.0이 아님')
+        bad('data.js 버전이 1.18.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.17.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.17.0-1')
+    if m and m.group(1) == 'noah-daily-v1.18.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.18.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './js/app.js' in sw and './js/logic.js' in sw and './js/storage.js' in sw and './css/style.css' in sw:
@@ -242,13 +242,13 @@ def static_checks():
                 '.fl-chart', '.fl-col__fill', '.fl-note', '.fl-item__min', '.fl-item__task.is-free']
     miss = [n for n in need_css if n not in css]
     if not miss and css.count('@media (max-width: 360px)') >= 2:
-        ok('style.css: 1.17.0 블록(오늘 줄·시트 오늘 합계·집중 기록 카드·7칸 막대·최근 목록·360 이하 보정)')
+        ok('style.css: 1.18.0 블록(오늘 줄·시트 오늘 합계·집중 기록 카드·7칸 막대·최근 목록·360 이하 보정)')
     else:
         bad('style.css 누락: %s' % ', '.join(miss))
     if 'word-break: keep-all;' in css[css.find('1.17.0: 집중 기록'):]:
-        ok('style.css: 1.17.0 새 텍스트 줄바꿈 보정(keep-all · overflow-wrap)')
+        ok('style.css: 1.18.0 새 텍스트 줄바꿈 보정(keep-all · overflow-wrap)')
     else:
-        bad('style.css 1.17.0 줄바꿈 보정 누락')
+        bad('style.css 1.18.0 줄바꿈 보정 누락')
 
     for fn, min_kb, label in (('v1.17.0.md', 5.0, 'docs/v1.17.0.md'), ('v1.17.0-references.md', 1.0, 'docs/v1.17.0-references.md')):
         p = os.path.join(ROOT, 'docs', fn)
@@ -256,16 +256,16 @@ def static_checks():
             ok('%s 문서 존재 (%.1fKB)' % (label, os.path.getsize(p) / 1024))
         else:
             bad('%s 없음/너무 짧음' % label)
-    if ('1.17.0' in readme and 'docs/v1.17.0.md' in readme and 'v1.17.0-references.md' in readme
+    if ('1.18.0' in readme and 'docs/v1.17.0.md' in readme and 'v1.17.0-references.md' in readme
             and '집중 기록' in readme and '집중 타이머' in readme):
-        ok('README.md: 1.17.0·집중 타이머 기록·통계·docs 링크(변경 설명·레퍼런스) 반영')
+        ok('README.md: 1.18.0·집중 타이머 기록·통계·docs 링크(변경 설명·레퍼런스) 반영')
     else:
-        bad('README.md 1.17.0 반영 부족')
-    if ("version: '1.17.0'" in dist and 'addFocusLog' in dist and 'focusLogHtml' in dist
+        bad('README.md 1.18.0 반영 부족')
+    if ("version: '1.18.0'" in dist and 'addFocusLog' in dist and 'focusLogHtml' in dist
             and 'focus-link__today' in dist and 'fl-col__fill' in dist and 'focus__today' in dist):
         ok('dist 단일 파일 1.17.0: 집중 기록·주간 통계·오늘 줄 코드·스타일 포함')
     else:
-        bad('dist 에 1.17.0 기능이 없음')
+        bad('dist 에 1.18.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2650 < dkb < 2800:
@@ -1109,13 +1109,13 @@ def dist_checks():
             sums: sec ? Array.from(sec.querySelectorAll('.fl-sum__value')).map(x => x.textContent) : [],
             items: sec ? Array.from(sec.querySelectorAll('.fl-item')).map(x => x.querySelector('.fl-item__task').textContent + '=' + x.querySelector('.fl-item__min').innerText.replace(/\\s+/g, '')) : [],
             cols: sec ? sec.querySelectorAll('.fl-col').length : 0}; }""")
-        if (info['ver'] == '1.17.0' and info['hasBtn'] and info['todayLine'] == 0
+        if (info['ver'] == '1.18.0' and info['hasBtn'] and info['todayLine'] == 0
                 and done['n'] == 1 and done['entry'] and done['entry']['minutes'] == 25 and done['entry']['taskTitle'] == '단일 파일 집중 할 일'
                 and done['sheet'] == '오늘 기록 1회 · 25분' and any('집중 25분을 기록했어요 · 오늘 1회' in t for t in done['toasts'])
                 and home == '오늘 1회 · 25분' and stats['head'] == '집중 기록' and stats['cols'] == 7
                 and stats['sums'] == ['1회 · 25분', '1회 · 25분', '1회 · 25분']
                 and stats['items'] == ['단일 파일 집중 할 일=25분'] and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.17.0 · 할 일 줄 집중 버튼 → 25분 완료 → focusLog 1건·시트 오늘 합계·토스트 → 홈 「오늘 1회 · 25분」 → 통계 「집중 기록」(1회·25분·7칸·최근 1개) · 오류 0 (assets 없이)')
+            ok('dist 단일 파일: 버전 1.18.0 · 할 일 줄 집중 버튼 → 25분 완료 → focusLog 1건·시트 오늘 합계·토스트 → 홈 「오늘 1회 · 25분」 → 통계 「집중 기록」(1회·25분·7칸·최근 1개) · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / %s / %s / err %s %s' % (info, done, home, stats, derr[:2], dfail[:2]))
         ctx.close()
@@ -1133,7 +1133,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.17.0 집중 타이머 기록·통계 검증 통과 (%d개)' % len(checks))
+    print('1.18.0 집중 타이머 기록·통계 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':

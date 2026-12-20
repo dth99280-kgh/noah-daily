@@ -2,10 +2,10 @@
 """NOAH Daily 1.16.0 신규 검증: 하위 체크리스트 2차 (단계 순서 바꾸기·시트에서 추가/빼기·루틴 팩에 단계 담기).
 
 확인 항목
-  · 정적: 버전 1.17.0 · sw 캐시 noah-daily-v1.17.0-1 · data · logic(moveTaskStep·freshSteps·writeTaskSteps·
+  · 정적: 버전 1.18.0 · sw 캐시 noah-daily-v1.18.0-1 · data · logic(moveTaskStep·freshSteps·writeTaskSteps·
     addStepToTask·removeStepFromTask·팩 steps) · storage(팩 항목 steps 정리) · app(task-step-up/down·step-add·
     step-remove·sheetStepDraft·renderModalKeepScroll·reorderTaskStep·pack-item__steps) · css(1.16.0 블록) ·
-    docs/v1.16.0.md·docs/v1.16.0-references.md·README · dist 1.17.0/data URI 93/용량
+    docs/v1.16.0.md·docs/v1.16.0-references.md·README · dist 1.18.0/data URI 93/용량
   · 로직: moveTaskStep(위/아래·순수·완료 따라감·edge/missing/dir) · freshSteps(글자만·새 id·체크 해제·60자) ·
     addStepToTask/removeStepFromTask(일반·회차·빈 글자·최대 10개·없는 id·XP/별/원장/업적 변화 0) ·
     저장·반복(scope one/series)·미루기·회차 날짜 변경에 순서 유지 · Storage.validate 순서 유지 · JSON 왕복 ·
@@ -17,7 +17,7 @@
     칩 반영·수정 모달 반영) · 반복 회차(회차만 추가/빼기·회차만 순서·전체 반복 순서) · 팩(오늘 할 일에서 담기·
     단계 유무 표시·단계 합계·단계까지 추가·기존 팩 호환) · 구세이브 화면 마이그레이션 · 경계값 10단계/긴 글자
     390·320 넘침 0·고아 줄 0·단어 중간 줄바꿈 0·44px 터치·겹침 0 · 콘솔/페이지/요청 오류 0
-  · dist 단일 파일(assets 없이): 1.17.0 실행 · 순서 바꾸기 → 시트 추가/빼기 → 팩에 단계 담아 추가 (오류 0)
+  · dist 단일 파일(assets 없이): 1.18.0 실행 · 순서 바꾸기 → 시트 추가/빼기 → 팩에 단계 담아 추가 (오류 0)
 """
 import functools
 import http.server
@@ -170,13 +170,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.17.0'" in data:
-        ok('앱 버전 1.17.0')
+    if "version: '1.18.0'" in data:
+        ok('앱 버전 1.18.0')
     else:
-        bad('data.js 버전이 1.17.0이 아님')
+        bad('data.js 버전이 1.18.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.17.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.17.0-1')
+    if m and m.group(1) == 'noah-daily-v1.18.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.18.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './js/app.js' in sw and './js/logic.js' in sw and './js/storage.js' in sw and './css/style.css' in sw:
@@ -220,7 +220,7 @@ def static_checks():
                 '.step-remove', '.steps-sheet__add', '.pack-item__steps']
     miss = [n for n in need_css if n not in css]
     if not miss:
-        ok('style.css: 1.17.0 블록(순서 버튼 줄·시트 빼기·입력줄·팩 단계 표시·360 이하 보정)')
+        ok('style.css: 1.18.0 블록(순서 버튼 줄·시트 빼기·입력줄·팩 단계 표시·360 이하 보정)')
     else:
         bad('style.css 누락: %s' % ', '.join(miss))
     if 'grid-template-columns: auto minmax(0, 1fr) auto;' in css and 'min-height: var(--tap);' in css:
@@ -234,17 +234,17 @@ def static_checks():
             ok('%s 문서 존재 (%.1fKB)' % (label, os.path.getsize(p) / 1024))
         else:
             bad('%s 없음/너무 짧음' % label)
-    if ('1.17.0' in readme and 'docs/v1.16.0.md' in readme and 'v1.16.0-references.md' in readme
+    if ('1.18.0' in readme and 'docs/v1.16.0.md' in readme and 'v1.16.0-references.md' in readme
             and '순서 바꾸기' in readme and '단계 없음' in readme):
-        ok('README.md: 1.17.0·하위 체크리스트 2차·docs 링크(변경 설명·레퍼런스) 반영')
+        ok('README.md: 1.18.0·하위 체크리스트 2차·docs 링크(변경 설명·레퍼런스) 반영')
     else:
-        bad('README.md 1.17.0 반영 부족')
-    if ("version: '1.17.0'" in dist and 'moveTaskStep' in dist and 'addStepToTask' in dist and 'removeStepFromTask' in dist
+        bad('README.md 1.18.0 반영 부족')
+    if ("version: '1.18.0'" in dist and 'moveTaskStep' in dist and 'addStepToTask' in dist and 'removeStepFromTask' in dist
             and 'task-step-move' in dist and 'step-remove' in dist and 'pack-item__steps' in dist
             and 'sheetStepDraft' in dist and 'freshSteps' in dist):
-        ok('dist 단일 파일 1.17.0: 순서 바꾸기·시트 추가/빼기·팩 단계 코드·스타일 포함')
+        ok('dist 단일 파일 1.18.0: 순서 바꾸기·시트 추가/빼기·팩 단계 코드·스타일 포함')
     else:
-        bad('dist 에 1.17.0 기능이 없음')
+        bad('dist 에 1.18.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2651.5 < dkb < 2800:
@@ -1025,7 +1025,7 @@ def browser_checks():
           const r = Array.from(document.querySelectorAll('.task-list .task-row')).find(x => x.querySelector('.task-title').innerText === '옛날 할 일');
           return {steps: t.steps, packSteps: p.items.map(it => it.steps), ver: ND.APP.version, chip: !!(r && r.querySelector('.task-steps-chip')),
             warns: toasts.filter(x => x.indexOf('정리') >= 0 || x.indexOf('복구') >= 0)}; }""")
-        if hm['steps'] == [] and hm['packSteps'] == [[], []] and hm['ver'] == '1.17.0' and hm['chip'] is False and hm['warns'] == []:
+        if hm['steps'] == [] and hm['packSteps'] == [[], []] and hm['ver'] == '1.18.0' and hm['chip'] is False and hm['warns'] == []:
             ok('구세이브(할 일·팩 steps 없음) 새로고침: 할 일 steps [] · 팩 항목 steps [] · 칩 없음 · 경고 토스트 0')
         else:
             bad('구세이브 화면 마이그레이션 이상: %s' % hm)
@@ -1246,14 +1246,14 @@ def dist_checks():
           const p = s.routinePacks[0];
           return {packSteps: p.items.map(it => it.title + '=' + it.steps.map(x => x.text + ':' + x.done).join(',')),
             tasks: list.map(t => t.title + '=' + t.steps.map(x => x.text + ':' + x.done).join(',')).sort()}; }""", d2)
-        if (info['ver'] == '1.17.0' and info['chip'] == '1/2' and reordered == ['단일 단계 둘', '단일 단계 하나']
+        if (info['ver'] == '1.18.0' and info['chip'] == '1/2' and reordered == ['단일 단계 둘', '단일 단계 하나']
                 and saved == ['단일 단계 둘:true', '단일 단계 하나:false']
                 and added == {'count': '1/3', 'n': 3} and removed == {'count': '0/2', 'texts': ['단일 단계 하나', '시트에서 추가']}
                 and any('단계 2개' in x for x in pedit) and any('단계 없음' in x for x in pedit)
                 and packres['packSteps'] == ['단일 파일 단계 할 일=단일 단계 하나:false,시트에서 추가:false', '단일 파일 빈 할 일=']
                 and packres['tasks'] == ['단일 파일 단계 할 일=단일 단계 하나:false,시트에서 추가:false', '단일 파일 빈 할 일=']
                 and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.17.0 · 순서 바꾸기 저장 · 시트 추가(1/3)/빼기(0/2) · 팩에 단계 담기(편집 표시) → 내일 추가 시 단계 2개 들어감 · 오류 0 (assets 없이)')
+            ok('dist 단일 파일: 버전 1.18.0 · 순서 바꾸기 저장 · 시트 추가(1/3)/빼기(0/2) · 팩에 단계 담기(편집 표시) → 내일 추가 시 단계 2개 들어감 · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / %s / %s / %s / err %s %s' % (info, reordered, saved, added, removed, (pedit, packres), derr[:2], dfail[:2]))
         ctx.close()

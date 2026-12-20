@@ -4002,6 +4002,240 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
   .fl-item__task { font-size: 12.5px; }
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   1.18.0: 기록 검색 — 입력(44px) · 지우기(44px) · 범위 칩(44px) · 결과 카드 · 강조
+   ══════════════════════════════════════════════════════════════════ */
+.record-search { display: grid; gap: 9px; margin-top: 10px; }
+.record-search__bar { position: relative; display: flex; align-items: center; min-width: 0; }
+.record-search__icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  color: var(--text-mute);
+  pointer-events: none;
+}
+.record-search__icon .ic { width: 19px; height: 19px; }
+.record-search__input {
+  min-height: 48px;
+  height: 48px;
+  padding: 0 50px 0 42px;
+  border-radius: 15px;
+  font-size: 14.5px;
+  font-weight: 650;
+  box-shadow: var(--shadow-sm);
+}
+.record-search__clear {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--text-mute);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+.record-search__clear:hover { color: var(--text); background: var(--surface-2); }
+.record-search__clear:active { transform: translateY(-50%) scale(0.94); }
+.record-search__clear[hidden] { display: none; }
+
+.record-search__scopes {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 1px 0;
+  scrollbar-width: none;
+}
+.record-search__scopes::-webkit-scrollbar { display: none; }
+.record-search__scope { min-height: var(--tap); padding: 0 14px; flex: 0 0 auto; white-space: nowrap; }
+
+.records-tab.is-searching .records-rest { display: none; }
+
+.record-search__results { display: grid; gap: 9px; min-width: 0; }
+
+.search-guide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: var(--r-md);
+  border: 1.5px dashed var(--line);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.search-guide__icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--brand-strong);
+}
+.search-guide__icon .ic { width: 18px; height: 18px; }
+.search-guide__body { display: grid; gap: 2px; min-width: 0; }
+.search-guide__title { font-size: 13px; font-weight: 800; color: var(--text-soft); line-height: 1.4; text-wrap: pretty; }
+.search-guide__desc { font-size: 11.5px; font-weight: 650; color: var(--text-mute); line-height: 1.45; text-wrap: pretty; }
+
+.search-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 2px 2px 0;
+  min-width: 0;
+}
+.search-summary__count { font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.45; }
+.search-summary__count b { color: var(--brand-ink); font-weight: 900; font-variant-numeric: tabular-nums; }
+.search-summary__scope { font-size: 11px; font-weight: 700; color: var(--text-mute); white-space: nowrap; }
+.search-more { margin: 0; padding: 0 2px; font-size: 11px; font-weight: 650; color: var(--text-mute); line-height: 1.45; }
+
+.search-list { display: grid; gap: 9px; }
+.search-item {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 12px 12px 13px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+.search-item:hover { border-color: var(--line-strong); }
+.search-item:active { transform: scale(0.995); }
+.search-item__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  line-height: 1;
+}
+.search-item__icon--diary { background: var(--brand-soft); }
+.search-item__icon--task { background: var(--surface-3); }
+.search-item__icon--habit { background: var(--brand-tint); border: 1px solid var(--line); }
+.search-item__body { display: grid; gap: 4px; min-width: 0; }
+.search-item__top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; min-width: 0; }
+.search-item__date { font-size: 11.5px; font-weight: 800; color: var(--text-soft); letter-spacing: -0.01em; }
+.search-item__title {
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.search-item__detail {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.search-item__detail-tag {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text-mute);
+  font-size: 10px;
+  font-weight: 800;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.search-item__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-mute);
+  line-height: 1.4;
+  min-width: 0;
+}
+.search-item__meta-item { word-break: keep-all; overflow-wrap: anywhere; }
+.search-item__dot { color: var(--line-strong); font-weight: 800; }
+.search-item__go { align-self: center; display: grid; place-items: center; color: var(--text-mute); }
+.search-item__go .ic { width: 18px; height: 18px; }
+
+.search-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.search-chip--diary { background: var(--brand-soft); color: var(--brand-ink); }
+.search-chip--task { background: var(--surface-3); color: var(--text-soft); }
+.search-chip--habit { background: var(--brand-tint); color: var(--brand-strong); border: 1px solid var(--line); }
+
+.search-mark {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  border-radius: 4px;
+  padding: 1px 2px;
+  font-weight: 800;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.search-empty .empty__title,
+.search-empty .empty__desc { max-width: 100%; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+.search-empty .btn { margin-top: 2px; min-height: var(--tap); }
+
+/* 줄바꿈 디테일 — 새 검색 텍스트도 단어 중간에서 꾸지 않게 */
+.search-guide__title,
+.search-guide__desc,
+.search-summary__count,
+.search-summary__scope,
+.search-more,
+.search-item__date,
+.search-item__meta,
+.search-chip {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  .record-search__input { font-size: 14px; padding: 0 46px 0 38px; }
+  .record-search__icon { left: 12px; }
+  .record-search__scope { padding: 0 12px; font-size: 12px; }
+  .search-item { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 8px; padding: 11px 10px 11px 11px; }
+  .search-item__icon { width: 36px; height: 36px; font-size: 17px; border-radius: 12px; }
+  .search-item__title { font-size: 13px; }
+  .search-item__date { font-size: 11px; }
+  .search-summary__count { font-size: 12.5px; }
+}
+
 </style>
 </head>
 <body>
@@ -4047,6 +4281,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15.5V3.8M8.5 7.3 12 3.8l3.5 3.5"/><path d="M6 11.5h-.5A1.5 1.5 0 0 0 4 13v6.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V13a1.5 1.5 0 0 0-1.5-1.5H18"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.4 5.8 12 5.8 21.2 12 21.2 12 17.6 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="3.2"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="M15.5 15.5 20 20"/></symbol>
   </defs>
 </svg>
 
@@ -4110,7 +4345,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.17.0',
+    version: '1.18.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -4411,6 +4646,10 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
   /* ── 집중 기록 (1.17.0) — 완료한 집중 세션만 state.focusLog에 최근 500개까지 ── */
   ND.FOCUS_LOG_LIMIT = 500;
   ND.FOCUS_LOG_MINUTES_MAX = 1440;
+
+  /* ── 기록 검색 (1.18.0) — 일기(log.note)·할 일(제목·단계·메모)·습관 이름을 최신 날짜순으로 찾기 ── */
+  ND.SEARCH_LIMIT = 100;       // 한 번에 보여 주는 최대 결과 수 (개수는 전체를 셈)
+  ND.SEARCH_SNIPPET = 72;      // 일기·메모에서 일치 부분이 드러나게 잘라 보여 줄 글자 수
 
   /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) ─────── */
   ND.ROUTINE_PACKS = [
@@ -5724,6 +5963,16 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
   function uid(prefix) {
     return (prefix || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
+
+  /* ── 기록 검색 도우미 (1.18.0) ─────────────────────────
+     검색어와 글자 모두 공백을 하나로 접고 앞뒤를 다듬은 뒤 소문자로 비교합니다.
+     대소문자·앞뒤 공백·여러 칸 공백을 무시하기 위해서입니다. */
+  function searchNorm(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  }
+  function searchKeyOf(s) { return searchNorm(s).toLowerCase(); }
+  function searchHas(text, q) { return searchKeyOf(text).indexOf(q) >= 0; }
+  function searchDateOk(k) { return /^\d{4}-\d{2}-\d{2}$/.test(String(k || '')); }
 
   var Logic = {
     uid: uid,
@@ -8385,6 +8634,200 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       return fresh;
     },
 
+    /* ── 기록 검색 (1.18.0) ───────────────────────────────
+       일기(state.logs[date].note) · 할 일(제목 · 단계 글자 · 메모) · 습관 이름을
+       날짜와 완료 여부에 관계없이 찾습니다. 상태를 바꾸지 않는 읽기 전용 조회라
+       XP·별 포인트·원장·업적은 건드리지 않습니다. */
+    searchKey: function (q) { return searchKeyOf(q); },
+
+    /* 일치 부분이 보이도록 앞뒤를 잘라 미리보기 문자열을 만듭니다(최대 maxLen자 + 양끝 …). */
+    searchSnippet: function (text, query, maxLen) {
+      var src = searchNorm(text);
+      var q = searchKeyOf(query);
+      var max = Math.max(8, Math.floor(Number(maxLen) || (ND.SEARCH_SNIPPET || 72)));
+      if (!q) return src.length > max ? src.slice(0, max - 1) + '…' : src;
+      if (src.length <= max) return src;
+      var idx = src.toLowerCase().indexOf(q);
+      if (idx < 0) return src.slice(0, max - 1) + '…';
+      var len = Math.max(max, q.length + 4);
+      var start = Math.max(0, idx - Math.floor((len - q.length) / 2));
+      var end = Math.min(src.length, start + len);
+      if (end === src.length) start = Math.max(0, src.length - len);
+      /* 낱말 중간에서 잘리지 않게 가까운 공백으로 경계를 옮깁니다(일치 부분은 자르지 않음) */
+      if (start > 0) {
+        var sp = src.indexOf(' ', start);
+        if (sp >= 0 && sp < idx) start = sp + 1;
+      }
+      if (end < src.length) {
+        var sp2 = src.lastIndexOf(' ', end);
+        if (sp2 > end - 14 && sp2 > idx + q.length) end = sp2;
+      }
+      var body = src.slice(start, end).trim();
+      return (start > 0 ? '…' : '') + body + (end < src.length ? '…' : '');
+    },
+
+    /* text 안에서 query와 같은 부분의 위치 [start, end) 목록(대소문자 무시 · 겹치지 않게). */
+    searchMatchRanges: function (text, query) {
+      var src = searchNorm(text);
+      var q = searchKeyOf(query);
+      if (!q || !src) return [];
+      var hay = src.toLowerCase();
+      var out = [];
+      var from = 0;
+      var idx;
+      while ((idx = hay.indexOf(q, from)) >= 0) {
+        out.push([idx, idx + q.length]);
+        from = idx + q.length;
+        if (out.length >= 60) break;
+      }
+      return out;
+    },
+
+    /* 습관 검색 결과에 보여 줄 날짜 — 오늘 이전(오늘 포함) 가장 가까운 예정일, 없으면 앞날, 그래도 없으면 오늘. */
+    habitSearchDate: function (habit, refKey) {
+      var today = refKey || todayKey();
+      if (!habit) return today;
+      var i, k;
+      for (i = 0; i <= 7; i++) {
+        k = addDays(today, -i);
+        if (Logic.habitScheduled(habit, k)) return k;
+      }
+      for (i = 1; i <= 7; i++) {
+        k = addDays(today, i);
+        if (Logic.habitScheduled(habit, k)) return k;
+      }
+      return today;
+    },
+
+    /* 반복 일정 검색 결과에 보여 줄 날짜 — 오늘 이전(오늘 포함) 가장 가까운 예정일(최대 62일 전), 없으면 다음 예정일(최대 62일 뒤). */
+    seriesSearchDate: function (series, refKey) {
+      var today = refKey || todayKey();
+      if (!series) return today;
+      var i, k;
+      for (i = 0; i <= 62; i++) {
+        k = addDays(today, -i);
+        if (Logic.matchesRepeat(series, k)) return k;
+      }
+      for (i = 1; i <= 62; i++) {
+        k = addDays(today, i);
+        if (Logic.matchesRepeat(series, k)) return k;
+      }
+      return series.date || today;
+    },
+
+    /* searchRecords(state, 검색어, 범위) → { query, key, scope, empty, total, allTotal,
+         counts: { diary, task, habit }, items, limit, limited }
+       범위: 'all' | 'diary' | 'task' | 'habit' (모르는 값은 'all').
+       결과는 날짜 내림차순(같은 날은 일기 → 할 일 → 습관 → 제목순)이며 최신 ND.SEARCH_LIMIT개까지만 담습니다.
+       items의 각 항목: { kind, date, title, ... } — diary: { mood }, task: { via:'title'|'step'|'memo', detail, taskId, done, category, repeat, series }, habit: { habitId, repeat, category } */
+    searchRecords: function (state, rawQuery, scope) {
+      var q = searchKeyOf(rawQuery);
+      var sc = (scope === 'diary' || scope === 'task' || scope === 'habit') ? scope : 'all';
+      var out = {
+        query: searchNorm(rawQuery), key: q, scope: sc, empty: !q,
+        total: 0, allTotal: 0, counts: { diary: 0, task: 0, habit: 0 },
+        items: [], limit: ND.SEARCH_LIMIT || 100, limited: 0
+      };
+      if (!q || !state) return out;
+
+      var items = [];
+      var today = todayKey();
+      var logs = state.logs || {};
+      Object.keys(logs).forEach(function (k) {
+        if (!searchDateOk(k)) return;
+        var rec = logs[k];
+        if (!rec || !rec.note) return;
+        var note = searchNorm(rec.note);
+        if (!note || !searchHas(note, q)) return;
+        items.push({ kind: 'diary', date: k, title: note, mood: rec.mood || null });
+      });
+
+      function matchTask(title, steps, memo) {
+        var tn = searchNorm(title);
+        if (tn && searchHas(tn, q)) return { via: 'title', detail: '' };
+        var list = Array.isArray(steps) ? steps : [];
+        for (var i = 0; i < list.length; i++) {
+          var st = searchNorm(list[i] && list[i].text);
+          if (st && searchHas(st, q)) return { via: 'step', detail: st };
+        }
+        var mn = searchNorm(memo);
+        if (mn && searchHas(mn, q)) return { via: 'memo', detail: mn };
+        return null;
+      }
+
+      var tasks = Array.isArray(state.tasks) ? state.tasks : [];
+      tasks.forEach(function (t) {
+        if (!t) return;
+        if (t.isSeries && t.repeat) {
+          var ms = matchTask(t.title, t.steps, t.memo);
+          if (!ms) return;
+          items.push({
+            kind: 'task', date: Logic.seriesSearchDate(t, today), title: searchNorm(t.title),
+            via: ms.via, detail: ms.detail, taskId: t.id, done: false,
+            category: t.category || 'etc', repeat: Logic.repeatLabel(t.repeat), series: true, startDate: t.date || ''
+          });
+          return;
+        }
+        if (!searchDateOk(t.date)) return;
+        var m = matchTask(t.title, t.steps, t.memo);
+        if (!m) return;
+        items.push({
+          kind: 'task', date: t.date, title: searchNorm(t.title), via: m.via, detail: m.detail,
+          taskId: t.id, done: !!t.done, category: t.category || 'etc',
+          repeat: t.repeat ? Logic.repeatLabel(t.repeat) : '', series: false
+        });
+      });
+
+      /* 반복 회차별로 제목을 따로 바꾼 기록(예: 이 날만 '친구와 산책')은 그 회차 날짜로 따로 찾습니다. */
+      var occ = state.occurrences || {};
+      Object.keys(occ).forEach(function (oid) {
+        var rec = occ[oid];
+        if (!rec || rec.skipped || !rec.title) return;
+        var parts = String(oid).split('|');
+        if (parts.length !== 2 || !searchDateOk(parts[1])) return;
+        var series = Logic.findTask(state, parts[0]);
+        if (!series || !series.isSeries || !series.repeat) return;
+        if (!Logic.matchesRepeat(series, parts[1])) return;
+        if (rec.title === series.title) return;
+        var tn = searchNorm(rec.title);
+        if (!tn || !searchHas(tn, q)) return;
+        items.push({
+          kind: 'task', date: parts[1], title: tn, via: 'title', detail: '', taskId: oid, done: !!rec.done,
+          category: rec.category || series.category || 'etc', repeat: '', series: false, occurrence: true
+        });
+      });
+
+      var habits = Array.isArray(state.habits) ? state.habits : [];
+      habits.forEach(function (h) {
+        if (!h || h.archived) return;
+        var ht = searchNorm(h.title);
+        if (!ht || !searchHas(ht, q)) return;
+        items.push({
+          kind: 'habit', date: Logic.habitSearchDate(h, today), title: ht, habitId: h.id,
+          repeat: Logic.habitDaysLabel(h.days || []), category: h.category || 'health'
+        });
+      });
+
+      var kindOrder = { diary: 0, task: 1, habit: 2 };
+      items.sort(function (a, b) {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        if (kindOrder[a.kind] !== kindOrder[b.kind]) return kindOrder[a.kind] - kindOrder[b.kind];
+        if (a.title !== b.title) return a.title < b.title ? -1 : 1;
+        return 0;
+      });
+
+      var counts = { diary: 0, task: 0, habit: 0 };
+      for (var ci = 0; ci < items.length; ci++) counts[items[ci].kind]++;
+      out.counts = counts;
+      out.allTotal = items.length;
+      var filtered = sc === 'all' ? items : items.filter(function (it) { return it.kind === sc; });
+      out.total = filtered.length;
+      out.limit = ND.SEARCH_LIMIT || 100;
+      out.items = filtered.slice(0, out.limit);
+      out.limited = Math.max(0, out.total - out.items.length);
+      return out;
+    },
+
     /* 백업 요약 문구 */
     summaryText: function (state) {
       var lv = ND.levelInfo(state.progress.xp);
@@ -10681,6 +11124,8 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     reviewData: null,
     forceSeason: false,
     recordsFilter: 'all',
+    searchQuery: '',
+    searchScope: 'all',
     sortMode: 'time',
     hideDone: false,
     modal: null,
@@ -11684,11 +12129,17 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       if (ui.recordsFilter === 'tasks') return L.dayInfo(state, k).doneCount > 0;
       return true;
     });
+    var searching = !!L.searchKey(ui.searchQuery);
 
-    var html = topbar('마음과 하루의 기록', '기록',
+    var html = '<div class="records-tab' + (searching ? ' is-searching' : '') + '" id="records-tab">';
+    html += topbar('마음과 하루의 기록', '기록',
       '<button class="icon-btn" type="button" data-act="share-open" aria-label="오늘의 달성 공유 카드">' + icon('share') + '</button>' +
       '<button class="icon-btn" type="button" data-act="settings-open" aria-label="설정">' + icon('settings') + '</button>');
 
+    /* 1.18.0 기록 검색 — 탭 상단 입력·범위 칩·결과(렌더링을 분리해 입력칸을 다시 그리지 않음) */
+    html += recordSearchHtml();
+
+    html += '<div class="records-rest">';
     html += '<div class="filter-row">' + filters.map(function (f) {
       return '<button class="opt' + (ui.recordsFilter === f.id ? ' is-active' : '') + '" type="button" data-act="records-filter" data-filter="' + f.id + '">' + f.label + '</button>';
     }).join('') + '</div>';
@@ -11730,7 +12181,179 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       html += '</div>';
     }
     html += '</section>';
+    html += '</div></div>';
     return html;
+  }
+
+  /* ── 기록 검색 (1.18.0) ─────────────────────────────────
+     입력할 때는 화면 전체를 다시 그리지 않고 결과 상자(#record-search-results)만 바꿉니다.
+     그래서 한글 IME 조합 중에도 입력칸이 다시 만들어지지 않고 커서·조합이 끊기지 않습니다. */
+  var SEARCH_SCOPES = [
+    { id: 'all', label: '전체' },
+    { id: 'diary', label: '일기' },
+    { id: 'task', label: '할 일' },
+    { id: 'habit', label: '습관' }
+  ];
+
+  function searchScopeLabel(id) {
+    for (var i = 0; i < SEARCH_SCOPES.length; i++) if (SEARCH_SCOPES[i].id === id) return SEARCH_SCOPES[i].label;
+    return '전체';
+  }
+
+  function searchScopeOf(id) {
+    for (var i = 0; i < SEARCH_SCOPES.length; i++) if (SEARCH_SCOPES[i].id === id) return id;
+    return 'all';
+  }
+
+  /* 글자 안의 일치 부분을 <mark>로 감쌉니다(나머지는 esc로 안전하게). */
+  function searchHighlightHtml(text, query) {
+    var s = String(text == null ? '' : text);
+    var ranges = L.searchMatchRanges(s, query);
+    if (!ranges.length) return esc(s);
+    var out = '', pos = 0;
+    for (var i = 0; i < ranges.length; i++) {
+      out += esc(s.slice(pos, ranges[i][0])) + '<mark class="search-mark">' + esc(s.slice(ranges[i][0], ranges[i][1])) + '</mark>';
+      pos = ranges[i][1];
+    }
+    return out + esc(s.slice(pos));
+  }
+
+  function searchGuideHtml() {
+    return '<div class="search-guide">' +
+      '<span class="search-guide__icon" aria-hidden="true">' + icon('search') + '</span>' +
+      '<span class="search-guide__body">' +
+      '<span class="search-guide__title">찾고 싶은 단어를 입력해 보세요</span>' +
+      '<span class="search-guide__desc">일기·할 일·습관에서 지난 날짜까지 모두 찾아요.</span>' +
+      '</span></div>';
+  }
+
+  function searchItemHtml(it, q) {
+    var isDiary = it.kind === 'diary';
+    var isHabit = it.kind === 'habit';
+    var kindLabel = isDiary ? '일기' : (isHabit ? '습관' : '할 일');
+    var emoji = isDiary ? '📝' : (isHabit ? '🌿' : '✅');
+    var titleHtml = isDiary
+      ? searchHighlightHtml(L.searchSnippet(it.title, q, ND.SEARCH_SNIPPET || 72), q)
+      : searchHighlightHtml(it.title, q);
+    var detailHtml = '';
+    if (it.via === 'step' || it.via === 'memo') {
+      var tag = it.via === 'step' ? '단계' : '메모';
+      detailHtml = '<span class="search-item__detail"><span class="search-item__detail-tag">' + tag + '</span>' +
+        searchHighlightHtml(L.searchSnippet(it.detail, q, 60), q) + '</span>';
+    }
+    var meta = [];
+    var cat = ND.categoryById(it.category || 'etc');
+    if (isDiary) {
+      if (it.mood) { var m = ND.moodByValue(it.mood); if (m) meta.push(m.emoji + ' ' + esc(m.label)); }
+    } else if (isHabit) {
+      meta.push(cat.icon + ' ' + esc(cat.label));
+      if (it.repeat) meta.push(esc(it.repeat));
+    } else {
+      meta.push(cat.icon + ' ' + esc(cat.label));
+      meta.push(it.done ? '완료' : '미완료');
+      if (it.repeat) meta.push('반복 ' + esc(it.repeat));
+      else if (it.occurrence) meta.push('반복 일정');
+    }
+    var metaHtml = meta.length
+      ? '<span class="search-item__meta">' + meta.map(function (x) { return '<span class="search-item__meta-item">' + x + '</span>'; }).join('<span class="search-item__dot" aria-hidden="true">·</span>') + '</span>'
+      : '';
+    return '<button class="search-item" type="button" data-act="search-open" data-kind="' + it.kind + '" data-key="' + esc(it.date) + '">' +
+      '<span class="search-item__icon search-item__icon--' + it.kind + '" aria-hidden="true">' + emoji + '</span>' +
+      '<span class="search-item__body">' +
+      '<span class="search-item__top"><span class="search-item__date">' + esc(recordDateLabel(it.date)) + '</span>' +
+      '<span class="search-chip search-chip--' + it.kind + '">' + kindLabel + '</span></span>' +
+      '<span class="search-item__title">' + titleHtml + '</span>' +
+      detailHtml + metaHtml +
+      '</span>' +
+      '<span class="search-item__go" aria-hidden="true">' + icon('right') + '</span>' +
+      '</button>';
+  }
+
+  function searchEmptyHtml(res) {
+    var other = res.allTotal - res.total;
+    var desc, btn = '';
+    if (res.scope !== 'all' && other > 0) {
+      desc = '다른 범위에 ' + num(other) + '개가 있어요.';
+      btn = '<button class="btn btn--soft btn--sm" type="button" data-act="search-scope-all">전체에서 보기</button>';
+    } else {
+      desc = '다른 단어로 찾아보거나<br>검색 범위를 바꿔 보세요.';
+    }
+    return '<div class="empty search-empty">' +
+      '<span class="empty__icon" aria-hidden="true">🔍</span>' +
+      '<span class="empty__title">「' + esc(res.query) + '」 검색 결과가 없어요</span>' +
+      '<span class="empty__desc">' + desc + '</span>' + btn +
+      '</div>';
+  }
+
+  function searchResultsHtml() {
+    var q = L.searchKey(ui.searchQuery);
+    if (!q) return searchGuideHtml();
+    var res = L.searchRecords(state, ui.searchQuery, ui.searchScope);
+    if (!res.total) return searchEmptyHtml(res);
+    var html = '<div class="search-summary">' +
+      '<span class="search-summary__count">「' + esc(res.query) + '」 검색 결과 <b>' + num(res.total) + '</b>개</span>' +
+      '<span class="search-summary__scope">' + esc(res.scope === 'all' ? '전체 기록' : searchScopeLabel(res.scope)) + '에서</span></div>';
+    if (res.limited > 0) {
+      html += '<p class="search-more">전체 ' + num(res.total) + '개 중 최신 ' + num(res.items.length) + '개만 보여요.</p>';
+    }
+    html += '<div class="search-list">' + res.items.map(function (it) { return searchItemHtml(it, q); }).join('') + '</div>';
+    return html;
+  }
+
+  function recordSearchHtml() {
+    var val = String(ui.searchQuery || '');
+    var scopes = SEARCH_SCOPES.map(function (s) {
+      var on = ui.searchScope === s.id;
+      return '<button class="opt record-search__scope' + (on ? ' is-active' : '') + '" type="button" data-act="search-scope" data-scope="' + s.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + s.label + '</button>';
+    }).join('');
+    return '<section class="record-search" id="record-search" aria-label="기록 검색">' +
+      '<div class="record-search__bar">' +
+      '<span class="record-search__icon" aria-hidden="true">' + icon('search') + '</span>' +
+      '<input class="input record-search__input" id="record-search-input" type="text" inputmode="search" enterkeyhint="search" role="searchbox" data-field="recordSearch" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="일기·할 일 검색" aria-label="일기·할 일 검색" value="' + esc(val) + '">' +
+      '<button class="record-search__clear" id="record-search-clear" type="button" data-act="search-clear" aria-label="검색어 지우기"' + (val.length ? '' : ' hidden') + '>' + icon('close', 'ic--sm') + '</button>' +
+      '</div>' +
+      '<div class="record-search__scopes" role="group" aria-label="검색 범위">' + scopes + '</div>' +
+      '<div class="record-search__results" id="record-search-results" aria-live="polite">' + searchResultsHtml() + '</div>' +
+      '</section>';
+  }
+
+  function syncSearchScopeChips() {
+    $$('.record-search__scope').forEach(function (b) {
+      var on = b.getAttribute('data-scope') === ui.searchScope;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* 검색 결과 상자만 다시 그립니다(입력칸·칩·아래 기록 영역은 건드리지 않음). */
+  function updateSearchView() {
+    var root = $('#records-tab');
+    if (!root) return;
+    var input = $('#record-search-input');
+    if (input) ui.searchQuery = input.value;
+    var searching = !!L.searchKey(ui.searchQuery);
+    root.classList.toggle('is-searching', searching);
+    var clear = $('#record-search-clear');
+    if (clear) clear.hidden = !(input && input.value.length > 0);
+    syncSearchScopeChips();
+    var host = $('#record-search-results');
+    if (host) host.innerHTML = searchResultsHtml();
+  }
+
+  /* 검색 결과에서 날짜 상세(캘린더)로 이동 — 그 날의 상세 패널이 바로 보이게 스크롤합니다. */
+  function openDayDetail(key) {
+    if (!key) return;
+    var d = L.parseKey(key);
+    ui.tab = 'calendar';
+    ui.calYear = d.getFullYear();
+    ui.calMonth = d.getMonth();
+    ui.calSelected = key;
+    render();
+    var panel = document.querySelector('.day-panel');
+    if (panel) {
+      var top = panel.getBoundingClientRect().top + window.scrollY - 12;
+      window.scrollTo(0, Math.max(0, top));
+    }
   }
 
   function shortDate(key) {
@@ -14609,6 +15232,32 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       ui.recordsFilter = el.getAttribute('data-filter');
       render();
     },
+    /* 기록 검색 (1.18.0) — 결과 상자만 바꾸고 입력칸은 유지 */
+    'search-scope': function (el) {
+      ui.searchScope = searchScopeOf(el.getAttribute('data-scope'));
+      Sound.play('tap');
+      updateSearchView();
+    },
+    'search-scope-all': function () {
+      ui.searchScope = 'all';
+      Sound.play('tap');
+      updateSearchView();
+    },
+    'search-clear': function () {
+      ui.searchQuery = '';
+      var inp = $('#record-search-input');
+      if (inp) { inp.value = ''; inp.focus(); }
+      Sound.play('tap');
+      updateSearchView();
+    },
+    'search-open': function (el) {
+      var kind = el.getAttribute('data-kind');
+      var key = el.getAttribute('data-key');
+      if (!key) return;
+      Sound.play('open');
+      if (kind === 'diary') openModal('diary', { key: key });
+      else openDayDetail(key);
+    },
 
     /* 연말 시즌 · 목표 */
     'review-open': function () { openReview(); },
@@ -15536,6 +16185,11 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
         $$('#modal-root .range-value').forEach(function (n) { n.textContent = ui.form.manual + '%'; });
       }
       else if (field === 'quickTitle') { /* submit 시 읽음 */ }
+      else if (field === 'recordSearch') {
+        /* 입력 중에는 결과 상자만 다시 그립니다 — 입력칸을 다시 그리지 않아 한글 조합이 끊기지 않음 */
+        ui.searchQuery = el.value;
+        updateSearchView();
+      }
     });
 
     document.addEventListener('change', function (e) {

@@ -2,10 +2,10 @@
 """NOAH Daily 1.16.0 신규 검증: 내 루틴 팩 (직접 만든 할 일 묶음 저장·원탭 추가).
 
 확인 항목
-  · 정적: 버전 1.17.0 · sw 캐시 noah-daily-v1.17.0-1 · data(한도 상수·routinePacks) ·
+  · 정적: 버전 1.18.0 · sw 캐시 noah-daily-v1.18.0-1 · data(한도 상수·routinePacks) ·
     logic(routinePack*·saveRoutinePack·deleteRoutinePack·addMyRoutinePack) · storage(검증·요약·내보내기) ·
     app(myPackSectionHtml·openPackEditor·readPackForm·modalPackEdit·packedit·my-pack-* 액션·가져오기 요약) ·
-    css(내 루틴 팩 블록) · docs/v1.14.0.md·docs/v1.14.0-references.md·README · dist 1.17.0/data URI 93/용량
+    css(내 루틴 팩 블록) · docs/v1.14.0.md·docs/v1.14.0-references.md·README · dist 1.18.0/data URI 93/용량
   · 로직: 저장·이름 정리(20자·기본 이름)·항목 정리(빈 제목 제외·60자·카테고리·중요도) ·
     최소 2개·최대 8개·최대 5팩 거부·편집(수정 저장)·없는 id·삭제 · routinePackStatus(정규화 제목) ·
     addMyRoutinePack(카테고리·중요도·시간 없음·같은 날 중복 제외·부분 제외·다른 날은 추가·XP/별 변화 0) ·
@@ -17,7 +17,7 @@
     원탭 추가(토스트·모달 유지·모두 추가됨·다시 탭 시 안내) · 부분 중복 제외 토스트 · 날짜 바꿔 추가 ·
     편집(이름·항목·중요도·긴 이름 20자) · 삭제 확인 모달(취소/지우기·추가된 할 일 유지) · 5개 가득 참 안내 ·
     구세이브 마이그레이션 · 넘침 0 · 고아 줄·단어 중간 줄바꿈 0 · 디테일 눈 검사 · 콘솔/페이지/요청 오류 0
-  · dist 단일 파일(assets 없이): 1.17.0 실행 · 내 루틴 팩 만들기 → 원탭 추가 (오류 0)
+  · dist 단일 파일(assets 없이): 1.18.0 실행 · 내 루틴 팩 만들기 → 원탭 추가 (오류 0)
 """
 import functools
 import http.server
@@ -306,13 +306,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.17.0'" in data:
-        ok('앱 버전 1.17.0')
+    if "version: '1.18.0'" in data:
+        ok('앱 버전 1.18.0')
     else:
-        bad('data.js 버전이 1.17.0이 아님')
+        bad('data.js 버전이 1.18.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.17.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.17.0-1')
+    if m and m.group(1) == 'noah-daily-v1.18.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.18.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './assets/wearables/straw.webp' in sw and './assets/rooms/bg_night.webp' in sw and '/assets/wearables/cat/' not in sw:
@@ -391,14 +391,14 @@ def static_checks():
             ok('%s 문서 존재 (%.1fKB)' % (label, os.path.getsize(p) / 1024))
         else:
             bad('%s 없음/너무 짧음' % label)
-    if ('1.17.0' in readme and 'docs/v1.14.0.md' in readme and '내 루틴 팩' in readme and 'v1.14.0-references.md' in readme):
-        ok('README.md: 1.17.0·내 루틴 팩·docs 링크(변경 설명·레퍼런스) 반영')
+    if ('1.18.0' in readme and 'docs/v1.14.0.md' in readme and '내 루틴 팩' in readme and 'v1.14.0-references.md' in readme):
+        ok('README.md: 1.18.0·내 루틴 팩·docs 링크(변경 설명·레퍼런스) 반영')
     else:
-        bad('README.md 1.17.0 반영 부족')
-    if "version: '1.17.0'" in dist and 'saveRoutinePack' in dist and 'my-pack-add' in dist and 'modalPackEdit' in dist and '.pack-item__sel' in dist and 'routinePacks' in dist:
-        ok('dist 단일 파일 1.17.0: 내 루틴 팩 코드·스타일 포함')
+        bad('README.md 1.18.0 반영 부족')
+    if "version: '1.18.0'" in dist and 'saveRoutinePack' in dist and 'my-pack-add' in dist and 'modalPackEdit' in dist and '.pack-item__sel' in dist and 'routinePacks' in dist:
+        ok('dist 단일 파일 1.18.0: 내 루틴 팩 코드·스타일 포함')
     else:
-        bad('dist 에 1.17.0 내 루틴 팩이 없음')
+        bad('dist 에 1.18.0 내 루틴 팩이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2596.0 < dkb < 2800:
@@ -1151,8 +1151,8 @@ def browser_checks():
             added: ND.Logic.tasksForDate(s, '2027-01-05').map(x => x.title),
             title: (document.querySelector('#modal-title') || {}).innerText, done: !!document.querySelector('.my-pack.is-done'),
             toast: Array.from(document.querySelectorAll('.toast')).map(x => x.innerText.replace(/\\n/g, ' ')).join(' | ')}; }""")
-        if d['ver'] == '1.17.0' and dr['packs'] == ['단일 파일 팩:2'] and dr['tasks'] == 3 and len(dr['added']) == 2 and dr['title'] == '새 할 일' and dr['done'] and '2개를 추가했어요' in dr['toast'] and not derr and not dfail:
-            ok('dist 단일 파일: 버전 1.17.0 · 「오늘 할 일에서 담기」로 팩 저장 → 날짜를 바꿔 원탭 추가(2027-01-05에 2개) · 모달 유지 · 오류 0 (assets 없이)')
+        if d['ver'] == '1.18.0' and dr['packs'] == ['단일 파일 팩:2'] and dr['tasks'] == 3 and len(dr['added']) == 2 and dr['title'] == '새 할 일' and dr['done'] and '2개를 추가했어요' in dr['toast'] and not derr and not dfail:
+            ok('dist 단일 파일: 버전 1.18.0 · 「오늘 할 일에서 담기」로 팩 저장 → 날짜를 바꿔 원탭 추가(2027-01-05에 2개) · 모달 유지 · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s err=%s fail=%s' % (d, dr, derr[:2], dfail[:2]))
         dpage.close()
@@ -1185,7 +1185,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.17.0 내 루틴 팩 검증 통과 (%d개)' % len(checks))
+    print('1.18.0 내 루틴 팩 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':

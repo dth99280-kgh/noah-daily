@@ -105,6 +105,16 @@
     return (prefix || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
 
+  /* ── 기록 검색 도우미 (1.18.0) ─────────────────────────
+     검색어와 글자 모두 공백을 하나로 접고 앞뒤를 다듬은 뒤 소문자로 비교합니다.
+     대소문자·앞뒤 공백·여러 칸 공백을 무시하기 위해서입니다. */
+  function searchNorm(s) {
+    return String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  }
+  function searchKeyOf(s) { return searchNorm(s).toLowerCase(); }
+  function searchHas(text, q) { return searchKeyOf(text).indexOf(q) >= 0; }
+  function searchDateOk(k) { return /^\d{4}-\d{2}-\d{2}$/.test(String(k || '')); }
+
   var Logic = {
     uid: uid,
     pad2: pad2,
@@ -2763,6 +2773,200 @@
       fresh.profile = state.profile;
       fresh.settings = state.settings;
       return fresh;
+    },
+
+    /* ── 기록 검색 (1.18.0) ───────────────────────────────
+       일기(state.logs[date].note) · 할 일(제목 · 단계 글자 · 메모) · 습관 이름을
+       날짜와 완료 여부에 관계없이 찾습니다. 상태를 바꾸지 않는 읽기 전용 조회라
+       XP·별 포인트·원장·업적은 건드리지 않습니다. */
+    searchKey: function (q) { return searchKeyOf(q); },
+
+    /* 일치 부분이 보이도록 앞뒤를 잘라 미리보기 문자열을 만듭니다(최대 maxLen자 + 양끝 …). */
+    searchSnippet: function (text, query, maxLen) {
+      var src = searchNorm(text);
+      var q = searchKeyOf(query);
+      var max = Math.max(8, Math.floor(Number(maxLen) || (ND.SEARCH_SNIPPET || 72)));
+      if (!q) return src.length > max ? src.slice(0, max - 1) + '…' : src;
+      if (src.length <= max) return src;
+      var idx = src.toLowerCase().indexOf(q);
+      if (idx < 0) return src.slice(0, max - 1) + '…';
+      var len = Math.max(max, q.length + 4);
+      var start = Math.max(0, idx - Math.floor((len - q.length) / 2));
+      var end = Math.min(src.length, start + len);
+      if (end === src.length) start = Math.max(0, src.length - len);
+      /* 낱말 중간에서 잘리지 않게 가까운 공백으로 경계를 옮깁니다(일치 부분은 자르지 않음) */
+      if (start > 0) {
+        var sp = src.indexOf(' ', start);
+        if (sp >= 0 && sp < idx) start = sp + 1;
+      }
+      if (end < src.length) {
+        var sp2 = src.lastIndexOf(' ', end);
+        if (sp2 > end - 14 && sp2 > idx + q.length) end = sp2;
+      }
+      var body = src.slice(start, end).trim();
+      return (start > 0 ? '…' : '') + body + (end < src.length ? '…' : '');
+    },
+
+    /* text 안에서 query와 같은 부분의 위치 [start, end) 목록(대소문자 무시 · 겹치지 않게). */
+    searchMatchRanges: function (text, query) {
+      var src = searchNorm(text);
+      var q = searchKeyOf(query);
+      if (!q || !src) return [];
+      var hay = src.toLowerCase();
+      var out = [];
+      var from = 0;
+      var idx;
+      while ((idx = hay.indexOf(q, from)) >= 0) {
+        out.push([idx, idx + q.length]);
+        from = idx + q.length;
+        if (out.length >= 60) break;
+      }
+      return out;
+    },
+
+    /* 습관 검색 결과에 보여 줄 날짜 — 오늘 이전(오늘 포함) 가장 가까운 예정일, 없으면 앞날, 그래도 없으면 오늘. */
+    habitSearchDate: function (habit, refKey) {
+      var today = refKey || todayKey();
+      if (!habit) return today;
+      var i, k;
+      for (i = 0; i <= 7; i++) {
+        k = addDays(today, -i);
+        if (Logic.habitScheduled(habit, k)) return k;
+      }
+      for (i = 1; i <= 7; i++) {
+        k = addDays(today, i);
+        if (Logic.habitScheduled(habit, k)) return k;
+      }
+      return today;
+    },
+
+    /* 반복 일정 검색 결과에 보여 줄 날짜 — 오늘 이전(오늘 포함) 가장 가까운 예정일(최대 62일 전), 없으면 다음 예정일(최대 62일 뒤). */
+    seriesSearchDate: function (series, refKey) {
+      var today = refKey || todayKey();
+      if (!series) return today;
+      var i, k;
+      for (i = 0; i <= 62; i++) {
+        k = addDays(today, -i);
+        if (Logic.matchesRepeat(series, k)) return k;
+      }
+      for (i = 1; i <= 62; i++) {
+        k = addDays(today, i);
+        if (Logic.matchesRepeat(series, k)) return k;
+      }
+      return series.date || today;
+    },
+
+    /* searchRecords(state, 검색어, 범위) → { query, key, scope, empty, total, allTotal,
+         counts: { diary, task, habit }, items, limit, limited }
+       범위: 'all' | 'diary' | 'task' | 'habit' (모르는 값은 'all').
+       결과는 날짜 내림차순(같은 날은 일기 → 할 일 → 습관 → 제목순)이며 최신 ND.SEARCH_LIMIT개까지만 담습니다.
+       items의 각 항목: { kind, date, title, ... } — diary: { mood }, task: { via:'title'|'step'|'memo', detail, taskId, done, category, repeat, series }, habit: { habitId, repeat, category } */
+    searchRecords: function (state, rawQuery, scope) {
+      var q = searchKeyOf(rawQuery);
+      var sc = (scope === 'diary' || scope === 'task' || scope === 'habit') ? scope : 'all';
+      var out = {
+        query: searchNorm(rawQuery), key: q, scope: sc, empty: !q,
+        total: 0, allTotal: 0, counts: { diary: 0, task: 0, habit: 0 },
+        items: [], limit: ND.SEARCH_LIMIT || 100, limited: 0
+      };
+      if (!q || !state) return out;
+
+      var items = [];
+      var today = todayKey();
+      var logs = state.logs || {};
+      Object.keys(logs).forEach(function (k) {
+        if (!searchDateOk(k)) return;
+        var rec = logs[k];
+        if (!rec || !rec.note) return;
+        var note = searchNorm(rec.note);
+        if (!note || !searchHas(note, q)) return;
+        items.push({ kind: 'diary', date: k, title: note, mood: rec.mood || null });
+      });
+
+      function matchTask(title, steps, memo) {
+        var tn = searchNorm(title);
+        if (tn && searchHas(tn, q)) return { via: 'title', detail: '' };
+        var list = Array.isArray(steps) ? steps : [];
+        for (var i = 0; i < list.length; i++) {
+          var st = searchNorm(list[i] && list[i].text);
+          if (st && searchHas(st, q)) return { via: 'step', detail: st };
+        }
+        var mn = searchNorm(memo);
+        if (mn && searchHas(mn, q)) return { via: 'memo', detail: mn };
+        return null;
+      }
+
+      var tasks = Array.isArray(state.tasks) ? state.tasks : [];
+      tasks.forEach(function (t) {
+        if (!t) return;
+        if (t.isSeries && t.repeat) {
+          var ms = matchTask(t.title, t.steps, t.memo);
+          if (!ms) return;
+          items.push({
+            kind: 'task', date: Logic.seriesSearchDate(t, today), title: searchNorm(t.title),
+            via: ms.via, detail: ms.detail, taskId: t.id, done: false,
+            category: t.category || 'etc', repeat: Logic.repeatLabel(t.repeat), series: true, startDate: t.date || ''
+          });
+          return;
+        }
+        if (!searchDateOk(t.date)) return;
+        var m = matchTask(t.title, t.steps, t.memo);
+        if (!m) return;
+        items.push({
+          kind: 'task', date: t.date, title: searchNorm(t.title), via: m.via, detail: m.detail,
+          taskId: t.id, done: !!t.done, category: t.category || 'etc',
+          repeat: t.repeat ? Logic.repeatLabel(t.repeat) : '', series: false
+        });
+      });
+
+      /* 반복 회차별로 제목을 따로 바꾼 기록(예: 이 날만 '친구와 산책')은 그 회차 날짜로 따로 찾습니다. */
+      var occ = state.occurrences || {};
+      Object.keys(occ).forEach(function (oid) {
+        var rec = occ[oid];
+        if (!rec || rec.skipped || !rec.title) return;
+        var parts = String(oid).split('|');
+        if (parts.length !== 2 || !searchDateOk(parts[1])) return;
+        var series = Logic.findTask(state, parts[0]);
+        if (!series || !series.isSeries || !series.repeat) return;
+        if (!Logic.matchesRepeat(series, parts[1])) return;
+        if (rec.title === series.title) return;
+        var tn = searchNorm(rec.title);
+        if (!tn || !searchHas(tn, q)) return;
+        items.push({
+          kind: 'task', date: parts[1], title: tn, via: 'title', detail: '', taskId: oid, done: !!rec.done,
+          category: rec.category || series.category || 'etc', repeat: '', series: false, occurrence: true
+        });
+      });
+
+      var habits = Array.isArray(state.habits) ? state.habits : [];
+      habits.forEach(function (h) {
+        if (!h || h.archived) return;
+        var ht = searchNorm(h.title);
+        if (!ht || !searchHas(ht, q)) return;
+        items.push({
+          kind: 'habit', date: Logic.habitSearchDate(h, today), title: ht, habitId: h.id,
+          repeat: Logic.habitDaysLabel(h.days || []), category: h.category || 'health'
+        });
+      });
+
+      var kindOrder = { diary: 0, task: 1, habit: 2 };
+      items.sort(function (a, b) {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        if (kindOrder[a.kind] !== kindOrder[b.kind]) return kindOrder[a.kind] - kindOrder[b.kind];
+        if (a.title !== b.title) return a.title < b.title ? -1 : 1;
+        return 0;
+      });
+
+      var counts = { diary: 0, task: 0, habit: 0 };
+      for (var ci = 0; ci < items.length; ci++) counts[items[ci].kind]++;
+      out.counts = counts;
+      out.allTotal = items.length;
+      var filtered = sc === 'all' ? items : items.filter(function (it) { return it.kind === sc; });
+      out.total = filtered.length;
+      out.limit = ND.SEARCH_LIMIT || 100;
+      out.items = filtered.slice(0, out.limit);
+      out.limited = Math.max(0, out.total - out.items.length);
+      return out;
     },
 
     /* 백업 요약 문구 */
