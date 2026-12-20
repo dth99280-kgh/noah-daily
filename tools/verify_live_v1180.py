@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """NOAH Daily 1.18.0 라이브(GitHub Pages) 검증:
 HTTP 200 (index·sw·js·css·dist·docs 1.18.0/레퍼런스·치비 자산 5+9+40+39) · sw 캐시 noah-daily-v1.18.0-1 · 앱 버전 1.18.0 ·
-기록 탭 검색 전 안내(입력 48px·지우기 44px·범위 칩 44px·placeholder) · '물' 검색 결과 5개(날짜순 일기/할 일/습관/일기/일기 · <mark> 5개 · 종류 칩) ·
-범위 칩(일기 3개 · 입력칸 유지) · 결과 없음 · IME 조합 시뮬레이션 중 입력칸 유지 · 일기 결과→일기 시트 · 할 일 결과→캘린더 날짜 상세(패널 화면 안) ·
+기록 탭 검색 전 안내(입력 48px·지우기 44px·범위 칩 44px·placeholder) · '물' 검색 결과 4개(날짜순 일기/할 일/습관/일기 · <mark> 4개 · 종류 칩) ·
+범위 칩(일기 2개 · 입력칸 유지) · 특수문자 원문 표시 · 결과 없음 · IME 조합 시뮬레이션 중 입력칸 유지 · 일기 결과→일기 시트 · 할 일 결과→캘린더 날짜 상세(패널 화면 안) ·
 390/320 넘침 0 · 고아 줄·단어 중간 줄바꿈 0 · 콘솔·페이지·요청 오류 0 · 대표 스크린샷 3장 저장
 (downloads/art/noah-daily-v1180-live-{search,diary,calendar}.png)
 """
@@ -56,6 +56,7 @@ SEED = r"""(opts) => {
   L.setNote(st, d3, '오후에 운동하고 단백질 챙겨 먹기');
   L.setNote(st, d50, '가을 산책길에서 물소리 듣기');
   L.setNote(st, d2, 'Noah Daily UI 개선');
+  L.setNote(st, d5, '기호 <b>강조</b> & 테스트 점검');
   const t1 = L.saveTask(st, {title: '물 1L 마시기', date: T, time: '09:00', priority: 'important', category: 'health',
     memo: '깨끗한 컵 사용하기', steps: [{text: '주전자 물 채우기', done: true}, {text: '물컵 꺼내기', done: false}]}).task;
   t1.done = true;
@@ -259,12 +260,12 @@ def main():
               title: x.querySelector('.search-item__title').textContent, h: Math.round(x.getBoundingClientRect().height)})),
             seed: window.__seed}; }""")
         if (res['same'] and res['keep'] == 9 and res['focused'] and res['val'] == '물' and res['clearBox'] == [44, 44]
-                and res['searching'] and res['summary'] == '「물」 검색 결과 5개 전체 기록에서' and res['n'] == 5
-                and res['kinds'] == 'diary,task,habit,diary,diary' and res['marks'] == '물,물,물,물,물'
-                and res['chips'] == '일기,할 일,습관,일기,일기'
-                and res['rows'][0]['date'].startswith('오늘 · ') and res['rows'][4]['date'].find('11월 1일') >= 0
+                and res['searching'] and res['summary'] == '「물」 검색 결과 4개 전체 기록에서' and res['n'] == 4
+                and res['kinds'] == 'diary,task,habit,diary' and res['marks'] == '물,물,물,물'
+                and res['chips'] == '일기,할 일,습관,일기'
+                and res['rows'][0]['date'].startswith('오늘 · ') and res['rows'][3]['date'].find('11월 1일') >= 0
                 and all(x['h'] >= 44 for x in res['rows'])):
-            ok('라이브「물」: 입력칸 유지(노드·포커스) · 지우기 44×44 · 「물」 검색 결과 5개(전체 기록에서) · 날짜순 [일기,할 일,습관,일기,일기] · <mark> 강조 5개 · 50일 전 일기(11월 1일) 포함')
+            ok('라이브「물」: 입력칸 유지(노드·포커스) · 지우기 44×44 · 「물」 검색 결과 4개(전체 기록에서) · 날짜순 [일기,할 일,습관,일기] · <mark> 강조 4개 · 50일 전 일기(11월 1일) 포함')
         else:
             bad('라이브 「물」 결과 이상: %s' % res)
         page.screenshot(path=os.path.join(OUT, 'noah-daily-v1180-live-search.png'))
@@ -276,11 +277,21 @@ def main():
           summary: document.querySelector('.search-summary').innerText.replace(/\\s+/g, ' ').trim(),
           kinds: Array.from(document.querySelectorAll('.search-item')).map(x => x.getAttribute('data-kind')).join(','),
           active: document.querySelector('.record-search__scope.is-active').getAttribute('data-scope')})""")
-        if sc['val'] == '물' and sc['summary'] == '「물」 검색 결과 3개 일기에서' and sc['kinds'] == 'diary,diary,diary' and sc['active'] == 'diary':
-            ok('라이브 범위 칩 「일기」: 「물」 검색 결과 3개(일기에서) · 입력값 유지 · is-active 이동')
+        if sc['val'] == '물' and sc['summary'] == '「물」 검색 결과 2개 일기에서' and sc['kinds'] == 'diary,diary' and sc['active'] == 'diary':
+            ok('라이브 범위 칩 「일기」: 「물」 검색 결과 2개(일기에서) · 입력값 유지 · is-active 이동')
         else:
             bad('라이브 범위 칩 이상: %s' % sc)
         page.click('.record-search__scope[data-scope="all"]')
+        # 특수문자 원문 표시(태그 실행 0)
+        page.evaluate("""() => { const i = document.querySelector('#record-search-input'); i.value = '강조'; i.dispatchEvent(new InputEvent('input', {bubbles: true, data: '강조'})); }""")
+        page.wait_for_timeout(200)
+        xss = page.evaluate("""() => { const t = document.querySelector('.search-item__title');
+          return {text: t ? t.textContent : '', mark: t ? Array.from(t.querySelectorAll('mark')).map(m => m.textContent).join(',') : '',
+            b: t ? t.querySelectorAll('b').length : -1, html: t ? t.innerHTML : ''}; }""")
+        if xss['text'] == '기호 <b>강조</b> & 테스트 점검' and xss['mark'] == '강조' and xss['b'] == 0:
+            ok('라이브 특수문자 안전: 「강조」 → 일기 원문이 글자 그대로(<b> 태그 0 · <mark>만 검색어)')
+        else:
+            bad('라이브 특수문자 표시 이상: %s' % xss)
         itype = page.evaluate("""() => { const i = document.querySelector('#record-search-input'); const out = [];
           i.focus(); i.value = '보고'; i.dispatchEvent(new InputEvent('input', {bubbles: true, inputType: 'insertCompositionText', data: '보고', isComposing: true}));
           out.push({step: 'c', same: i === window.__ref, keep: i.__keep, focused: document.activeElement === i, val: i.value, n: document.querySelectorAll('.search-item').length});
@@ -374,7 +385,7 @@ def main():
             page.click('#modal-root [data-act="modal-close"]')
             page.wait_for_timeout(260)
             if all(c['sw'] <= c['cw'] + 1 and not c['over'] for c in (c0, c1, c2, c3)):
-                ok('%d×%d 넘침 0 (검색 전·결과 5개·결과 없음·일기 시트)' % (w, h))
+                ok('%d×%d 넘침 0 (검색 전·결과·결과 없음·일기 시트)' % (w, h))
             else:
                 bad('%d×%d 넘침: %s' % (w, h, [c['over'][:2] or c['sw'] for c in (c0, c1, c2, c3)]))
             mids = l0['mids'] + l1['mids'] + l2['mids'] + l3['mids']
