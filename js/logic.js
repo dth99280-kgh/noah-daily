@@ -1372,6 +1372,115 @@
       return { ok: true, pack: pack, date: dateKey, added: added, skipped: skipped };
     },
 
+    /* ── 내 루틴 팩 (1.14.0 · 최대 ND.ROUTINE_PACK_LIMIT개) ──────── */
+    routinePackCleanName: function (name) {
+      return String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_NAME_MAX);
+    },
+
+    /* 빈 이름이면 '내 루틴 1'처럼 아직 쓰지 않은 가장 작은 번호 */
+    routinePackDefaultName: function (list) {
+      var used = {};
+      (list || []).forEach(function (p) { used[p.name] = true; });
+      for (var n = 1; n <= 99; n++) {
+        if (!used['내 루틴 ' + n]) return '내 루틴 ' + n;
+      }
+      return '내 루틴 ' + ((list || []).length + 1);
+    },
+
+    routinePackById: function (state, id) {
+      var list = (state && state.routinePacks) || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    },
+
+    /* 항목 정리: 빈 제목은 버리고, 제목 공백 정리·최대 60자, 카테고리·중요도는 아는 값만 */
+    routinePackCleanItems: function (items) {
+      var out = [];
+      (Array.isArray(items) ? items : []).forEach(function (it) {
+        if (!it) return;
+        var title = String(it.title == null ? '' : it.title).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_TITLE_MAX);
+        if (!title) return;
+        var pr = ['normal', 'important', 'hard'].indexOf(it.priority) >= 0 ? it.priority : 'normal';
+        out.push({ title: title, category: ND.categoryById(it.category).id, priority: pr });
+      });
+      return out;
+    },
+
+    /* 저장(새로 만들기 또는 id 편집) — 이름 최대 20자(비면 '내 루틴 N'), 항목 2~8개, 최대 5팩 */
+    saveRoutinePack: function (state, input) {
+      if (!Array.isArray(state.routinePacks)) state.routinePacks = [];
+      var list = state.routinePacks;
+      var inp = input || {};
+      var items = Logic.routinePackCleanItems(inp.items);
+      var target = inp.id ? Logic.routinePackById(state, inp.id) : null;
+      if (inp.id && !target) return { ok: false, code: 'missing', error: '내 루틴 팩을 찾지 못했어요.' };
+      if (items.length < ND.ROUTINE_PACK_ITEMS_MIN) {
+        return { ok: false, code: 'min', error: '항목은 최소 ' + ND.ROUTINE_PACK_ITEMS_MIN + '개 이상 담아 주세요.' };
+      }
+      if (items.length > ND.ROUTINE_PACK_ITEMS_MAX) {
+        return { ok: false, code: 'max', error: '항목은 최대 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개까지 담을 수 있어요.' };
+      }
+      var now = new Date().toISOString();
+      var clean = Logic.routinePackCleanName(inp.name);
+      if (target) {
+        if (clean) target.name = clean;
+        target.items = items;
+        target.updatedAt = now;
+        return { ok: true, updated: true, pack: target };
+      }
+      if (list.length >= ND.ROUTINE_PACK_LIMIT) {
+        return { ok: false, code: 'limit', error: '내 루틴 팩은 최대 ' + ND.ROUTINE_PACK_LIMIT + '개까지 저장할 수 있어요. 하나를 지우면 더 만들 수 있어요.' };
+      }
+      var pack = {
+        id: 'rpk_' + Math.random().toString(36).slice(2, 9),
+        name: clean || Logic.routinePackDefaultName(list),
+        items: items,
+        createdAt: now, updatedAt: now
+      };
+      list.push(pack);
+      return { ok: true, updated: false, pack: pack };
+    },
+
+    deleteRoutinePack: function (state, id) {
+      var list = state.routinePacks || [];
+      var next = list.filter(function (p) { return p.id !== id; });
+      state.routinePacks = next;
+      return { ok: next.length < list.length };
+    },
+
+    /* 선택한 날짜에 이미 있는 항목인지 미리 봅니다 */
+    routinePackStatus: function (state, packId, key) {
+      var pack = Logic.routinePackById(state, packId);
+      if (!pack) return [];
+      var existing = {};
+      Logic.tasksForDate(state, key).forEach(function (t) { existing[Logic.normalizeTitle(t.title)] = true; });
+      return (pack.items || []).map(function (it) {
+        return { item: it, exists: !!existing[Logic.normalizeTitle(it.title)] };
+      });
+    },
+
+    /* 내 루틴 팩 원탭 추가 — 같은 날 같은 제목(공백·대소문자 무시)은 건너뜁니다 */
+    addMyRoutinePack: function (state, packId, key) {
+      var pack = Logic.routinePackById(state, packId);
+      if (!pack) return { ok: false, errors: ['내 루틴 팩을 찾지 못했어요.'] };
+      var dateKey = key || todayKey();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return { ok: false, errors: ['날짜를 골라 주세요.'] };
+      var existing = {};
+      Logic.tasksForDate(state, dateKey).forEach(function (t) { existing[Logic.normalizeTitle(t.title)] = true; });
+      var added = [], skipped = [];
+      (pack.items || []).forEach(function (it) {
+        var nk = Logic.normalizeTitle(it.title);
+        if (!nk || existing[nk]) { skipped.push(it.title); return; }
+        var res = Logic.saveTask(state, {
+          title: it.title, date: dateKey, time: '', priority: it.priority || 'normal',
+          category: it.category || 'etc', memo: '', notify: false, repeat: null
+        });
+        if (res.ok) { added.push(it.title); existing[nk] = true; }
+        else skipped.push(it.title);
+      });
+      return { ok: true, pack: pack, date: dateKey, added: added, skipped: skipped };
+    },
+
     /* ── 업적 ───────────────────────────────────────── */
     evaluateAchievements: function (state) {
       var newly = [];

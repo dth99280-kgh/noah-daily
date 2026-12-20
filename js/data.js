@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.13.0',
+    version: '1.14.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -657,6 +657,13 @@
   ND.OUTFIT_SLOTS = ['hat', 'glasses', 'top', 'accessory'];
   ND.ROOM_PRESET_DEFAULTS = { background: 'bg_room', wallpaper: 'wp_cream', floor: 'fl_wood' };
 
+  /* 내 루틴 팩 (1.14.0) — 사용자가 직접 만든 할 일 묶음, 최대 ND.ROUTINE_PACK_LIMIT개 */
+  ND.ROUTINE_PACK_LIMIT = 5;
+  ND.ROUTINE_PACK_ITEMS_MIN = 2;
+  ND.ROUTINE_PACK_ITEMS_MAX = 8;
+  ND.ROUTINE_PACK_NAME_MAX = 20;
+  ND.ROUTINE_PACK_TITLE_MAX = 60;
+
   /* ── 업적 ───────────────────────────────────────────── */
   ND.ACHIEVEMENTS = [
     { id: 'first_task', name: '첫걸음', desc: '첫 번째 할 일을 완료했어요', icon: '🌱', points: 20, check: 'firstTask' },
@@ -732,6 +739,7 @@
       goals: [],           // 2027 목표 (최대 ND.GOAL_LIMIT개)
       roomPresets: [],     // 1.10.0 내 방 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, room, createdAt, updatedAt }
       outfitPresets: [],   // 1.10.0 내 코디 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, equipped, createdAt, updatedAt }
+      routinePacks: [],    // 1.14.0 내 루틴 팩 (최대 ND.ROUTINE_PACK_LIMIT개) — { id, name, items: [{ title, category, priority }], createdAt, updatedAt }
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }

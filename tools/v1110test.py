@@ -4,7 +4,7 @@
 기준 그림: downloads/art/noah-daily-char2-chibi.png (복숭아 배경·크림 고양이·큼직한 반짝 눈·셀 셰이딩·부드러운 갈색 라인)
 
 확인 항목
-  · 정적: 버전 1.11.0 · sw 캐시 noah-daily-v1.11.0-1 · sw 공용 39종(perchar 없음) · dist 1.11.0/2,600KB 미만/data URI 93 ·
+  · 정적: 버전 1.11.0 · sw 캐시 noah-daily-v1.11.0-1 · sw 공용 39종(perchar 없음) · dist 1.11.0/2,700KB 미만/data URI 93 ·
     characters.js(CHAR_ART 5종 동일 앵커 · lid · CHAR_HITS · WEAR_PERCHAR_Y=0 · pixelated 제거 · paper 제거) ·
     css(image-rendering auto) · 파이프라인 6파일 · docs/v1.11.0.md · README
   · 자산(치비 기준): 캐릭터 5종 800×800 RGBA · 모서리 투명 · 안티에일리어싱 경계 · 색 10,000+ · 배경 할로 0 · 발끝 188±3 ·
@@ -121,13 +121,13 @@ def static_checks():
     items = read_items()
     furn = read_furn()
 
-    if "version: '1.13.0'" in data:
-        ok('앱 버전 1.13.0')
+    if "version: '1.14.0'" in data:
+        ok('앱 버전 1.14.0')
     else:
-        bad('data.js 버전이 1.13.0이 아님')
+        bad('data.js 버전이 1.14.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.13.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.13.0-1')
+    if m and m.group(1) == 'noah-daily-v1.14.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.14.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     miss_sw = [it['art'] for it in items if ('./assets/wearables/%s.webp' % it['art']) not in sw]
@@ -194,8 +194,8 @@ def static_checks():
     else:
         bad('README.md 1.11.0 반영 부족')
 
-    if "version: '1.13.0'" in dist:
-        ok('dist 단일 파일 1.13.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
+    if "version: '1.14.0'" in dist:
+        ok('dist 단일 파일 1.14.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
     else:
         bad('dist 버전이 1.11.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
@@ -204,10 +204,10 @@ def static_checks():
     else:
         bad('dist data URI 개수 이상: %d (기대 93)' % embeds)
     dkb = os.path.getsize(dist_path) / 1024
-    if dkb < 2600:
-        ok('dist %.1fKB < 2,600KB (치비 일러스트 93종 내장)' % dkb)
+    if dkb < 2700:
+        ok('dist %.1fKB < 2,700KB (치비 일러스트 93종 내장)' % dkb)
     else:
-        bad('dist가 2,600KB를 넘음: %.1fKB' % dkb)
+        bad('dist가 2,700KB를 넘음: %.1fKB' % dkb)
     if all(("'%s': 'data:image/webp;base64," % it['art']) in dist for it in items) and 'roomPresetSectionHtml' in dist and 'outfitPresetSectionHtml' in dist:
         ok('dist에 공용 착용 39종 data URI(<art> 키) · 프리셋 코드 포함')
     else:
@@ -482,8 +482,8 @@ def browser_checks():
         page.goto(base + 'index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.13.0':
-            ok('실행 중 앱 버전 1.13.0')
+        if ver == '1.14.0':
+            ok('실행 중 앱 버전 1.14.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -933,7 +933,7 @@ def browser_checks():
           return {ok: true, n: imgs.length, allData: hrefs.every(h => h.indexOf('data:image/webp;base64,') === 0), loaded: loaded.every(Boolean),
                   ver: ND.APP.version, wear: svg.querySelectorAll('image.wear-art').length, bg: !!svg.querySelector('image.room-bg')};
         }""")
-        if d.get('ok') and d['allData'] and d['loaded'] and d['ver'] == '1.13.0' and d['wear'] == 4 and d['bg'] and not derr and not dfail:
+        if d.get('ok') and d['allData'] and d['loaded'] and d['ver'] == '1.14.0' and d['wear'] == 4 and d['bg'] and not derr and not dfail:
             ok('dist 단일 파일(assets 없이): 방·가구·캐릭터·착용 %d장 모두 data URI 로드 · 버전 1.11.0 · 오류 0' % d['n'])
         else:
             bad('dist 이상: %s err=%s fail=%s' % (d, derr[:2], dfail[:2]))

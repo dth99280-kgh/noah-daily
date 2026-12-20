@@ -453,6 +453,47 @@
         warnings.push('코디 프리셋 목록 형식이 맞지 않아 비웠어요.');
       }
 
+      /* 1.14.0 내 루틴 팩 — 최대 ND.ROUTINE_PACK_LIMIT개 · 항목 2~8개(빈 제목 제외) · 이름 최대 20자 */
+      if (Array.isArray(raw.routinePacks)) {
+        var routinePackIds = {};
+        raw.routinePacks.slice(0, 20).forEach(function (p) {
+          if (state.routinePacks.length >= ND.ROUTINE_PACK_LIMIT) return;
+          if (!isObj(p)) { warnings.push('형식이 맞지 않는 내 루틴 팩 1건을 건너뛰었어요.'); return; }
+          var pkid = asStr(p.id);
+          pkid = (pkid && !routinePackIds[pkid]) ? pkid : presetId('rpk_', routinePackIds);
+          routinePackIds[pkid] = true;
+          var packItems = [];
+          if (Array.isArray(p.items)) {
+            p.items.slice(0, 20).forEach(function (it) {
+              if (packItems.length >= ND.ROUTINE_PACK_ITEMS_MAX || !isObj(it)) return;
+              var itTitle = asStr(it.title).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_TITLE_MAX);
+              if (!itTitle) return;
+              packItems.push({
+                title: itTitle,
+                category: ND.categoryById(asStr(it.category, 'etc')).id,
+                priority: ['normal', 'important', 'hard'].indexOf(it.priority) >= 0 ? it.priority : 'normal'
+              });
+            });
+          }
+          if (packItems.length < ND.ROUTINE_PACK_ITEMS_MIN) {
+            warnings.push('항목이 모자란 내 루틴 팩 1건을 건너뛰었어요.');
+            return;
+          }
+          if (Array.isArray(p.items) && p.items.length > ND.ROUTINE_PACK_ITEMS_MAX) {
+            warnings.push('항목이 많은 내 루틴 팩 1건은 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개만 담았어요.');
+          }
+          state.routinePacks.push({
+            id: pkid,
+            name: sanitizePresetName(p.name, '내 루틴 ' + (state.routinePacks.length + 1)),
+            items: packItems,
+            createdAt: asStr(p.createdAt) || now,
+            updatedAt: asStr(p.updatedAt) || now
+          });
+        });
+      } else if (raw.routinePacks !== undefined) {
+        warnings.push('내 루틴 팩 목록 형식이 맞지 않아 비웠어요.');
+      }
+
       /* meta */
       if (isObj(raw.meta)) {
         if (isObj(raw.meta.notified)) {
@@ -480,6 +521,7 @@
         goals: state.goals.length,
         roomPresets: state.roomPresets.length,
         outfitPresets: state.outfitPresets.length,
+        routinePacks: state.routinePacks.length,
         logs: Object.keys(state.logs).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
@@ -518,6 +560,7 @@
           goals: (state.goals || []).length,
           roomPresets: (state.roomPresets || []).length,
           outfitPresets: (state.outfitPresets || []).length,
+          routinePacks: (state.routinePacks || []).length,
           logs: Object.keys(state.logs).length
         },
         data: state

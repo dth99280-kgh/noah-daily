@@ -3360,6 +3360,216 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   .modal__foot .btn { padding: 0 8px; font-size: 13px; }
 }
 
+/* ── 1.14.0: 내 루틴 팩 (직접 만든 할 일 묶음 저장·원탭 추가) ───────── */
+.pack-mine-field { gap: 8px; }
+.pack-mine__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pack-mine__count {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--brand-ink);
+  background: var(--brand-tint);
+  border-radius: 999px;
+  padding: 2px 9px;
+  line-height: 1.5;
+}
+.pack-mine__count.is-full { color: var(--text-soft); background: var(--surface-3); }
+
+/* 팩 카드: 원탭 추가 버튼 + 편집·삭제 아이콘 버튼 */
+.my-pack {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+.my-pack__hit {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--tap);
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+}
+.my-pack__hit:active { transform: scale(0.99); }
+.my-pack.is-done .my-pack__hit { border-color: var(--brand-soft); background: var(--brand-tint); }
+.my-pack__icon { flex: 0 0 auto; }
+.my-pack__hit .pack-btn__body { flex: 1 1 auto; min-width: 0; }
+.my-pack__hit .pack-btn__name,
+.my-pack__hit .pack-btn__meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-pack__tool {
+  flex: 0 0 auto;
+  width: var(--tap);
+  height: auto;
+  min-height: var(--tap);
+  border-radius: 14px;
+  align-self: stretch;
+}
+.my-pack__tool--del { color: var(--danger); }
+
+.pack-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text-mute);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pack-empty .ic { flex: 0 0 auto; color: var(--brand-strong); }
+.pack-empty > span { flex: 1 1 auto; min-width: 0; }
+.pack-new-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: var(--tap);
+  font-weight: 800;
+}
+.pack-new-btn.is-full { opacity: 0.72; }
+
+/* 만들기·편집 시트 */
+.pack-edit { gap: 8px; }
+.pack-edit__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pack-edit__count {
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--text-mute);
+}
+.pack-edit__mode .seg__btn { min-height: var(--tap); }
+.pack-items { display: grid; gap: 8px; }
+.pack-item {
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px 10px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.pack-item__top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pack-item__num {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: 11px;
+  font-weight: 850;
+}
+.pack-item__title { flex: 1 1 auto; min-width: 0; min-height: var(--tap); padding: 9px 11px; font-size: 13.5px; }
+.pack-item__del {
+  flex: 0 0 auto;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 13px;
+  box-shadow: none;
+  color: var(--danger);
+}
+.pack-item__opts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.pack-item__sel {
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 8px 26px 8px 10px;
+  font-size: 12px;
+  font-weight: 750;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-mute) 50%), linear-gradient(135deg, var(--text-mute) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pack-add-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  min-height: var(--tap);
+  font-weight: 800;
+}
+.pack-add-item.is-off { opacity: 0.6; }
+
+/* 오늘 할 일에서 담기 */
+.pack-picks { display: grid; gap: 6px; }
+.pack-pick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 8px 11px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+}
+.pack-pick:active { transform: scale(0.99); }
+.pack-pick.is-active { border-color: var(--brand); background: var(--brand-tint); }
+.pack-pick__box {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--on-brand);
+}
+.pack-pick.is-active .pack-pick__box { background: var(--brand); border-color: var(--brand); }
+.pack-pick__body { display: grid; gap: 1px; min-width: 0; flex: 1 1 auto; }
+.pack-pick__title {
+  font-size: 12.5px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pack-pick__meta { font-size: 10.5px; font-weight: 650; color: var(--text-mute); }
+
+@media (max-width: 360px) {
+  /* 320: 항목 카테고리·중요도 선택을 위아래로 (긴 라벨도 잘리지 않게) */
+  .pack-item__opts { grid-template-columns: minmax(0, 1fr); }
+  .pack-edit__mode .seg__btn { font-size: 11.5px; padding: 0 4px; gap: 4px; }
+  .pack-edit__mode .seg__btn .ic { display: none; }
+  .my-pack { gap: 4px; }
+}
+
 </style>
 </head>
 <body>
@@ -3468,7 +3678,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.13.0',
+    version: '1.14.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -4114,6 +4324,13 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   ND.OUTFIT_SLOTS = ['hat', 'glasses', 'top', 'accessory'];
   ND.ROOM_PRESET_DEFAULTS = { background: 'bg_room', wallpaper: 'wp_cream', floor: 'fl_wood' };
 
+  /* 내 루틴 팩 (1.14.0) — 사용자가 직접 만든 할 일 묶음, 최대 ND.ROUTINE_PACK_LIMIT개 */
+  ND.ROUTINE_PACK_LIMIT = 5;
+  ND.ROUTINE_PACK_ITEMS_MIN = 2;
+  ND.ROUTINE_PACK_ITEMS_MAX = 8;
+  ND.ROUTINE_PACK_NAME_MAX = 20;
+  ND.ROUTINE_PACK_TITLE_MAX = 60;
+
   /* ── 업적 ───────────────────────────────────────────── */
   ND.ACHIEVEMENTS = [
     { id: 'first_task', name: '첫걸음', desc: '첫 번째 할 일을 완료했어요', icon: '🌱', points: 20, check: 'firstTask' },
@@ -4189,6 +4406,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       goals: [],           // 2027 목표 (최대 ND.GOAL_LIMIT개)
       roomPresets: [],     // 1.10.0 내 방 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, room, createdAt, updatedAt }
       outfitPresets: [],   // 1.10.0 내 코디 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, equipped, createdAt, updatedAt }
+      routinePacks: [],    // 1.14.0 내 루틴 팩 (최대 ND.ROUTINE_PACK_LIMIT개) — { id, name, items: [{ title, category, priority }], createdAt, updatedAt }
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }
@@ -4677,6 +4895,47 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         warnings.push('코디 프리셋 목록 형식이 맞지 않아 비웠어요.');
       }
 
+      /* 1.14.0 내 루틴 팩 — 최대 ND.ROUTINE_PACK_LIMIT개 · 항목 2~8개(빈 제목 제외) · 이름 최대 20자 */
+      if (Array.isArray(raw.routinePacks)) {
+        var routinePackIds = {};
+        raw.routinePacks.slice(0, 20).forEach(function (p) {
+          if (state.routinePacks.length >= ND.ROUTINE_PACK_LIMIT) return;
+          if (!isObj(p)) { warnings.push('형식이 맞지 않는 내 루틴 팩 1건을 건너뛰었어요.'); return; }
+          var pkid = asStr(p.id);
+          pkid = (pkid && !routinePackIds[pkid]) ? pkid : presetId('rpk_', routinePackIds);
+          routinePackIds[pkid] = true;
+          var packItems = [];
+          if (Array.isArray(p.items)) {
+            p.items.slice(0, 20).forEach(function (it) {
+              if (packItems.length >= ND.ROUTINE_PACK_ITEMS_MAX || !isObj(it)) return;
+              var itTitle = asStr(it.title).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_TITLE_MAX);
+              if (!itTitle) return;
+              packItems.push({
+                title: itTitle,
+                category: ND.categoryById(asStr(it.category, 'etc')).id,
+                priority: ['normal', 'important', 'hard'].indexOf(it.priority) >= 0 ? it.priority : 'normal'
+              });
+            });
+          }
+          if (packItems.length < ND.ROUTINE_PACK_ITEMS_MIN) {
+            warnings.push('항목이 모자란 내 루틴 팩 1건을 건너뛰었어요.');
+            return;
+          }
+          if (Array.isArray(p.items) && p.items.length > ND.ROUTINE_PACK_ITEMS_MAX) {
+            warnings.push('항목이 많은 내 루틴 팩 1건은 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개만 담았어요.');
+          }
+          state.routinePacks.push({
+            id: pkid,
+            name: sanitizePresetName(p.name, '내 루틴 ' + (state.routinePacks.length + 1)),
+            items: packItems,
+            createdAt: asStr(p.createdAt) || now,
+            updatedAt: asStr(p.updatedAt) || now
+          });
+        });
+      } else if (raw.routinePacks !== undefined) {
+        warnings.push('내 루틴 팩 목록 형식이 맞지 않아 비웠어요.');
+      }
+
       /* meta */
       if (isObj(raw.meta)) {
         if (isObj(raw.meta.notified)) {
@@ -4704,6 +4963,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         goals: state.goals.length,
         roomPresets: state.roomPresets.length,
         outfitPresets: state.outfitPresets.length,
+        routinePacks: state.routinePacks.length,
         logs: Object.keys(state.logs).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
@@ -4742,6 +5002,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
           goals: (state.goals || []).length,
           roomPresets: (state.roomPresets || []).length,
           outfitPresets: (state.outfitPresets || []).length,
+          routinePacks: (state.routinePacks || []).length,
           logs: Object.keys(state.logs).length
         },
         data: state
@@ -6210,6 +6471,115 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
           category: it.category || 'etc', memo: '', notify: false, repeat: null
         });
         if (res.ok) { added.push(it.title); existing[nk] = true; }
+      });
+      return { ok: true, pack: pack, date: dateKey, added: added, skipped: skipped };
+    },
+
+    /* ── 내 루틴 팩 (1.14.0 · 최대 ND.ROUTINE_PACK_LIMIT개) ──────── */
+    routinePackCleanName: function (name) {
+      return String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_NAME_MAX);
+    },
+
+    /* 빈 이름이면 '내 루틴 1'처럼 아직 쓰지 않은 가장 작은 번호 */
+    routinePackDefaultName: function (list) {
+      var used = {};
+      (list || []).forEach(function (p) { used[p.name] = true; });
+      for (var n = 1; n <= 99; n++) {
+        if (!used['내 루틴 ' + n]) return '내 루틴 ' + n;
+      }
+      return '내 루틴 ' + ((list || []).length + 1);
+    },
+
+    routinePackById: function (state, id) {
+      var list = (state && state.routinePacks) || [];
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+      return null;
+    },
+
+    /* 항목 정리: 빈 제목은 버리고, 제목 공백 정리·최대 60자, 카테고리·중요도는 아는 값만 */
+    routinePackCleanItems: function (items) {
+      var out = [];
+      (Array.isArray(items) ? items : []).forEach(function (it) {
+        if (!it) return;
+        var title = String(it.title == null ? '' : it.title).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_TITLE_MAX);
+        if (!title) return;
+        var pr = ['normal', 'important', 'hard'].indexOf(it.priority) >= 0 ? it.priority : 'normal';
+        out.push({ title: title, category: ND.categoryById(it.category).id, priority: pr });
+      });
+      return out;
+    },
+
+    /* 저장(새로 만들기 또는 id 편집) — 이름 최대 20자(비면 '내 루틴 N'), 항목 2~8개, 최대 5팩 */
+    saveRoutinePack: function (state, input) {
+      if (!Array.isArray(state.routinePacks)) state.routinePacks = [];
+      var list = state.routinePacks;
+      var inp = input || {};
+      var items = Logic.routinePackCleanItems(inp.items);
+      var target = inp.id ? Logic.routinePackById(state, inp.id) : null;
+      if (inp.id && !target) return { ok: false, code: 'missing', error: '내 루틴 팩을 찾지 못했어요.' };
+      if (items.length < ND.ROUTINE_PACK_ITEMS_MIN) {
+        return { ok: false, code: 'min', error: '항목은 최소 ' + ND.ROUTINE_PACK_ITEMS_MIN + '개 이상 담아 주세요.' };
+      }
+      if (items.length > ND.ROUTINE_PACK_ITEMS_MAX) {
+        return { ok: false, code: 'max', error: '항목은 최대 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개까지 담을 수 있어요.' };
+      }
+      var now = new Date().toISOString();
+      var clean = Logic.routinePackCleanName(inp.name);
+      if (target) {
+        if (clean) target.name = clean;
+        target.items = items;
+        target.updatedAt = now;
+        return { ok: true, updated: true, pack: target };
+      }
+      if (list.length >= ND.ROUTINE_PACK_LIMIT) {
+        return { ok: false, code: 'limit', error: '내 루틴 팩은 최대 ' + ND.ROUTINE_PACK_LIMIT + '개까지 저장할 수 있어요. 하나를 지우면 더 만들 수 있어요.' };
+      }
+      var pack = {
+        id: 'rpk_' + Math.random().toString(36).slice(2, 9),
+        name: clean || Logic.routinePackDefaultName(list),
+        items: items,
+        createdAt: now, updatedAt: now
+      };
+      list.push(pack);
+      return { ok: true, updated: false, pack: pack };
+    },
+
+    deleteRoutinePack: function (state, id) {
+      var list = state.routinePacks || [];
+      var next = list.filter(function (p) { return p.id !== id; });
+      state.routinePacks = next;
+      return { ok: next.length < list.length };
+    },
+
+    /* 선택한 날짜에 이미 있는 항목인지 미리 봅니다 */
+    routinePackStatus: function (state, packId, key) {
+      var pack = Logic.routinePackById(state, packId);
+      if (!pack) return [];
+      var existing = {};
+      Logic.tasksForDate(state, key).forEach(function (t) { existing[Logic.normalizeTitle(t.title)] = true; });
+      return (pack.items || []).map(function (it) {
+        return { item: it, exists: !!existing[Logic.normalizeTitle(it.title)] };
+      });
+    },
+
+    /* 내 루틴 팩 원탭 추가 — 같은 날 같은 제목(공백·대소문자 무시)은 건너뜁니다 */
+    addMyRoutinePack: function (state, packId, key) {
+      var pack = Logic.routinePackById(state, packId);
+      if (!pack) return { ok: false, errors: ['내 루틴 팩을 찾지 못했어요.'] };
+      var dateKey = key || todayKey();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return { ok: false, errors: ['날짜를 골라 주세요.'] };
+      var existing = {};
+      Logic.tasksForDate(state, dateKey).forEach(function (t) { existing[Logic.normalizeTitle(t.title)] = true; });
+      var added = [], skipped = [];
+      (pack.items || []).forEach(function (it) {
+        var nk = Logic.normalizeTitle(it.title);
+        if (!nk || existing[nk]) { skipped.push(it.title); return; }
+        var res = Logic.saveTask(state, {
+          title: it.title, date: dateKey, time: '', priority: it.priority || 'normal',
+          category: it.category || 'etc', memo: '', notify: false, repeat: null
+        });
+        if (res.ok) { added.push(it.title); existing[nk] = true; }
+        else skipped.push(it.title);
       });
       return { ok: true, pack: pack, date: dateKey, added: added, skipped: skipped };
     },
@@ -9492,6 +9862,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     modal: null,
     form: null,
     draft: null,
+    packForm: null,
     pose: 'idle',
     poseUntil: 0,
     greetingDone: false,
@@ -11117,6 +11488,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     else if (m.type === 'month') html = modalMonthReport();
     else if (m.type === 'monthshare') html = modalMonthShare();
     else if (m.type === 'roomshare') html = modalRoomShare();
+    else if (m.type === 'packedit') html = modalPackEdit();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -11207,6 +11579,155 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     });
   }
 
+  /* ── 1.14.0 내 루틴 팩 (할 일 추가 모달 안 · 만들기/편집 시트) ── */
+  function myPackSectionHtml() {
+    var list = state.routinePacks || [];
+    var dateKey = (ui.form && ui.form.date) || L.todayKey();
+    var full = list.length >= ND.ROUTINE_PACK_LIMIT;
+    var html = '<div class="field pack-mine-field">' +
+      '<div class="pack-mine__head"><span class="field__label">내 루틴 팩</span>' +
+      '<span class="pack-mine__count">' + list.length + '/' + ND.ROUTINE_PACK_LIMIT + '</span></div>';
+    if (list.length) {
+      html += '<div class="pack-row">' + list.map(function (p) {
+        var st = L.routinePackStatus(state, p.id, dateKey);
+        var have = st.filter(function (x) { return x.exists; }).length;
+        var all = have === st.length;
+        var preview = (p.items || []).map(function (it) { return it.title; }).join(' · ');
+        return '<div class="my-pack' + (all ? ' is-done' : '') + '" data-pack-id="' + esc(p.id) + '">' +
+          '<button class="my-pack__hit" type="button" data-act="my-pack-add" data-pack="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 루틴 팩 추가">' +
+          '<span class="pack-btn__icon my-pack__icon" aria-hidden="true">🧺</span>' +
+          '<span class="pack-btn__body"><span class="pack-btn__name">' + esc(p.name) + '</span>' +
+          '<span class="pack-btn__meta">' + (all ? '모두 추가됨' : st.length + '종 · ' + esc(preview)) + '</span></span></button>' +
+          '<button class="icon-btn my-pack__tool" type="button" data-act="my-pack-edit" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 루틴 팩 편집">' + icon('pencil') + '</button>' +
+          '<button class="icon-btn my-pack__tool my-pack__tool--del" type="button" data-act="my-pack-delete" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 루틴 팩 삭제">' + icon('trash') + '</button>' +
+          '</div>';
+      }).join('') + '</div>';
+    } else {
+      html += '<div class="pack-empty">' + icon('star', 'ic--sm') + '<span>아직 만든 루틴 팩이 없어요. 자주 하는 일을 묶어 두고 한 번에 추가해 보세요.</span></div>';
+    }
+    html += '<button class="btn btn--soft btn--sm pack-new-btn' + (full ? ' is-full' : '') + '" type="button" data-act="my-pack-new">' + icon('plus', 'ic--sm') + '새 루틴 팩</button>' +
+      '<span class="field__hint">' + (full
+        ? '5개를 모두 채웠어요 · 하나를 지우면 더 만들 수 있어요.'
+        : '한 번 탭하면 선택한 날짜에 항목이 한꺼번에 추가되고, 이미 있는 항목은 건너뛰어요. 팩마다 항목 ' + ND.ROUTINE_PACK_ITEMS_MIN + '~' + ND.ROUTINE_PACK_ITEMS_MAX + '개 · 최대 ' + ND.ROUTINE_PACK_LIMIT + '개') + '</span>' +
+      '</div>';
+    return html;
+  }
+
+  function openPackEditor(packId) {
+    var pack = packId ? L.routinePackById(state, packId) : null;
+    if (packId && !pack) { toast('내 루틴 팩을 찾지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
+    if (pack) {
+      ui.packForm = {
+        id: pack.id, name: pack.name, mode: 'manual',
+        items: pack.items.map(function (it) { return { title: it.title, category: it.category, priority: it.priority }; })
+      };
+    } else {
+      ui.packForm = {
+        id: null, name: '', mode: 'manual',
+        items: [
+          { title: '', category: 'etc', priority: 'normal' },
+          { title: '', category: 'etc', priority: 'normal' }
+        ]
+      };
+    }
+    ui.returnTo = (ui.modal && ui.modal.type === 'task') ? ui.modal : null;
+    ui.modal = { type: 'packedit', data: {} };
+    ui.focusPending = true;
+    renderModal();
+    document.body.style.overflow = 'hidden';
+  }
+
+  /* 편집 중인 항목 입력값을 ui.packForm으로 읽음(직접 적기 모드일 때만 항목 입력이 DOM에 있음) */
+  function readPackForm() {
+    var f = ui.packForm;
+    if (!f) return;
+    var nameEl = $('#modal-root [data-field="packName"]');
+    if (nameEl) f.name = nameEl.value.slice(0, ND.ROUTINE_PACK_NAME_MAX);
+    var rows = $$('#modal-root [data-pack-item]');
+    if (!rows.length) return;
+    var next = f.items.map(function (it) { return { title: it.title, category: it.category, priority: it.priority }; });
+    rows.forEach(function (row) {
+      var i = Number(row.getAttribute('data-pack-item'));
+      if (!next[i]) return;
+      var t = row.querySelector('[data-field="packItemTitle"]');
+      var c = row.querySelector('[data-field="packItemCategory"]');
+      var p = row.querySelector('[data-field="packItemPriority"]');
+      if (t) next[i].title = t.value.slice(0, ND.ROUTINE_PACK_TITLE_MAX);
+      if (c) next[i].category = c.value;
+      if (p) next[i].priority = p.value;
+    });
+    f.items = next;
+  }
+
+  function modalPackEdit() {
+    var f = ui.packForm;
+    var today = L.todayKey();
+    var todayTasks = f.mode === 'today' ? L.tasksForDate(state, today) : [];
+    var picked = {};
+    f.items.forEach(function (it) { var k = L.normalizeTitle(it.title); if (k) picked[k] = true; });
+
+    var body = '<div class="form-stack">';
+    body += '<div class="field"><label class="field__label" for="pack-name">팩 이름</label>' +
+      '<input class="input" id="pack-name" type="text" data-field="packName" data-autofocus value="' + esc(f.name) + '" placeholder="예: 아침 준비" maxlength="' + ND.ROUTINE_PACK_NAME_MAX + '" autocomplete="off" enterkeyhint="done"></div>';
+
+    body += '<div class="field pack-edit">' +
+      '<div class="pack-edit__head"><span class="field__label">항목</span>' +
+      '<span class="pack-edit__count">' + f.items.length + '/' + ND.ROUTINE_PACK_ITEMS_MAX + ' · 최소 ' + ND.ROUTINE_PACK_ITEMS_MIN + '개</span></div>' +
+      '<div class="seg pack-edit__mode">' +
+      '<button class="seg__btn' + (f.mode !== 'today' ? ' is-active' : '') + '" type="button" data-act="my-pack-mode" data-mode="manual" aria-pressed="' + (f.mode !== 'today') + '">' + icon('pencil', 'ic--sm') + '직접 적기</button>' +
+      '<button class="seg__btn' + (f.mode === 'today' ? ' is-active' : '') + '" type="button" data-act="my-pack-mode" data-mode="today" aria-pressed="' + (f.mode === 'today') + '">' + icon('note', 'ic--sm') + '오늘 할 일에서 담기</button>' +
+      '</div>';
+
+    if (f.mode === 'today') {
+      if (!todayTasks.length) {
+        body += '<div class="pack-empty">' + icon('sun', 'ic--sm') + '<span>오늘 할 일이 없어요. 「직접 적기」에서 새로 담아 주세요.</span></div>';
+      } else {
+        body += '<div class="pack-picks" role="group" aria-label="오늘 할 일에서 고르기">' + todayTasks.map(function (t) {
+          var on = !!picked[L.normalizeTitle(t.title)];
+          var c = ND.categoryById(t.category);
+          return '<button class="pack-pick' + (on ? ' is-active' : '') + '" type="button" role="checkbox" aria-checked="' + on + '" data-act="my-pack-today-toggle" data-id="' + esc(t.id) + '">' +
+            '<span class="pack-pick__box" aria-hidden="true">' + (on ? icon('check', 'ic--sm') : '') + '</span>' +
+            '<span class="pack-pick__body"><span class="pack-pick__title">' + c.icon + ' ' + esc(t.title) + '</span>' +
+            '<span class="pack-pick__meta">' + esc(c.label) + ' · ' + esc(ND.priorityById(t.priority).label) + (t.done ? ' · 완료함' : '') + '</span></span></button>';
+        }).join('') + '</div>' +
+          '<span class="field__hint">고른 항목은 「직접 적기」 목록에 담겨요. 다시 누르면 빠져요.</span>';
+      }
+    } else {
+      if (!f.items.length) {
+        body += '<div class="pack-empty">' + icon('plus', 'ic--sm') + '<span>아직 항목이 없어요. 아래 「항목 추가」로 담아 주세요.</span></div>';
+      } else {
+        body += '<div class="pack-items">' + f.items.map(function (it, i) {
+        return '<div class="pack-item" data-pack-item="' + i + '">' +
+          '<div class="pack-item__top">' +
+          '<span class="pack-item__num" aria-hidden="true">' + (i + 1) + '</span>' +
+          '<input class="input pack-item__title" type="text" data-field="packItemTitle" data-index="' + i + '" value="' + esc(it.title) + '" placeholder="예: 물 한 잔 마시기" maxlength="' + ND.ROUTINE_PACK_TITLE_MAX + '" aria-label="항목 ' + (i + 1) + ' 제목" enterkeyhint="done">' +
+          '<button class="icon-btn pack-item__del" type="button" data-act="my-pack-item-remove" data-index="' + i + '" aria-label="항목 ' + (i + 1) + ' 빼기">' + icon('trash') + '</button>' +
+          '</div>' +
+          '<div class="pack-item__opts">' +
+          '<select class="input pack-item__sel" data-field="packItemCategory" data-index="' + i + '" aria-label="항목 ' + (i + 1) + ' 카테고리">' + ND.CATEGORIES.map(function (c) {
+            return '<option value="' + c.id + '"' + (it.category === c.id ? ' selected' : '') + '>' + c.icon + ' ' + esc(c.label) + '</option>';
+          }).join('') + '</select>' +
+          '<select class="input pack-item__sel" data-field="packItemPriority" data-index="' + i + '" aria-label="항목 ' + (i + 1) + ' 중요도">' + ND.PRIORITIES.map(function (p) {
+            return '<option value="' + p.id + '"' + (it.priority === p.id ? ' selected' : '') + '>' + esc(p.label) + ' · +' + p.xp + 'XP</option>';
+          }).join('') + '</select>' +
+          '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+      }
+      body += '<button class="btn btn--soft btn--sm pack-add-item' + (f.items.length >= ND.ROUTINE_PACK_ITEMS_MAX ? ' is-off' : '') + '" type="button" data-act="my-pack-item-add">' + icon('plus', 'ic--sm') + '항목 추가</button>';
+    }
+    body += '</div></div>';
+
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--primary" type="button" data-act="my-pack-save">' + (f.id ? '수정 저장' : '팩 저장') + '</button>';
+    return modalShell({
+      title: f.id ? '루틴 팩 편집' : '새 루틴 팩',
+      sub: '자주 하는 일을 묶어 두고 한 번에 추가해요',
+      body: body,
+      foot: foot
+    });
+  }
+
   function modalTask() {
     var f = ui.form;
     var isOcc = !!(ui.draft && ui.draft.isOccurrence);
@@ -11234,6 +11755,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
             '<span class="pack-btn__meta">' + (full ? '모두 추가됨' : items.length + '종 · ' + esc(p.desc)) + '</span></span></button>';
         }).join('') + '</div>' +
         '<span class="field__hint">한 번 탭하면 선택한 날짜에 바로 추가되고, 이미 있는 항목은 건너뛰어요.</span></div>';
+      body += myPackSectionHtml();
     }
 
     body += '<div class="field__row">' +
@@ -12246,6 +12768,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         '<div class="row row--between"><span class="text-sm text-mute">습관</span><span class="strong">' + s.habits + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">목표</span><span class="strong">' + (s.goals || 0) + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">방·코디 프리셋</span><span class="strong">' + (s.roomPresets || 0) + ' / ' + (s.outfitPresets || 0) + '개</span></div>' +
+        '<div class="row row--between"><span class="text-sm text-mute">내 루틴 팩</span><span class="strong">' + (s.routinePacks || 0) + '개</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">기분·일기</span><span class="strong">' + s.logs + '일</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">레벨 / 별</span><span class="strong">Lv.' + s.level + ' · ' + s.points + '</span></div>' +
         '<div class="row row--between"><span class="text-sm text-mute">아이템</span><span class="strong">' + s.owned + '개</span></div>' +
@@ -12410,6 +12933,153 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       }
       commit({ scroll: 'keep' });
       if (ui.modal && ui.modal.type === 'task') renderModal();
+    },
+
+    /* 1.14.0 내 루틴 팩: 만들기·편집·삭제·원탭 추가 */
+    'my-pack-new': function () {
+      if (ui.modal && ui.modal.type === 'task') readTaskForm();
+      if ((state.routinePacks || []).length >= ND.ROUTINE_PACK_LIMIT) {
+        toast('내 루틴 팩은 최대 ' + ND.ROUTINE_PACK_LIMIT + '개까지 만들 수 있어요. 하나를 지우면 더 만들 수 있어요.', { tone: 'warn', icon: '🧺', duration: 3600 });
+        return;
+      }
+      Sound.play('open');
+      openPackEditor(null);
+    },
+    'my-pack-edit': function (el) {
+      if (ui.modal && ui.modal.type === 'task') readTaskForm();
+      Sound.play('tap');
+      openPackEditor(el.getAttribute('data-id'));
+    },
+    'my-pack-delete': function (el) {
+      var pack = L.routinePackById(state, el.getAttribute('data-id'));
+      if (!pack) return;
+      if (ui.modal && ui.modal.type === 'task') readTaskForm();
+      askConfirm({
+        title: '「' + pack.name + '」 루틴 팩을 지울까요?',
+        desc: '저장해 둔 루틴 팩만 지워져요. 이미 오늘 할 일로 추가한 항목은 그대로 남아요.',
+        okLabel: '지우기', danger: true,
+        action: function () {
+          L.deleteRoutinePack(state, pack.id);
+          ui.modal = { type: 'task', data: {} };
+          ui.focusPending = false;
+          toast('「' + pack.name + '」 루틴 팩을 지웠어요', { icon: '🗑️' });
+          commit({ scroll: 'keep' });
+        }
+      });
+    },
+    'my-pack-add': function (el) {
+      var packId = el.getAttribute('data-pack');
+      if (ui.modal && ui.modal.type === 'task') readTaskForm();
+      var dateKey = (ui.form && ui.form.date) || L.todayKey();
+      var res = L.addMyRoutinePack(state, packId, dateKey);
+      if (!res.ok) {
+        toast((res.errors && res.errors[0]) || '루틴 팩을 추가하지 못했어요', { tone: 'danger', icon: '⚠️' });
+        return;
+      }
+      Sound.play('open');
+      if (res.added.length) {
+        toast('「' + res.pack.name + '」 ' + res.added.length + '개를 추가했어요' + (res.skipped.length ? ' (이미 있던 ' + res.skipped.length + '개 제외)' : ''), { tone: 'good', icon: '🧺', duration: 3200 });
+        burstConfetti(12);
+      } else {
+        toast('이미 이 팩의 항목이 모두 있어요', { icon: 'ℹ️' });
+      }
+      commit({ scroll: 'keep' });
+      if (ui.modal && ui.modal.type === 'task') renderModal();
+    },
+    'my-pack-mode': function (el) {
+      if (!ui.packForm) return;
+      readPackForm();
+      ui.packForm.mode = el.getAttribute('data-mode') === 'today' ? 'today' : 'manual';
+      Sound.play('tap');
+      renderModal();
+    },
+    'my-pack-item-add': function () {
+      if (!ui.packForm) return;
+      readPackForm();
+      if (ui.packForm.mode === 'today') ui.packForm.mode = 'manual';
+      if (ui.packForm.items.length >= ND.ROUTINE_PACK_ITEMS_MAX) {
+        toast('항목은 최대 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개까지 담을 수 있어요.', { tone: 'warn', icon: '🧺' });
+        return;
+      }
+      ui.packForm.items.push({ title: '', category: 'etc', priority: 'normal' });
+      Sound.play('tap');
+      renderModal();
+      var inputs = $$('#modal-root [data-field="packItemTitle"]');
+      var last = inputs[inputs.length - 1];
+      if (last) { try { last.focus(); } catch (e) { } }
+    },
+    'my-pack-item-remove': function (el) {
+      if (!ui.packForm) return;
+      readPackForm();
+      var idx = Number(el.getAttribute('data-index'));
+      if (!(idx >= 0 && idx < ui.packForm.items.length)) return;
+      if (ui.packForm.items.length <= ND.ROUTINE_PACK_ITEMS_MIN) {
+        toast('항목은 최소 ' + ND.ROUTINE_PACK_ITEMS_MIN + '개는 있어야 해요.', { tone: 'warn', icon: '🧺' });
+        return;
+      }
+      ui.packForm.items.splice(idx, 1);
+      Sound.play('tap');
+      renderModal();
+    },
+    'my-pack-today-toggle': function (el) {
+      if (!ui.packForm) return;
+      readPackForm();
+      var f = ui.packForm;
+      var view = findTaskView(el.getAttribute('data-id'));
+      if (!view) return;
+      var nk = L.normalizeTitle(view.title);
+      var at = -1;
+      for (var i = 0; i < f.items.length; i++) if (L.normalizeTitle(f.items[i].title) === nk) { at = i; break; }
+      if (at >= 0) {
+        f.items.splice(at, 1);
+      } else {
+        /* 처음 열었을 때의 빈 입력줄은 고르기 시작하면 비워 줍니다 */
+        f.items = f.items.filter(function (it) { return String(it.title || '').trim(); });
+        if (f.items.length >= ND.ROUTINE_PACK_ITEMS_MAX) {
+          toast('항목은 최대 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개까지 담을 수 있어요.', { tone: 'warn', icon: '🧺' });
+          renderModal();
+          return;
+        }
+        f.items.push({ title: view.title, category: view.category || 'etc', priority: view.priority || 'normal' });
+      }
+      Sound.play('tap');
+      renderModal();
+    },
+    'my-pack-save': function () {
+      var f = ui.packForm;
+      if (!f) return;
+      readPackForm();
+      var items = f.items.map(function (it) {
+        return { title: String(it.title || '').replace(/\s+/g, ' ').trim(), category: it.category, priority: it.priority };
+      });
+      if (items.length < ND.ROUTINE_PACK_ITEMS_MIN) {
+        toast('항목은 최소 ' + ND.ROUTINE_PACK_ITEMS_MIN + '개 이상 담아 주세요.', { tone: 'warn', icon: '🧺' });
+        return;
+      }
+      if (items.length > ND.ROUTINE_PACK_ITEMS_MAX) {
+        toast('항목은 최대 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개까지 담을 수 있어요.', { tone: 'warn', icon: '🧺' });
+        return;
+      }
+      if (f.mode !== 'today') {
+        for (var i = 0; i < items.length; i++) {
+          if (!items[i].title) {
+            toast('빈 항목이 있어요. 제목을 적거나 그 항목을 빼 주세요.', { tone: 'warn', icon: '🧺', duration: 3200 });
+            var inp = $('#modal-root [data-field="packItemTitle"][data-index="' + i + '"]');
+            if (inp) { try { inp.focus(); } catch (e) { } }
+            return;
+          }
+        }
+      }
+      var res = L.saveRoutinePack(state, { id: f.id, name: f.name, items: items });
+      if (!res.ok) {
+        toast(res.error || '루틴 팩을 저장하지 못했어요.', { tone: 'warn', icon: '🧺', duration: 3600 });
+        return;
+      }
+      Sound.play(res.updated ? 'tap' : 'complete');
+      toast('「' + res.pack.name + '」 루틴 팩을 ' + (res.updated ? '수정했어요' : '저장했어요'), { tone: 'good', icon: '🧺' });
+      ui.packForm = null;
+      closeModal();
+      commit({ scroll: 'keep' });
     },
 
     /* 오늘의 집중 타이머 */
