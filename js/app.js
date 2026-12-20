@@ -1178,6 +1178,72 @@
       '</section>';
   }
 
+  /* ── 집중 기록 (1.17.0) — 이번 주 요일별 막대 + 요약 + 최근 10개 ── */
+  function focusLogDateLabel(key) {
+    var today = L.todayKey();
+    if (key === today) return '오늘 · ' + L.humanDate(key);
+    if (key === L.addDays(today, -1)) return '어제 · ' + L.humanDate(key);
+    return L.humanDate(key);
+  }
+
+  function focusLogItemHtml(it) {
+    var title = String(it.taskTitle || '').trim();
+    var label = title || (it.taskId ? '고른 할 일' : '할 일 없이 집중');
+    var isFree = !title;
+    return '<li class="fl-item">' +
+      '<span class="fl-item__main">' +
+      '<span class="fl-item__task' + (isFree ? ' is-free' : '') + '">' + esc(label) + '</span>' +
+      '<span class="fl-item__date">' + esc(focusLogDateLabel(it.date)) + '</span>' +
+      '</span>' +
+      '<span class="fl-item__min">' + num(Math.max(0, Math.floor(Number(it.minutes) || 0))) + '<small>분</small></span>' +
+      '</li>';
+  }
+
+  function focusLogHtml() {
+    var list = Array.isArray(state.focusLog) ? state.focusLog : [];
+    var head = '<section class="section" id="focus-log"><div class="section-head"><h2>집중 기록</h2>' +
+      '<span class="muted">' + (list.length ? '이번 주 · 요일별 집중 시간' : '기록 없음') + '</span></div>';
+    if (!list.length) {
+      return head + '<div class="card card--pad empty focus-log-empty" style="padding:18px">' +
+        '<span class="empty__icon">⏱️</span>' +
+        '<span class="empty__title">아직 집중 기록이 없어요</span>' +
+        '<span class="empty__desc">집중 타이머를 끝까지 마치면<br>이번 주 기록이 여기에 쌓여요.</span>' +
+        '<button class="btn btn--soft" type="button" data-act="focus-open">집중 시작하기</button>' +
+        '</div></section>';
+    }
+    var w = L.focusLogWeek(state);
+    var totals = L.focusLogTotals(state);
+    var recent = L.focusLogRecent(state, 10);
+    var today = w.today;
+    var weekRange = state.settings.weekStart === 0 ? '일~토' : '월~일';
+    var todayValue = today.count ? num(today.count) + '회 · ' + num(today.minutes) + '분' : '아직 없어요';
+    var bestTxt = w.bestDay ? ' · 이번 주 최고 ' + w.bestDay.weekday + '요일 ' + num(w.bestDay.minutes) + '분' : '';
+    var recentLabel = list.length > 10 ? '최근 10개' : '최근 ' + list.length + '개';
+    var chart = w.days.map(function (d) {
+      var h = w.maxMinutes && d.minutes ? Math.max(8, Math.round(d.minutes / w.maxMinutes * 100)) : 0;
+      return '<div class="fl-col' + (d.isToday ? ' is-today' : '') + (d.minutes ? '' : ' is-empty') + '" data-date="' + d.key + '">' +
+        '<span class="fl-col__min">' + (d.minutes ? num(d.minutes) + '분' : '–') + '</span>' +
+        '<div class="fl-col__track"><div class="fl-col__fill" style="height:' + h + '%"></div></div>' +
+        '<span class="fl-col__day">' + d.weekday + '</span>' +
+        '<span class="fl-col__date">' + d.label + '</span>' +
+        '</div>';
+    }).join('');
+    return head +
+      '<div class="card focus-log">' +
+      '<div class="fl-sum">' +
+      '<div class="fl-sum__item"><span class="fl-sum__label">이번 주</span><span class="fl-sum__value">' + num(w.totalCount) + '회 · ' + num(w.totalMinutes) + '분</span><span class="fl-sum__sub">' + weekRange + '</span></div>' +
+      '<div class="fl-sum__item"><span class="fl-sum__label">오늘</span><span class="fl-sum__value' + (today.count ? '' : ' is-zero') + '">' + todayValue + '</span><span class="fl-sum__sub">' + (today.count ? '완료한 집중' : '아직 기록 전') + '</span></div>' +
+      '<div class="fl-sum__item"><span class="fl-sum__label">누적</span><span class="fl-sum__value">' + num(totals.count) + '회 · ' + num(totals.minutes) + '분</span><span class="fl-sum__sub">지금까지</span></div>' +
+      '</div>' +
+      '<div class="fl-chart" role="img" aria-label="이번 주 요일별 집중 시간 · 합계 ' + w.totalCount + '회 ' + w.totalMinutes + '분">' + chart + '</div>' +
+      '<p class="fl-note">끝까지 마친 집중만 기록해요 · 휴식·초기화는 세지 않아요' + bestTxt + '</p>' +
+      '<div class="fl-recent">' +
+      '<div class="fl-recent__head"><span class="fl-recent__title">최근 기록</span><span class="muted">' + recentLabel + '</span></div>' +
+      '<ul class="fl-list">' + recent.map(focusLogItemHtml).join('') + '</ul>' +
+      '</div>' +
+      '</div></section>';
+  }
+
   /* ── 통계 ────────────────────────────────────────────── */
   function viewStats() {
     var o = L.overview(state);
@@ -1214,6 +1280,9 @@
 
     /* 주간 리포트: 7일 날짜별 달성률 차트 + 이번 주 요약 + 연속 배지 */
     html += weeklyReportHtml();
+
+    /* 집중 기록 (1.17.0): 이번 주 요일별 집중 분 + 요약 + 최근 10개 */
+    html += focusLogHtml();
 
     /* 기분 추이 */
     var moodSeries = L.moodSeries(state, 14);
@@ -2608,6 +2677,11 @@
     if (linkTitle) linkTitle.textContent = '오늘의 집중' + (f.running ? ' · 진행 중' : '');
     var linkSub = $('#focus-link-sub');
     if (linkSub) linkSub.textContent = focusLinkSub(f, rem);
+    var linkToday = $('.focus-link__today');
+    if (linkToday) {
+      var ft = L.focusLogToday(state);
+      linkToday.textContent = '오늘 ' + num(ft.count) + '회 · ' + num(ft.minutes) + '분';
+    }
   }
 
   function focusLinkSub(f, rem) {
@@ -2621,11 +2695,16 @@
   function focusLinkHtml() {
     var f = focusEnsure();
     var rem = focusRemainSec(f);
+    var ft = L.focusLogToday(state);
+    var todayLine = ft.count
+      ? '<span class="focus-link__today">오늘 ' + num(ft.count) + '회 · ' + num(ft.minutes) + '분</span>'
+      : '';
     return '<button class="focus-link" id="focus-link" type="button" data-act="focus-open">' +
       '<span class="focus-link__icon" aria-hidden="true">' + icon('bolt') + '</span>' +
       '<span class="focus-link__body">' +
       '<span class="focus-link__title" id="focus-link-title">오늘의 집중' + (f.running ? ' · 진행 중' : '') + '</span>' +
-      '<span class="focus-link__sub" id="focus-link-sub">' + esc(focusLinkSub(f, rem)) + '</span></span>' +
+      '<span class="focus-link__sub" id="focus-link-sub">' + esc(focusLinkSub(f, rem)) + '</span>' +
+      todayLine + '</span>' +
       '<span class="focus-link__time" id="focus-link-time">' + focusClock(rem) + '</span>' +
       '</button>';
   }
@@ -2701,15 +2780,34 @@
     focusStopTicker();
 
     var mine = f.kind !== 'break';
+    var p = focusPresetOf(f);
+
+    /* 1.17.0 집중 기록 — 완료한 집중 세션만 남깁니다(휴식·중간 초기화는 기록하지 않음) */
+    var logRes = null;
+    if (mine) {
+      var logTitle = f.taskTitle || '';
+      if (f.taskId && !logTitle) {
+        var tv = findTaskView(f.taskId);
+        if (tv) logTitle = tv.title;
+      }
+      logRes = L.addFocusLog(state, {
+        date: L.todayKey(), at: f.completedAt,
+        taskId: f.taskId || null, taskTitle: logTitle,
+        minutes: Math.max(1, Math.round((f.duration || p.min * 60) / 60)),
+        kind: 'focus'
+      });
+    }
+
     var bonus = mine ? L.focusBonus(state) : null;
     f.award = bonus ? { xp: bonus.xp, points: bonus.points } : null;
-    var p = focusPresetOf(f);
 
     Sound.play(mine ? 'focusend' : 'breakend');
     if (bonus) {
-      toast('첫 집중 완료! +' + bonus.xp + ' XP' + (bonus.points ? ' · 별 ' + bonus.points + '개' : ''), { tone: 'good', icon: '✨', duration: 3600 });
+      toast('첫 집중 완료! +' + bonus.xp + ' XP' + (bonus.points ? ' · 별 ' + bonus.points + '개' : '') +
+        (logRes ? ' · 집중 ' + logRes.entry.minutes + '분을 기록했어요 · 오늘 ' + logRes.todayCount + '회' : ''), { tone: 'good', icon: '✨', duration: 3600 });
     } else if (mine) {
-      toast(p.min + '분 집중 완료! ' + (L.focusDone(state) ? '오늘 첫 집중 보너스는 이미 받았어요' : ''), { tone: 'good', icon: '⏱️', duration: 3200 });
+      toast(p.min + '분 집중 완료! ' + (L.focusDone(state) ? '오늘 첫 집중 보너스는 이미 받았어요' : '') +
+        (logRes ? ' · 오늘 ' + logRes.todayCount + '회 · ' + logRes.todayMinutes + '분' : ''), { tone: 'good', icon: '⏱️', duration: 3200 });
     } else {
       toast('휴식 완료! ' + p.min + '분 잘 쉬었어요', { tone: 'good', icon: '🌿', duration: 3000 });
     }
@@ -2755,6 +2853,13 @@
         '<span>' + (f.doneKind === 'break' ? '휴식 끝! 다시 집중해 볼까요?' : (f.award ? '집중 완료! +' + f.award.xp + ' XP 보너스' : '집중 완료! 오늘 보너스는 이미 받았어요')) + '</span></div>';
     }
 
+    /* 1.17.0 오늘 기록 합계 — 기록이 있을 때만 한 줄 */
+    var ft = L.focusLogToday(state);
+    var todayRow = ft.count
+      ? '<div class="focus__today"><span class="focus__today-label">오늘 기록</span>' +
+        '<span class="focus__today-value">' + num(ft.count) + '회 · ' + num(ft.minutes) + '분</span></div>'
+      : '';
+
     var body = '<div class="focus" data-status="' + f.status + (f.kind === 'break' ? ' is-break' : '') + '">' +
       '<div class="seg focus__segs">' + ND.FOCUS_PRESETS.map(function (x) {
         return '<button class="seg__btn' + (x.id === f.presetId ? ' is-active' : '') + '" type="button" data-act="focus-preset" data-preset="' + x.id + '" aria-pressed="' + (x.id === f.presetId) + '">' + esc(x.label) + '</button>';
@@ -2774,6 +2879,7 @@
       '<select class="select" id="focus-task">' + options + '</select>' +
       '<div class="focus__taskname" id="focus-taskname">' + esc(taskName || '할 일을 고르면 함께 보여 드려요') + '</div>' +
       '</div>' +
+      todayRow +
       doneChip +
       '<div class="focus__btns">' +
       '<button class="btn btn--primary' + (f.running ? ' is-running' : '') + '" id="focus-toggle" type="button" data-act="focus-toggle" aria-label="' + (f.kind === 'break' ? '휴식' : '집중') + ' 타이머 ' + (f.running ? '일시정지' : '시작') + '">' + icon('bolt', 'ic--sm') + '<span id="focus-toggle-label">' + (f.running ? '일시정지' : (f.status === 'done' ? '다시 시작' : (rem < f.duration ? '이어서' : '시작'))) + '</span></button>' +
@@ -3120,7 +3226,7 @@
     var body = '<div class="form-stack">' +
       '<button class="radio-card' + (opt === 'records' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="records">' +
       '<span class="radio-card__dot"></span><span><span class="radio-card__label">기록만 초기화</span>' +
-      '<span class="radio-card__desc">할 일·습관·기분/일기를 지우고 레벨·별·아이템은 유지해요.</span></span></button>' +
+      '<span class="radio-card__desc">할 일·습관·기분/일기·집중 기록을 지우고 레벨·별·아이템은 유지해요.</span></span></button>' +
       '<button class="radio-card' + (opt === 'progress' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="progress">' +
       '<span class="radio-card__dot"></span><span><span class="radio-card__label">성장만 초기화</span>' +
       '<span class="radio-card__desc">레벨·경험치·별 포인트·업적을 지우고 기록은 남겨요.</span></span></button>' +

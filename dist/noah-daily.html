@@ -3879,6 +3879,129 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
   .step-remove { border-radius: 12px; }
 }
 
+/* ── 1.17.0: 집중 기록 (홈 카드 오늘 요약 · 집중 시트 오늘 합계 · 통계 탭 집중 기록) ── */
+.focus-link__today {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--brand-ink);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.focus__today {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+.focus__today-label { color: var(--text-mute); font-weight: 750; }
+.focus__today-value { color: var(--brand-ink); font-weight: 850; font-variant-numeric: tabular-nums; }
+
+.focus-log { display: grid; gap: 10px; padding: 14px 14px 12px; }
+.fl-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fl-sum__item {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 9px 4px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.fl-sum__label { font-size: 10.5px; font-weight: 750; color: var(--text-mute); }
+.fl-sum__value { font-size: 13.5px; font-weight: 850; letter-spacing: -0.02em; line-height: 1.3; }
+.fl-sum__value.is-zero { font-size: 12px; font-weight: 750; color: var(--text-mute); }
+.fl-sum__sub { font-size: 9.5px; font-weight: 650; color: var(--text-mute); }
+
+.fl-chart { display: flex; align-items: stretch; gap: 5px; height: 132px; padding: 2px 2px 0; }
+.fl-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.fl-col__min { font-size: 9.5px; font-weight: 800; color: var(--text-mute); letter-spacing: -0.02em; white-space: nowrap; }
+.fl-col__track {
+  position: relative;
+  width: 100%;
+  max-width: 26px;
+  flex: 1 1 auto;
+  min-height: 10px;
+  border-radius: 8px;
+  background: var(--surface-3);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+.fl-col__fill {
+  width: 100%;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--brand) 0%, var(--brand-strong) 100%);
+  transition: height 0.5s cubic-bezier(0.22, 0.9, 0.3, 1);
+}
+.fl-col.is-empty .fl-col__track { background: transparent; border: 1.5px dashed var(--line); }
+.fl-col.is-empty .fl-col__fill { display: none; }
+.fl-col.is-today .fl-col__track { box-shadow: 0 0 0 2px var(--brand-soft); }
+.fl-col.is-today .fl-col__day { color: var(--brand-ink); }
+.fl-col.is-today .fl-col__min { color: var(--brand-ink); }
+.fl-col__day { font-size: 10.5px; font-weight: 800; color: var(--text-mute); }
+.fl-col__date { font-size: 9px; font-weight: 650; color: var(--text-mute); }
+.fl-note { margin: 0; font-size: 10.5px; color: var(--text-mute); font-weight: 600; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
+
+.fl-recent { display: grid; gap: 6px; padding-top: 2px; border-top: 1px solid var(--line); }
+.fl-recent__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 6px; }
+.fl-recent__title { font-size: 12.5px; font-weight: 850; }
+.fl-recent__head .muted { font-size: 10.5px; font-weight: 650; }
+.fl-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.fl-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 2px;
+  border-top: 1px solid var(--line);
+}
+.fl-item:first-child { border-top: none; }
+.fl-item__main { display: grid; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.fl-item__task { font-size: 13px; font-weight: 750; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-item__task.is-free { color: var(--text-soft); font-weight: 650; }
+.fl-item__date { font-size: 10.5px; font-weight: 650; color: var(--text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-item__min { flex: 0 0 auto; font-size: 13px; font-weight: 850; color: var(--brand-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fl-item__min small { font-size: 10.5px; font-weight: 700; color: var(--text-mute); margin-left: 1px; }
+
+/* 줄바꿈 디테일 — 새 텍스트도 단어 중간에서 꾸지 않게 */
+.fl-sum__label,
+.fl-sum__value,
+.fl-sum__sub,
+.fl-col__day,
+.fl-col__date,
+.focus-link__today,
+.focus__today {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  .fl-sum__value { font-size: 12.5px; }
+  .fl-sum__value.is-zero { font-size: 11.5px; }
+  .fl-sum__sub { font-size: 9px; }
+  .fl-col__min { font-size: 8.5px; }
+  .fl-col__date { font-size: 8.5px; }
+  .fl-item__task { font-size: 12.5px; }
+}
+
 </style>
 </head>
 <body>
@@ -3987,7 +4110,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.16.0',
+    version: '1.17.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -4284,6 +4407,10 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     focus: ['집중 완료! 스스로 약속을 지켰어요.', '집중한 시간을 통째로 채웠어요. 멋져요!', '집중력이 반짝였어요. 잘했어요!'],
     break: ['휴식 완료! 다시 힘내 볼까요?', '잠깐 쉬었으니 머리가 맑아졌어요.', '쉬는 것도 실천이에요. 좋아요!']
   };
+
+  /* ── 집중 기록 (1.17.0) — 완료한 집중 세션만 state.focusLog에 최근 500개까지 ── */
+  ND.FOCUS_LOG_LIMIT = 500;
+  ND.FOCUS_LOG_MINUTES_MAX = 1440;
 
   /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) ─────── */
   ND.ROUTINE_PACKS = [
@@ -4720,6 +4847,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       roomPresets: [],     // 1.10.0 내 방 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, room, createdAt, updatedAt }
       outfitPresets: [],   // 1.10.0 내 코디 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, equipped, createdAt, updatedAt }
       routinePacks: [],    // 1.14.0 내 루틴 팩 (최대 ND.ROUTINE_PACK_LIMIT개) — { id, name, items: [{ title, category, priority, steps }], createdAt, updatedAt } · 1.16.0: 항목에 steps 담기
+      focusLog: [],        // 1.17.0 집중 기록 — 완료한 집중 세션만 { id, date, at, taskId, taskTitle, minutes, kind:'focus' } 최근 ND.FOCUS_LOG_LIMIT개
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }
@@ -5287,6 +5415,42 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
         warnings.push('내 루틴 팩 목록 형식이 맞지 않아 비웠어요.');
       }
 
+      /* 1.17.0 집중 기록 — 완료한 집중 세션만 · 최근 ND.FOCUS_LOG_LIMIT개(오래된 것부터 정리)
+       * 잘못된 항목·날짜·음수(0분 이하)·비배열은 조용히 정리합니다(경고 0, 구세이브는 빈 배열). */
+      if (Array.isArray(raw.focusLog)) {
+        var focusIds = {};
+        var focusOut = [];
+        var focusCap = ND.FOCUS_LOG_MINUTES_MAX || 1440;
+        raw.focusLog.forEach(function (it) {
+          if (!isObj(it)) return;
+          if (!dateKeyOk(it.date)) return;
+          if (it.kind !== undefined && it.kind !== null && it.kind !== 'focus') return;
+          var fmins = Math.floor(asNum(it.minutes, 0));
+          if (!isFinite(fmins) || fmins <= 0) return;
+          if (fmins > focusCap) fmins = focusCap;
+          var fid = asStr(it.id);
+          if (!fid || focusIds[fid]) {
+            do { fid = 'fl_' + Math.random().toString(36).slice(2, 9); } while (focusIds[fid]);
+          }
+          focusIds[fid] = true;
+          var fat = asStr(it.at);
+          var fatOk = fat && !isNaN(Date.parse(fat));
+          var ftid = asStr(it.taskId).trim();
+          focusOut.push({
+            id: fid,
+            date: it.date,
+            at: fatOk ? fat : (it.date + 'T00:00:00.000Z'),
+            taskId: ftid ? ftid.slice(0, 80) : null,
+            taskTitle: asStr(it.taskTitle).replace(/\s+/g, ' ').trim().slice(0, 120),
+            minutes: fmins,
+            kind: 'focus'
+          });
+        });
+        var focusLimit = ND.FOCUS_LOG_LIMIT || 500;
+        if (focusOut.length > focusLimit) focusOut = focusOut.slice(focusOut.length - focusLimit);
+        state.focusLog = focusOut;
+      }
+
       /* meta */
       if (isObj(raw.meta)) {
         if (isObj(raw.meta.notified)) {
@@ -5315,6 +5479,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
         roomPresets: state.roomPresets.length,
         outfitPresets: state.outfitPresets.length,
         routinePacks: state.routinePacks.length,
+        focusLog: state.focusLog.length,
         logs: Object.keys(state.logs).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
@@ -5354,6 +5519,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
           roomPresets: (state.roomPresets || []).length,
           outfitPresets: (state.outfitPresets || []).length,
           routinePacks: (state.routinePacks || []).length,
+          focusLog: (state.focusLog || []).length,
           logs: Object.keys(state.logs).length
         },
         data: state
@@ -6491,6 +6657,120 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
 
     focusDone: function (state, key) {
       return Logic.hasAward(state, 'focus:' + (key || todayKey()));
+    },
+
+    /* ── 집중 기록 (1.17.0) — 완료한 집중 세션만 쌓입니다 ──
+     * state.focusLog: { id, date, at, taskId, taskTitle, minutes, kind:'focus' } · 최근 ND.FOCUS_LOG_LIMIT개
+     * 휴식(kind:'break')·음수/0분은 기록하지 않습니다. */
+    addFocusLog: function (state, opts) {
+      if (!state) return null;
+      opts = opts || {};
+      if (opts.kind && opts.kind !== 'focus') return null;
+      var cap = ND.FOCUS_LOG_MINUTES_MAX || 1440;
+      var minutes = Math.floor(Number(opts.minutes));
+      if (!isFinite(minutes) || minutes <= 0) return null;
+      if (minutes > cap) minutes = cap;
+      if (!Array.isArray(state.focusLog)) state.focusLog = [];
+      var date = (typeof opts.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) ? opts.date : todayKey();
+      var at = (typeof opts.at === 'string' && !isNaN(Date.parse(opts.at))) ? opts.at : new Date().toISOString();
+      var taskId = (typeof opts.taskId === 'string' && opts.taskId.trim()) ? opts.taskId.trim().slice(0, 80) : null;
+      var taskTitle = typeof opts.taskTitle === 'string' ? opts.taskTitle.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+      var used = {};
+      for (var i = 0; i < state.focusLog.length; i++) if (state.focusLog[i]) used[state.focusLog[i].id] = true;
+      var id = uid('fl');
+      while (used[id]) id = uid('fl');
+      var entry = {
+        id: id, date: date, at: at,
+        taskId: taskId, taskTitle: taskTitle,
+        minutes: minutes, kind: 'focus'
+      };
+      state.focusLog.push(entry);
+      var limit = ND.FOCUS_LOG_LIMIT || 500;
+      var trimmed = 0;
+      if (state.focusLog.length > limit) {
+        trimmed = state.focusLog.length - limit;
+        state.focusLog = state.focusLog.slice(trimmed);
+      }
+      var today = Logic.focusLogToday(state, date);
+      return { ok: true, entry: entry, total: state.focusLog.length, trimmed: trimmed, todayCount: today.count, todayMinutes: today.minutes };
+    },
+
+    focusLogToday: function (state, key) {
+      var k = key || todayKey();
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var count = 0, minutes = 0;
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || it.date !== k) continue;
+        count++;
+        minutes += Math.max(0, Math.floor(Number(it.minutes) || 0));
+      }
+      return { key: k, count: count, minutes: minutes };
+    },
+
+    focusLogTotals: function (state) {
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var count = 0, minutes = 0;
+      for (var i = 0; i < list.length; i++) {
+        if (!list[i]) continue;
+        count++;
+        minutes += Math.max(0, Math.floor(Number(list[i].minutes) || 0));
+      }
+      return { count: count, minutes: minutes };
+    },
+
+    /* 이번 주(설정의 주 시작 요일 기준) 요일별 집중 분 — 7칸 */
+    focusLogWeek: function (state, refKey) {
+      var ws = startOfWeek(refKey || todayKey(), state && state.settings ? state.settings.weekStart : 1);
+      var today = todayKey();
+      var byKey = {};
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || typeof it.date !== 'string') continue;
+        if (!byKey[it.date]) byKey[it.date] = { count: 0, minutes: 0 };
+        byKey[it.date].count++;
+        byKey[it.date].minutes += Math.max(0, Math.floor(Number(it.minutes) || 0));
+      }
+      var days = [];
+      var totalCount = 0, totalMinutes = 0, maxMinutes = 0, bestDay = null;
+      for (var d = 0; d < 7; d++) {
+        var k = addDays(ws, d);
+        var agg = byKey[k] || { count: 0, minutes: 0 };
+        var pk = parseKey(k);
+        var wd = ND.WEEKDAYS[pk.getDay()];
+        var day = {
+          key: k, weekday: wd, label: (pk.getMonth() + 1) + '/' + pk.getDate(), dayNum: pk.getDate(),
+          count: agg.count, minutes: agg.minutes, isToday: k === today
+        };
+        days.push(day);
+        totalCount += agg.count;
+        totalMinutes += agg.minutes;
+        if (agg.minutes > maxMinutes) maxMinutes = agg.minutes;
+        if (agg.minutes > 0 && (!bestDay || agg.minutes > bestDay.minutes)) {
+          bestDay = { key: k, weekday: wd, minutes: agg.minutes };
+        }
+      }
+      return {
+        start: ws, end: addDays(ws, 6), days: days,
+        totalCount: totalCount, totalMinutes: totalMinutes, maxMinutes: maxMinutes, bestDay: bestDay,
+        today: Logic.focusLogToday(state, today)
+      };
+    },
+
+    /* 최근 기록 — 최신순(완료 시각 내림차순, 같으면 나중에 쌓인 것부터) */
+    focusLogRecent: function (state, limit) {
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var arr = list.map(function (it, i) { return { it: it, i: i }; });
+      arr.sort(function (a, b) {
+        var aa = String((a.it && a.it.at) || ''), bb = String((b.it && b.it.at) || '');
+        if (aa !== bb) return aa < bb ? 1 : -1;
+        return b.i - a.i;
+      });
+      var n = Math.floor(Number(limit));
+      if (!(n > 0)) n = 10;
+      if (n > 50) n = 50;
+      return arr.slice(0, n).map(function (x) { return x.it; });
     },
 
     /* ── 이번 달 기분 분포 ──────────────────────────── */
@@ -8092,6 +8372,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       state.habits = [];
       state.habitLog = {};
       state.logs = {};
+      state.focusLog = [];
       // 보상 원장은 유지해 중복 지급을 막음
       return true;
     },
@@ -11533,6 +11814,72 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       '</section>';
   }
 
+  /* ── 집중 기록 (1.17.0) — 이번 주 요일별 막대 + 요약 + 최근 10개 ── */
+  function focusLogDateLabel(key) {
+    var today = L.todayKey();
+    if (key === today) return '오늘 · ' + L.humanDate(key);
+    if (key === L.addDays(today, -1)) return '어제 · ' + L.humanDate(key);
+    return L.humanDate(key);
+  }
+
+  function focusLogItemHtml(it) {
+    var title = String(it.taskTitle || '').trim();
+    var label = title || (it.taskId ? '고른 할 일' : '할 일 없이 집중');
+    var isFree = !title;
+    return '<li class="fl-item">' +
+      '<span class="fl-item__main">' +
+      '<span class="fl-item__task' + (isFree ? ' is-free' : '') + '">' + esc(label) + '</span>' +
+      '<span class="fl-item__date">' + esc(focusLogDateLabel(it.date)) + '</span>' +
+      '</span>' +
+      '<span class="fl-item__min">' + num(Math.max(0, Math.floor(Number(it.minutes) || 0))) + '<small>분</small></span>' +
+      '</li>';
+  }
+
+  function focusLogHtml() {
+    var list = Array.isArray(state.focusLog) ? state.focusLog : [];
+    var head = '<section class="section" id="focus-log"><div class="section-head"><h2>집중 기록</h2>' +
+      '<span class="muted">' + (list.length ? '이번 주 · 요일별 집중 시간' : '기록 없음') + '</span></div>';
+    if (!list.length) {
+      return head + '<div class="card card--pad empty focus-log-empty" style="padding:18px">' +
+        '<span class="empty__icon">⏱️</span>' +
+        '<span class="empty__title">아직 집중 기록이 없어요</span>' +
+        '<span class="empty__desc">집중 타이머를 끝까지 마치면<br>이번 주 기록이 여기에 쌓여요.</span>' +
+        '<button class="btn btn--soft" type="button" data-act="focus-open">집중 시작하기</button>' +
+        '</div></section>';
+    }
+    var w = L.focusLogWeek(state);
+    var totals = L.focusLogTotals(state);
+    var recent = L.focusLogRecent(state, 10);
+    var today = w.today;
+    var weekRange = state.settings.weekStart === 0 ? '일~토' : '월~일';
+    var todayValue = today.count ? num(today.count) + '회 · ' + num(today.minutes) + '분' : '아직 없어요';
+    var bestTxt = w.bestDay ? ' · 이번 주 최고 ' + w.bestDay.weekday + '요일 ' + num(w.bestDay.minutes) + '분' : '';
+    var recentLabel = list.length > 10 ? '최근 10개' : '최근 ' + list.length + '개';
+    var chart = w.days.map(function (d) {
+      var h = w.maxMinutes && d.minutes ? Math.max(8, Math.round(d.minutes / w.maxMinutes * 100)) : 0;
+      return '<div class="fl-col' + (d.isToday ? ' is-today' : '') + (d.minutes ? '' : ' is-empty') + '" data-date="' + d.key + '">' +
+        '<span class="fl-col__min">' + (d.minutes ? num(d.minutes) + '분' : '–') + '</span>' +
+        '<div class="fl-col__track"><div class="fl-col__fill" style="height:' + h + '%"></div></div>' +
+        '<span class="fl-col__day">' + d.weekday + '</span>' +
+        '<span class="fl-col__date">' + d.label + '</span>' +
+        '</div>';
+    }).join('');
+    return head +
+      '<div class="card focus-log">' +
+      '<div class="fl-sum">' +
+      '<div class="fl-sum__item"><span class="fl-sum__label">이번 주</span><span class="fl-sum__value">' + num(w.totalCount) + '회 · ' + num(w.totalMinutes) + '분</span><span class="fl-sum__sub">' + weekRange + '</span></div>' +
+      '<div class="fl-sum__item"><span class="fl-sum__label">오늘</span><span class="fl-sum__value' + (today.count ? '' : ' is-zero') + '">' + todayValue + '</span><span class="fl-sum__sub">' + (today.count ? '완료한 집중' : '아직 기록 전') + '</span></div>' +
+      '<div class="fl-sum__item"><span class="fl-sum__label">누적</span><span class="fl-sum__value">' + num(totals.count) + '회 · ' + num(totals.minutes) + '분</span><span class="fl-sum__sub">지금까지</span></div>' +
+      '</div>' +
+      '<div class="fl-chart" role="img" aria-label="이번 주 요일별 집중 시간 · 합계 ' + w.totalCount + '회 ' + w.totalMinutes + '분">' + chart + '</div>' +
+      '<p class="fl-note">끝까지 마친 집중만 기록해요 · 휴식·초기화는 세지 않아요' + bestTxt + '</p>' +
+      '<div class="fl-recent">' +
+      '<div class="fl-recent__head"><span class="fl-recent__title">최근 기록</span><span class="muted">' + recentLabel + '</span></div>' +
+      '<ul class="fl-list">' + recent.map(focusLogItemHtml).join('') + '</ul>' +
+      '</div>' +
+      '</div></section>';
+  }
+
   /* ── 통계 ────────────────────────────────────────────── */
   function viewStats() {
     var o = L.overview(state);
@@ -11569,6 +11916,9 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
 
     /* 주간 리포트: 7일 날짜별 달성률 차트 + 이번 주 요약 + 연속 배지 */
     html += weeklyReportHtml();
+
+    /* 집중 기록 (1.17.0): 이번 주 요일별 집중 분 + 요약 + 최근 10개 */
+    html += focusLogHtml();
 
     /* 기분 추이 */
     var moodSeries = L.moodSeries(state, 14);
@@ -12963,6 +13313,11 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     if (linkTitle) linkTitle.textContent = '오늘의 집중' + (f.running ? ' · 진행 중' : '');
     var linkSub = $('#focus-link-sub');
     if (linkSub) linkSub.textContent = focusLinkSub(f, rem);
+    var linkToday = $('.focus-link__today');
+    if (linkToday) {
+      var ft = L.focusLogToday(state);
+      linkToday.textContent = '오늘 ' + num(ft.count) + '회 · ' + num(ft.minutes) + '분';
+    }
   }
 
   function focusLinkSub(f, rem) {
@@ -12976,11 +13331,16 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
   function focusLinkHtml() {
     var f = focusEnsure();
     var rem = focusRemainSec(f);
+    var ft = L.focusLogToday(state);
+    var todayLine = ft.count
+      ? '<span class="focus-link__today">오늘 ' + num(ft.count) + '회 · ' + num(ft.minutes) + '분</span>'
+      : '';
     return '<button class="focus-link" id="focus-link" type="button" data-act="focus-open">' +
       '<span class="focus-link__icon" aria-hidden="true">' + icon('bolt') + '</span>' +
       '<span class="focus-link__body">' +
       '<span class="focus-link__title" id="focus-link-title">오늘의 집중' + (f.running ? ' · 진행 중' : '') + '</span>' +
-      '<span class="focus-link__sub" id="focus-link-sub">' + esc(focusLinkSub(f, rem)) + '</span></span>' +
+      '<span class="focus-link__sub" id="focus-link-sub">' + esc(focusLinkSub(f, rem)) + '</span>' +
+      todayLine + '</span>' +
       '<span class="focus-link__time" id="focus-link-time">' + focusClock(rem) + '</span>' +
       '</button>';
   }
@@ -13056,15 +13416,34 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     focusStopTicker();
 
     var mine = f.kind !== 'break';
+    var p = focusPresetOf(f);
+
+    /* 1.17.0 집중 기록 — 완료한 집중 세션만 남깁니다(휴식·중간 초기화는 기록하지 않음) */
+    var logRes = null;
+    if (mine) {
+      var logTitle = f.taskTitle || '';
+      if (f.taskId && !logTitle) {
+        var tv = findTaskView(f.taskId);
+        if (tv) logTitle = tv.title;
+      }
+      logRes = L.addFocusLog(state, {
+        date: L.todayKey(), at: f.completedAt,
+        taskId: f.taskId || null, taskTitle: logTitle,
+        minutes: Math.max(1, Math.round((f.duration || p.min * 60) / 60)),
+        kind: 'focus'
+      });
+    }
+
     var bonus = mine ? L.focusBonus(state) : null;
     f.award = bonus ? { xp: bonus.xp, points: bonus.points } : null;
-    var p = focusPresetOf(f);
 
     Sound.play(mine ? 'focusend' : 'breakend');
     if (bonus) {
-      toast('첫 집중 완료! +' + bonus.xp + ' XP' + (bonus.points ? ' · 별 ' + bonus.points + '개' : ''), { tone: 'good', icon: '✨', duration: 3600 });
+      toast('첫 집중 완료! +' + bonus.xp + ' XP' + (bonus.points ? ' · 별 ' + bonus.points + '개' : '') +
+        (logRes ? ' · 집중 ' + logRes.entry.minutes + '분을 기록했어요 · 오늘 ' + logRes.todayCount + '회' : ''), { tone: 'good', icon: '✨', duration: 3600 });
     } else if (mine) {
-      toast(p.min + '분 집중 완료! ' + (L.focusDone(state) ? '오늘 첫 집중 보너스는 이미 받았어요' : ''), { tone: 'good', icon: '⏱️', duration: 3200 });
+      toast(p.min + '분 집중 완료! ' + (L.focusDone(state) ? '오늘 첫 집중 보너스는 이미 받았어요' : '') +
+        (logRes ? ' · 오늘 ' + logRes.todayCount + '회 · ' + logRes.todayMinutes + '분' : ''), { tone: 'good', icon: '⏱️', duration: 3200 });
     } else {
       toast('휴식 완료! ' + p.min + '분 잘 쉬었어요', { tone: 'good', icon: '🌿', duration: 3000 });
     }
@@ -13110,6 +13489,13 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
         '<span>' + (f.doneKind === 'break' ? '휴식 끝! 다시 집중해 볼까요?' : (f.award ? '집중 완료! +' + f.award.xp + ' XP 보너스' : '집중 완료! 오늘 보너스는 이미 받았어요')) + '</span></div>';
     }
 
+    /* 1.17.0 오늘 기록 합계 — 기록이 있을 때만 한 줄 */
+    var ft = L.focusLogToday(state);
+    var todayRow = ft.count
+      ? '<div class="focus__today"><span class="focus__today-label">오늘 기록</span>' +
+        '<span class="focus__today-value">' + num(ft.count) + '회 · ' + num(ft.minutes) + '분</span></div>'
+      : '';
+
     var body = '<div class="focus" data-status="' + f.status + (f.kind === 'break' ? ' is-break' : '') + '">' +
       '<div class="seg focus__segs">' + ND.FOCUS_PRESETS.map(function (x) {
         return '<button class="seg__btn' + (x.id === f.presetId ? ' is-active' : '') + '" type="button" data-act="focus-preset" data-preset="' + x.id + '" aria-pressed="' + (x.id === f.presetId) + '">' + esc(x.label) + '</button>';
@@ -13129,6 +13515,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
       '<select class="select" id="focus-task">' + options + '</select>' +
       '<div class="focus__taskname" id="focus-taskname">' + esc(taskName || '할 일을 고르면 함께 보여 드려요') + '</div>' +
       '</div>' +
+      todayRow +
       doneChip +
       '<div class="focus__btns">' +
       '<button class="btn btn--primary' + (f.running ? ' is-running' : '') + '" id="focus-toggle" type="button" data-act="focus-toggle" aria-label="' + (f.kind === 'break' ? '휴식' : '집중') + ' 타이머 ' + (f.running ? '일시정지' : '시작') + '">' + icon('bolt', 'ic--sm') + '<span id="focus-toggle-label">' + (f.running ? '일시정지' : (f.status === 'done' ? '다시 시작' : (rem < f.duration ? '이어서' : '시작'))) + '</span></button>' +
@@ -13475,7 +13862,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     var body = '<div class="form-stack">' +
       '<button class="radio-card' + (opt === 'records' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="records">' +
       '<span class="radio-card__dot"></span><span><span class="radio-card__label">기록만 초기화</span>' +
-      '<span class="radio-card__desc">할 일·습관·기분/일기를 지우고 레벨·별·아이템은 유지해요.</span></span></button>' +
+      '<span class="radio-card__desc">할 일·습관·기분/일기·집중 기록을 지우고 레벨·별·아이템은 유지해요.</span></span></button>' +
       '<button class="radio-card' + (opt === 'progress' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="progress">' +
       '<span class="radio-card__dot"></span><span><span class="radio-card__label">성장만 초기화</span>' +
       '<span class="radio-card__desc">레벨·경험치·별 포인트·업적을 지우고 기록은 남겨요.</span></span></button>' +

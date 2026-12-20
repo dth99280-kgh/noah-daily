@@ -1039,6 +1039,120 @@
       return Logic.hasAward(state, 'focus:' + (key || todayKey()));
     },
 
+    /* ── 집중 기록 (1.17.0) — 완료한 집중 세션만 쌓입니다 ──
+     * state.focusLog: { id, date, at, taskId, taskTitle, minutes, kind:'focus' } · 최근 ND.FOCUS_LOG_LIMIT개
+     * 휴식(kind:'break')·음수/0분은 기록하지 않습니다. */
+    addFocusLog: function (state, opts) {
+      if (!state) return null;
+      opts = opts || {};
+      if (opts.kind && opts.kind !== 'focus') return null;
+      var cap = ND.FOCUS_LOG_MINUTES_MAX || 1440;
+      var minutes = Math.floor(Number(opts.minutes));
+      if (!isFinite(minutes) || minutes <= 0) return null;
+      if (minutes > cap) minutes = cap;
+      if (!Array.isArray(state.focusLog)) state.focusLog = [];
+      var date = (typeof opts.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) ? opts.date : todayKey();
+      var at = (typeof opts.at === 'string' && !isNaN(Date.parse(opts.at))) ? opts.at : new Date().toISOString();
+      var taskId = (typeof opts.taskId === 'string' && opts.taskId.trim()) ? opts.taskId.trim().slice(0, 80) : null;
+      var taskTitle = typeof opts.taskTitle === 'string' ? opts.taskTitle.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
+      var used = {};
+      for (var i = 0; i < state.focusLog.length; i++) if (state.focusLog[i]) used[state.focusLog[i].id] = true;
+      var id = uid('fl');
+      while (used[id]) id = uid('fl');
+      var entry = {
+        id: id, date: date, at: at,
+        taskId: taskId, taskTitle: taskTitle,
+        minutes: minutes, kind: 'focus'
+      };
+      state.focusLog.push(entry);
+      var limit = ND.FOCUS_LOG_LIMIT || 500;
+      var trimmed = 0;
+      if (state.focusLog.length > limit) {
+        trimmed = state.focusLog.length - limit;
+        state.focusLog = state.focusLog.slice(trimmed);
+      }
+      var today = Logic.focusLogToday(state, date);
+      return { ok: true, entry: entry, total: state.focusLog.length, trimmed: trimmed, todayCount: today.count, todayMinutes: today.minutes };
+    },
+
+    focusLogToday: function (state, key) {
+      var k = key || todayKey();
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var count = 0, minutes = 0;
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || it.date !== k) continue;
+        count++;
+        minutes += Math.max(0, Math.floor(Number(it.minutes) || 0));
+      }
+      return { key: k, count: count, minutes: minutes };
+    },
+
+    focusLogTotals: function (state) {
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var count = 0, minutes = 0;
+      for (var i = 0; i < list.length; i++) {
+        if (!list[i]) continue;
+        count++;
+        minutes += Math.max(0, Math.floor(Number(list[i].minutes) || 0));
+      }
+      return { count: count, minutes: minutes };
+    },
+
+    /* 이번 주(설정의 주 시작 요일 기준) 요일별 집중 분 — 7칸 */
+    focusLogWeek: function (state, refKey) {
+      var ws = startOfWeek(refKey || todayKey(), state && state.settings ? state.settings.weekStart : 1);
+      var today = todayKey();
+      var byKey = {};
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || typeof it.date !== 'string') continue;
+        if (!byKey[it.date]) byKey[it.date] = { count: 0, minutes: 0 };
+        byKey[it.date].count++;
+        byKey[it.date].minutes += Math.max(0, Math.floor(Number(it.minutes) || 0));
+      }
+      var days = [];
+      var totalCount = 0, totalMinutes = 0, maxMinutes = 0, bestDay = null;
+      for (var d = 0; d < 7; d++) {
+        var k = addDays(ws, d);
+        var agg = byKey[k] || { count: 0, minutes: 0 };
+        var pk = parseKey(k);
+        var wd = ND.WEEKDAYS[pk.getDay()];
+        var day = {
+          key: k, weekday: wd, label: (pk.getMonth() + 1) + '/' + pk.getDate(), dayNum: pk.getDate(),
+          count: agg.count, minutes: agg.minutes, isToday: k === today
+        };
+        days.push(day);
+        totalCount += agg.count;
+        totalMinutes += agg.minutes;
+        if (agg.minutes > maxMinutes) maxMinutes = agg.minutes;
+        if (agg.minutes > 0 && (!bestDay || agg.minutes > bestDay.minutes)) {
+          bestDay = { key: k, weekday: wd, minutes: agg.minutes };
+        }
+      }
+      return {
+        start: ws, end: addDays(ws, 6), days: days,
+        totalCount: totalCount, totalMinutes: totalMinutes, maxMinutes: maxMinutes, bestDay: bestDay,
+        today: Logic.focusLogToday(state, today)
+      };
+    },
+
+    /* 최근 기록 — 최신순(완료 시각 내림차순, 같으면 나중에 쌓인 것부터) */
+    focusLogRecent: function (state, limit) {
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var arr = list.map(function (it, i) { return { it: it, i: i }; });
+      arr.sort(function (a, b) {
+        var aa = String((a.it && a.it.at) || ''), bb = String((b.it && b.it.at) || '');
+        if (aa !== bb) return aa < bb ? 1 : -1;
+        return b.i - a.i;
+      });
+      var n = Math.floor(Number(limit));
+      if (!(n > 0)) n = 10;
+      if (n > 50) n = 50;
+      return arr.slice(0, n).map(function (x) { return x.it; });
+    },
+
     /* ── 이번 달 기분 분포 ──────────────────────────── */
     moodMonthStats: function (state, year, month) {
       var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
@@ -2638,6 +2752,7 @@
       state.habits = [];
       state.habitLog = {};
       state.logs = {};
+      state.focusLog = [];
       // 보상 원장은 유지해 중복 지급을 막음
       return true;
     },

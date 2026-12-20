@@ -532,6 +532,42 @@
         warnings.push('내 루틴 팩 목록 형식이 맞지 않아 비웠어요.');
       }
 
+      /* 1.17.0 집중 기록 — 완료한 집중 세션만 · 최근 ND.FOCUS_LOG_LIMIT개(오래된 것부터 정리)
+       * 잘못된 항목·날짜·음수(0분 이하)·비배열은 조용히 정리합니다(경고 0, 구세이브는 빈 배열). */
+      if (Array.isArray(raw.focusLog)) {
+        var focusIds = {};
+        var focusOut = [];
+        var focusCap = ND.FOCUS_LOG_MINUTES_MAX || 1440;
+        raw.focusLog.forEach(function (it) {
+          if (!isObj(it)) return;
+          if (!dateKeyOk(it.date)) return;
+          if (it.kind !== undefined && it.kind !== null && it.kind !== 'focus') return;
+          var fmins = Math.floor(asNum(it.minutes, 0));
+          if (!isFinite(fmins) || fmins <= 0) return;
+          if (fmins > focusCap) fmins = focusCap;
+          var fid = asStr(it.id);
+          if (!fid || focusIds[fid]) {
+            do { fid = 'fl_' + Math.random().toString(36).slice(2, 9); } while (focusIds[fid]);
+          }
+          focusIds[fid] = true;
+          var fat = asStr(it.at);
+          var fatOk = fat && !isNaN(Date.parse(fat));
+          var ftid = asStr(it.taskId).trim();
+          focusOut.push({
+            id: fid,
+            date: it.date,
+            at: fatOk ? fat : (it.date + 'T00:00:00.000Z'),
+            taskId: ftid ? ftid.slice(0, 80) : null,
+            taskTitle: asStr(it.taskTitle).replace(/\s+/g, ' ').trim().slice(0, 120),
+            minutes: fmins,
+            kind: 'focus'
+          });
+        });
+        var focusLimit = ND.FOCUS_LOG_LIMIT || 500;
+        if (focusOut.length > focusLimit) focusOut = focusOut.slice(focusOut.length - focusLimit);
+        state.focusLog = focusOut;
+      }
+
       /* meta */
       if (isObj(raw.meta)) {
         if (isObj(raw.meta.notified)) {
@@ -560,6 +596,7 @@
         roomPresets: state.roomPresets.length,
         outfitPresets: state.outfitPresets.length,
         routinePacks: state.routinePacks.length,
+        focusLog: state.focusLog.length,
         logs: Object.keys(state.logs).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
@@ -599,6 +636,7 @@
           roomPresets: (state.roomPresets || []).length,
           outfitPresets: (state.outfitPresets || []).length,
           routinePacks: (state.routinePacks || []).length,
+          focusLog: (state.focusLog || []).length,
           logs: Object.keys(state.logs).length
         },
         data: state

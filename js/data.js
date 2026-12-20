@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.16.0',
+    version: '1.17.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -308,6 +308,10 @@
     focus: ['집중 완료! 스스로 약속을 지켰어요.', '집중한 시간을 통째로 채웠어요. 멋져요!', '집중력이 반짝였어요. 잘했어요!'],
     break: ['휴식 완료! 다시 힘내 볼까요?', '잠깐 쉬었으니 머리가 맑아졌어요.', '쉬는 것도 실천이에요. 좋아요!']
   };
+
+  /* ── 집중 기록 (1.17.0) — 완료한 집중 세션만 state.focusLog에 최근 500개까지 ── */
+  ND.FOCUS_LOG_LIMIT = 500;
+  ND.FOCUS_LOG_MINUTES_MAX = 1440;
 
   /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) ─────── */
   ND.ROUTINE_PACKS = [
@@ -744,6 +748,7 @@
       roomPresets: [],     // 1.10.0 내 방 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, room, createdAt, updatedAt }
       outfitPresets: [],   // 1.10.0 내 코디 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, equipped, createdAt, updatedAt }
       routinePacks: [],    // 1.14.0 내 루틴 팩 (최대 ND.ROUTINE_PACK_LIMIT개) — { id, name, items: [{ title, category, priority, steps }], createdAt, updatedAt } · 1.16.0: 항목에 steps 담기
+      focusLog: [],        // 1.17.0 집중 기록 — 완료한 집중 세션만 { id, date, at, taskId, taskTitle, minutes, kind:'focus' } 최근 ND.FOCUS_LOG_LIMIT개
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }
