@@ -2,7 +2,7 @@
 """NOAH Daily 1.18.0 신규 검증: 기록 검색 (일기·할 일·습관).
 
 확인 항목
-  · 정적: 버전 1.19.0 · sw 캐시 noah-daily-v1.19.0-1 · data(SEARCH_LIMIT 100 · SEARCH_SNIPPET 72) ·
+  · 정적: 버전 1.20.0 · sw 캐시 noah-daily-v1.20.0-1 · data(SEARCH_LIMIT 100 · SEARCH_SNIPPET 72) ·
     logic(searchKey·searchSnippet·searchMatchRanges·habitSearchDate·seriesSearchDate·searchRecords) ·
     app(SEARCH_SCOPES·recordSearchHtml·searchResultsHtml·searchItemHtml·searchEmptyHtml·searchGuideHtml·
     searchHighlightHtml·updateSearchView·openDayDetail·search-open/scope/scope-all/clear·recordSearch 입력) ·
@@ -209,13 +209,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.19.0'" in data:
-        ok('앱 버전 1.19.0')
+    if "version: '1.20.0'" in data:
+        ok('앱 버전 1.20.0')
     else:
-        bad('data.js 버전이 1.19.0이 아님')
+        bad('data.js 버전이 1.20.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.19.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.19.0-1')
+    if m and m.group(1) == 'noah-daily-v1.20.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.20.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './js/app.js' in sw and './js/logic.js' in sw and './js/storage.js' in sw and './css/style.css' in sw:
@@ -292,11 +292,11 @@ def static_checks():
         ok('README.md: 1.18.0·기록 검색·docs 링크(변경 설명·레퍼런스) 반영 · 이전 문서 링크 유지')
     else:
         bad('README.md 1.18.0 반영 부족')
-    if ("version: '1.19.0'" in dist and 'searchRecords' in dist and 'recordSearchHtml' in dist
+    if ("version: '1.20.0'" in dist and 'searchRecords' in dist and 'recordSearchHtml' in dist
             and 'search-mark' in dist and 'record-search__input' in dist and 'id="i-search"' in dist):
         ok('dist 단일 파일 1.19.0: 기록 검색 코드·스타일·i-search 기호 포함')
     else:
-        bad('dist 에 1.19.0 검색 기능이 없음')
+        bad('dist 에 1.20.0 검색 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2650 < dkb < 2900:
@@ -1031,14 +1031,14 @@ def dist_checks():
         cal = page.evaluate("""() => ({tab: ND.App.ui.tab, sel: ND.App.ui.calSelected, d2: window.__seed.d2,
           tasks: Array.from(document.querySelectorAll('.day-panel .task-title')).map(x => x.textContent),
           panelInView: (() => { const r = document.querySelector('.day-panel').getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight - 120; })()})""")
-        if (ver == '1.19.0' and info['placeholder'] == '일기·할 일 검색' and info['scopes'] == ['전체', '일기', '할 일', '습관']
+        if (ver == '1.20.0' and info['placeholder'] == '일기·할 일 검색' and info['scopes'] == ['전체', '일기', '할 일', '습관']
                 and info['guide'] and res['summary'] == '「물」 검색 결과 5개 전체 기록에서' and res['n'] == 5
                 and res['marks'] == ['물', '물', '물', '물', '물'] and res['kinds'] == 'diary,task,habit,diary,diary'
                 and sc['summary'] == '「물」 검색 결과 3개 일기에서' and sc['n'] == 3
                 and dm['title'] == '기분과 한 줄 일기' and dm['note'] == '물 1L 마시고 보고서 마무리한 날'
                 and cal['tab'] == 'calendar' and cal['sel'] == cal['d2'] and '보고서 초안 쓰기' in cal['tasks'] and cal['panelInView']
                 and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.19.0 · 검색(안내·물 5개·<mark> 5개·범위 칩 일기 3개) · 일기 결과→시트 · 보고서 할 일→캘린더 날짜 상세(보고서 초안 쓰기 · 패널 화면 안) · 오류 0 (assets 없이)')
+            ok('dist 단일 파일: 버전 1.20.0 · 검색(안내·물 5개·<mark> 5개·범위 칩 일기 3개) · 일기 결과→시트 · 보고서 할 일→캘린더 날짜 상세(보고서 초안 쓰기 · 패널 화면 안) · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / %s / %s / err %s %s' % (ver, info, res, sc, (dm, cal), derr[:2], dfail[:2]))
         ctx.close()

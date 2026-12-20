@@ -4292,6 +4292,220 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
   .wr-progress { font-size: 10.5px; }
 }
 
+/* ── 1.20.0: 습관 상세 — 12주 잔디밭 · 요일별 달성률 · 최근 기록 ── */
+/* 홈·캘린더 습관 줄: 체크 칩 + 상세 버튼 */
+.habit-item { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; }
+.habit-item .habit-chip { min-width: 0; }
+.habit-more {
+  flex: 0 0 auto;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-mute);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.16s, transform 0.14s;
+}
+.habit-more:active { transform: scale(0.95); background: var(--surface-2); }
+.habit-more:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: 2px; }
+
+/* 통계 탭 「습관별 기록」: 행 전체가 상세 열기 버튼(수정 버튼은 옆에 분리) */
+.habit-stat { padding: 0 10px 0 0; align-items: center; gap: 0 6px; }
+.habit-stat__hit {
+  display: grid;
+  gap: 6px;
+  align-content: center;
+  min-height: var(--tap);
+  min-width: 0;
+  padding: 12px 4px 12px 14px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s;
+}
+.habit-stat__hit:active { background: var(--surface-2); }
+.habit-stat__hit:focus-visible { outline: 2px solid var(--brand-strong); outline-offset: -2px; }
+.habit-stat__hit .habit-stat__bar { display: block; }
+.habit-stat__edit { flex: 0 0 auto; }
+
+/* 습관 상세 시트 */
+.hd { display: grid; gap: 12px; }
+.hd-head { display: grid; gap: 8px; }
+.hd-head__row { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; flex-wrap: wrap; }
+.hd-head__title { font-size: 16px; font-weight: 850; letter-spacing: -0.01em; color: var(--text); min-width: 0; }
+.hd-today {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.hd-today .ic { width: 12px; height: 12px; stroke-width: 3; }
+.hd-today.is-done { background: var(--good-soft); color: #33795A; }
+html[data-mode="dark"] .hd-today.is-done { color: var(--good); }
+.hd-today.is-todo { background: var(--brand-tint); color: var(--brand-ink); border: 1px solid var(--brand-soft); }
+.hd-today.is-rest { background: var(--surface-2); color: var(--text-mute); border: 1px solid var(--line); }
+.hd-head__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.hd-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hd-tag .ic { width: 12px; height: 12px; }
+
+.hd-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--brand-tint);
+  border: 1px dashed var(--brand-soft);
+}
+.hd-empty--sm { background: var(--surface-2); border-color: var(--line); }
+.hd-empty__icon { flex: 0 0 auto; font-size: 18px; line-height: 1.3; }
+.hd-empty__text { font-size: 11.5px; font-weight: 650; color: var(--text-soft); line-height: 1.5; }
+.hd-empty__text b { font-weight: 850; color: var(--text); }
+
+.hd-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hd-sum__item { display: grid; justify-items: center; gap: 1px; padding: 9px 3px; border-radius: 14px; background: var(--surface-2); min-width: 0; }
+.hd-sum__label { font-size: 10px; font-weight: 750; color: var(--text-mute); }
+.hd-sum__value { font-size: 19px; font-weight: 850; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
+.hd-sum__value small { font-size: 10.5px; font-weight: 700; color: var(--text-mute); margin-left: 1px; }
+.hd-sum__sub { font-size: 9.5px; font-weight: 650; color: var(--text-mute); }
+
+.hd-block { padding: 12px 12px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.hd-block__head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.hd-block__title { margin: 0; font-size: 13px; font-weight: 850; color: var(--text); letter-spacing: -0.01em; }
+.hd-block__note { font-size: 10.5px; font-weight: 650; color: var(--text-mute); }
+
+/* 12주 잔디밭: 12열 × 7행 (주 시작 요일 설정 반영, DOM은 열 우선) */
+.hd-grass { display: flex; align-items: stretch; gap: 5px; }
+.hd-grass__rows { flex: 0 0 auto; display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; }
+.hd-grass__wd { display: grid; place-items: center; width: 12px; font-size: 8.5px; font-weight: 750; color: var(--text-mute); line-height: 1; }
+.hd-grass__wd.is-sun { color: var(--brand-strong); }
+.hd-grass__grid {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 3px;
+}
+.hd-cell { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 4px; box-sizing: border-box; }
+.hd-cell.is-done { background: var(--brand-strong); border: 1px solid var(--brand-strong); }
+.hd-cell.is-miss { background: var(--brand-soft); border: 1px solid var(--brand); }
+.hd-cell.is-off { background: transparent; border: 1px dashed var(--line-strong); }
+.hd-cell.is-future { background: transparent; border: 1px dotted var(--line-strong); opacity: 0.6; }
+.hd-cell.is-today { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+
+.hd-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin-top: 9px; }
+.hd-legend__item { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 650; color: var(--text-mute); white-space: nowrap; }
+.hd-legend__item .hd-cell { width: 11px; height: 11px; aspect-ratio: auto; border-radius: 3px; flex: 0 0 auto; }
+.hd-legend__item .hd-cell.is-today { outline-width: 1.5px; outline-offset: 0; }
+.hd-note { margin: 7px 0 0; font-size: 10.5px; font-weight: 650; color: var(--text-mute); line-height: 1.45; }
+
+/* 요일별 달성률: 월~일 7칸 */
+.hd-wd { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.hd-wd__cell {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 2px 6px;
+  border-radius: 10px;
+  background: var(--brand-tint);
+  border: 1px solid var(--brand-soft);
+  min-width: 0;
+}
+.hd-wd__cell.is-off { background: var(--surface-2); border-color: var(--line); border-style: dashed; opacity: 0.72; }
+.hd-wd__cell.is-none { background: var(--surface-2); border-color: var(--line); }
+.hd-wd__day { font-size: 10px; font-weight: 800; color: var(--text-soft); }
+.hd-wd__pct { font-size: 14px; font-weight: 850; letter-spacing: -0.03em; color: var(--text); line-height: 1.15; white-space: nowrap; }
+.hd-wd__pct small { font-size: 8.5px; font-weight: 700; color: var(--text-mute); margin-left: 1px; }
+.hd-wd__cell.is-off .hd-wd__pct,
+.hd-wd__cell.is-none .hd-wd__pct { color: var(--text-mute); }
+.hd-wd__sub { display: block; min-height: 10px; font-size: 8px; font-weight: 650; color: var(--text-mute); white-space: nowrap; }
+.hd-wd__bar { display: block; width: 100%; height: 4px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin-top: 1px; }
+.hd-wd__bar > i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand) 0%, var(--brand-strong) 100%); }
+.hd-wd__cell.is-off .hd-wd__bar,
+.hd-wd__cell.is-none .hd-wd__bar { visibility: hidden; }
+
+/* 최근 기록 */
+.hd-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.hd-recent__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  min-height: 36px;
+}
+.hd-recent__item.is-done { background: var(--brand-tint); border-color: var(--brand-soft); }
+.hd-recent__item.is-today { box-shadow: inset 0 0 0 1.5px var(--brand-strong); }
+.hd-recent__date { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 750; color: var(--text-soft); }
+.hd-recent__item.is-today .hd-recent__date { color: var(--text); font-weight: 850; }
+.hd-recent__now { font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: var(--brand-strong); color: var(--on-brand); }
+.hd-recent__status { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; color: var(--text-mute); white-space: nowrap; flex: 0 0 auto; }
+.hd-recent__item.is-done .hd-recent__status { color: #33795A; }
+html[data-mode="dark"] .hd-recent__item.is-done .hd-recent__status { color: var(--good); }
+.hd-recent__status .ic { width: 12px; height: 12px; stroke-width: 3; }
+
+.hd-head__title,
+.hd-tag,
+.hd-empty__text,
+.hd-sum__label,
+.hd-sum__sub,
+.hd-block__title,
+.hd-block__note,
+.hd-note,
+.hd-wd__day,
+.hd-recent__date,
+.hd-recent__status {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  .habit-stat { grid-template-columns: minmax(0, 1fr) auto; }
+  .habit-stat__hit { padding: 10px 4px 10px 12px; }
+  .hd { gap: 10px; }
+  .hd-sum { gap: 6px; }
+  .hd-sum__value { font-size: 17px; }
+  .hd-block { padding: 10px 9px 9px; }
+  .hd-grass { gap: 4px; }
+  .hd-grass__grid { gap: 3px 2px; }
+  .hd-wd { gap: 3px; }
+  .hd-wd__cell { padding: 6px 1px 5px; }
+  .hd-wd__pct { font-size: 12px; }
+  .hd-wd__pct small { font-size: 7.5px; }
+  .hd-wd__sub { font-size: 7px; letter-spacing: -0.02em; }
+}
+
 </style>
 </head>
 <body>
@@ -4401,7 +4615,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.19.0',
+    version: '1.20.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -6788,6 +7002,117 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
 
     habitMonthStats: function (state, habit, key) {
       return Logic.habitRangeStats(state, habit, startOfMonth(key), endOfMonth(key));
+    },
+
+    /* ── 1.20.0 습관 상세 — 12주 잔디밭 · 요일별 달성률 · 최근 기록 ─────
+     * 기존 저장 구조(state.habits · state.habitLog · state.settings.weekStart)만 읽어 계산합니다.
+     * state를 바꾸지 않는 읽기 전용이고, 새 저장 필드는 없습니다.
+     * grid: 이번 주를 마지막 열로 하는 12열 × 7행 = 84칸(주 시작 요일 설정 반영).
+     *   오늘 이후 칸은 future, 목표 요일이 아니거나 시작 전인 날은 off,
+     *   목표 요일 완료는 done, 목표 요일 미완료는 miss. */
+    habitDetail: function (state, habit, key) {
+      var today = key || todayKey();
+      var ws = (state && state.settings && state.settings.weekStart === 0) ? 0 : 1;
+      var currentWeekStart = startOfWeek(today, ws);
+      var first = addDays(currentWeekStart, -77);   /* 12주 전 주 시작 */
+      var last = addDays(first, 83);                /* 이번 주 끝(오늘 이후는 future) */
+      var rowOrder = [];                            /* 위→아래: 주 시작 요일부터 7일 */
+      for (var r = 0; r < 7; r++) rowOrder.push((ws + r) % 7);
+      var targetDays = Array.isArray(habit.days) ? habit.days : [];
+      var createdKey = habit.createdAt ? keyOf(new Date(habit.createdAt)) : null;
+
+      var cells = [];
+      var counts = { done: 0, miss: 0, off: 0, future: 0 };
+      var wdAgg = {};
+      [1, 2, 3, 4, 5, 6, 0].forEach(function (w) { wdAgg[w] = { scheduled: 0, done: 0 }; });
+      for (var d = 0; d < 84; d++) {
+        var k = addDays(first, d);
+        var st;
+        if (k > today) {
+          st = 'future';
+        } else if (Logic.habitScheduled(habit, k)) {
+          st = Logic.habitDone(state, habit, k) ? 'done' : 'miss';
+          wdAgg[weekdayOf(k)].scheduled++;
+          if (st === 'done') wdAgg[weekdayOf(k)].done++;
+        } else {
+          st = 'off';
+        }
+        counts[st]++;
+        cells.push({ key: k, state: st, wd: weekdayOf(k), col: Math.floor(d / 7), row: d % 7, today: k === today });
+      }
+
+      /* 요일별 달성률: 월~일 7칸, 목표 요일인 날만 모수(그 요일이 목표가 아니면 scheduled 0 → 표시 없음) */
+      var weekday = [1, 2, 3, 4, 5, 6, 0].map(function (w) {
+        var a = wdAgg[w];
+        var isTarget = targetDays.indexOf(w) >= 0;
+        return {
+          wd: w, label: ND.WEEKDAYS[w], isTarget: isTarget,
+          scheduled: a.scheduled, done: a.done, has: a.scheduled > 0,
+          rate: a.scheduled ? a.done / a.scheduled : 0,
+          pct: a.scheduled ? Math.round(a.done / a.scheduled * 100) : null
+        };
+      });
+      var bestWeekday = null;
+      weekday.forEach(function (w) {
+        if (!w.isTarget || !w.has || w.done <= 0) return;
+        if (!bestWeekday || w.rate > bestWeekday.rate || (w.rate === bestWeekday.rate && w.scheduled > bestWeekday.scheduled)) bestWeekday = w;
+      });
+
+      /* 최근 기록: 오늘부터 거꾸로 목표 요일인 날만 최대 10개 */
+      var recent = [];
+      var cursor = today;
+      var guard = 0;
+      while (recent.length < 10 && guard < 400) {
+        if (createdKey && cursor < createdKey) break;
+        if (Logic.habitScheduled(habit, cursor)) {
+          recent.push({
+            key: cursor, wd: weekdayOf(cursor), weekday: ND.WEEKDAYS[weekdayOf(cursor)],
+            done: Logic.habitDone(state, habit, cursor), isToday: cursor === today
+          });
+        }
+        cursor = addDays(cursor, -1);
+        guard++;
+      }
+
+      var totalDone = 0;
+      var log = state.habitLog || {};
+      Object.keys(log).forEach(function (lk) {
+        if (lk.indexOf(habit.id + '|') === 0 && log[lk] && log[lk].done) totalDone++;
+      });
+
+      var streak = Logic.habitStreak(state, habit, today);
+      var bestStreak = Logic.habitBestStreak(state, habit);
+      var last30 = Logic.habitRangeStats(state, habit, addDays(today, -29), today);
+      var week = Logic.habitWeekStats(state, habit, today);
+      var month = Logic.habitMonthStats(state, habit, today);
+      var scheduledToday = Logic.habitScheduled(habit, today);
+      var doneToday = scheduledToday && Logic.habitDone(state, habit, today);
+      var hasRecord = totalDone > 0;
+
+      return {
+        habitId: habit.id, title: habit.title, category: habit.category || 'health',
+        days: targetDays.slice(), daysLabel: Logic.habitDaysLabel(targetDays),
+        today: today, createdKey: createdKey,
+        scheduledToday: scheduledToday, doneToday: doneToday, restToday: !scheduledToday,
+        streak: streak, bestStreak: bestStreak,
+        last30: {
+          from: addDays(today, -29), to: today, scheduled: last30.scheduled, done: last30.done,
+          rate: last30.rate, pct: last30.scheduled ? Math.round(last30.rate * 100) : null
+        },
+        week: { scheduled: week.scheduled, done: week.done, rate: week.rate, pct: week.scheduled ? Math.round(week.rate * 100) : null },
+        month: {
+          scheduled: month.scheduled, done: month.done, rate: month.rate,
+          pct: month.scheduled ? Math.round(month.rate * 100) : null,
+          label: (parseKey(today).getMonth() + 1) + '월'
+        },
+        totalDone: totalDone, hasRecord: hasRecord, empty: !hasRecord,
+        grid: {
+          weeks: 12, weekStart: ws, first: first, last: last, today: today,
+          rowOrder: rowOrder, cells: cells, counts: counts
+        },
+        weekday: weekday, bestWeekday: bestWeekday,
+        recent: recent
+      };
     },
 
     habitsForDate: function (state, key) {
@@ -11911,12 +12236,15 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     return '<div class="habit-list">' + habits.map(function (h) {
       var streak = L.habitStreak(state, h.habit, dateKey);
       var label = L.habitDaysLabel(h.habit.days);
-      return '<button class="habit-chip' + (h.done ? ' is-done' : '') + '" type="button" data-act="habit-toggle" data-id="' + esc(h.habit.id) + '" aria-pressed="' + (h.done ? 'true' : 'false') + '">' +
+      return '<span class="habit-item">' +
+        '<button class="habit-chip' + (h.done ? ' is-done' : '') + '" type="button" data-act="habit-toggle" data-id="' + esc(h.habit.id) + '" aria-pressed="' + (h.done ? 'true' : 'false') + '">' +
         '<span class="habit-chip__check">' + icon('check') + '</span>' +
         '<span>' + esc(h.habit.title) + '</span>' +
         (label !== '매일' ? '<span class="habit-chip__days">' + esc(label) + '</span>' : '') +
         (streak > 1 ? '<span class="habit-chip__streak">🔥 ' + streak + '</span>' : '') +
-        '</button>';
+        '</button>' +
+        '<button class="habit-more" type="button" data-act="habit-detail" data-id="' + esc(h.habit.id) + '" aria-label="' + esc(h.habit.title) + ' 상세 보기" aria-haspopup="dialog">' + icon('chart', 'ic--sm') + '</button>' +
+        '</span>';
     }).join('') + '</div>';
   }
 
@@ -13009,18 +13337,21 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     html += moodDistHtml();
     html += categoryRateHtml();
 
-    /* 습관별 통계 */
+    /* 습관별 통계 (1.20.0: 행을 누르면 습관 상세 시트 — 12주 잔디밭·요일별 달성률) */
     if (state.habits.length) {
-      html += '<section class="section"><div class="section-head"><h2>습관별 기록</h2><span class="muted">주간 / 월간</span></div><div class="stack">';
+      html += '<section class="section" id="habit-stats"><div class="section-head"><h2>습관별 기록</h2><span class="muted">눌러서 자세히 보기</span></div><div class="stack">';
       state.habits.forEach(function (h) {
         var w = L.habitWeekStats(state, h, L.todayKey());
         var m = L.habitMonthStats(state, h, L.todayKey());
         var streak = L.habitStreak(state, h, L.todayKey());
-        html += '<div class="habit-stat">' +
-          '<div class="habit-stat__title">' + ND.categoryById(h.category).icon + ' ' + esc(h.title) + '</div>' +
-          '<div class="row" style="gap:6px"><span class="habit-stat__nums">' + (streak > 0 ? '🔥 ' + streak + '일 · ' : '') + '주 ' + pct(w.rate) + '% · 월 ' + pct(m.rate) + '%</span>' +
-          '<button class="btn btn--ghost btn--sm" type="button" data-act="habit-edit" data-id="' + h.id + '" aria-label="' + esc(h.title) + ' 수정">' + icon('pencil', 'ic--sm') + '</button></div>' +
-          '<div class="habit-stat__bar bar"><i style="width:' + Math.round(w.rate * 100) + '%"></i></div>' +
+        var cat = ND.categoryById(h.category);
+        html += '<div class="habit-stat" data-habit-id="' + esc(h.id) + '">' +
+          '<button class="habit-stat__hit" type="button" role="button" data-act="habit-detail" data-id="' + esc(h.id) + '" aria-label="' + esc(h.title) + ' 상세 보기 — 최근 12주 잔디밭과 요일별 달성률" aria-haspopup="dialog">' +
+          '<span class="habit-stat__title">' + cat.icon + ' ' + esc(h.title) + '</span>' +
+          '<span class="habit-stat__nums">' + (streak > 0 ? '🔥 ' + streak + '일 · ' : '') + '주 ' + pct(w.rate) + '% · 월 ' + pct(m.rate) + '%</span>' +
+          '<span class="habit-stat__bar bar"><i style="width:' + Math.round(w.rate * 100) + '%"></i></span>' +
+          '</button>' +
+          '<button class="btn btn--ghost btn--sm habit-stat__edit" type="button" data-act="habit-edit" data-id="' + h.id + '" aria-label="' + esc(h.title) + ' 수정">' + icon('pencil', 'ic--sm') + '</button>' +
           '</div>';
       });
       html += '</div></section>';
@@ -13523,6 +13854,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     else if (m.type === 'privacy') html = modalPrivacy();
     else if (m.type === 'profile') html = modalProfile();
     else if (m.type === 'habits') html = modalHabits();
+    else if (m.type === 'habitdetail') html = modalHabitDetail();
     else if (m.type === 'review') html = modalReview();
     else if (m.type === 'goals') html = modalGoals();
     else if (m.type === 'goal') html = modalGoal();
@@ -14054,6 +14386,123 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
     var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
       '<button class="btn btn--primary" type="button" data-act="habit-new">새 습관</button>';
     return modalShell({ title: '습관 관리', sub: '고른 요일에만 달성률이 계산돼요', body: body, foot: foot });
+  }
+
+  /* ── 1.20.0 습관 상세 시트 — 12주 잔디밭 · 요일별 달성률 · 최근 기록 ── */
+  function mdLabel(key) {
+    var d = L.parseKey(key);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  function openHabitDetail(id) {
+    var h = id ? L.habitById(state, id) : null;
+    if (!h) { toast('습관을 찾지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
+    Sound.play('open');
+    openModal('habitdetail', { id: h.id });
+  }
+
+  function modalHabitDetail() {
+    var id = ui.modal && ui.modal.data ? ui.modal.data.id : null;
+    var h = id ? L.habitById(state, id) : null;
+    if (!h) {
+      return modalShell({
+        title: '습관 상세',
+        body: '<div class="empty"><span class="empty__icon">🌿</span><span class="empty__title">습관을 찾지 못했어요</span><span class="empty__desc">이미 삭제한 습관이에요.</span></div>',
+        foot: '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+    var d = L.habitDetail(state, h, L.todayKey());
+    var cat = ND.categoryById(h.category);
+    var g = d.grid;
+
+    var todayChip = d.doneToday
+      ? '<span class="hd-today is-done" id="habit-today">' + icon('check', 'ic--sm') + '오늘 완료</span>'
+      : (d.scheduledToday
+        ? '<span class="hd-today is-todo" id="habit-today">' + icon('clock', 'ic--sm') + '오늘 미완료</span>'
+        : '<span class="hd-today is-rest" id="habit-today">' + icon('moon', 'ic--sm') + '오늘은 쉬는 날</span>');
+
+    var body = '<div class="hd" id="habit-detail">' +
+      '<div class="hd-head">' +
+      '<div class="hd-head__row"><span class="hd-head__title">' + esc(h.title) + '</span>' + todayChip + '</div>' +
+      '<div class="hd-head__tags">' +
+      '<span class="hd-tag" id="habit-tag-cat">' + cat.icon + ' ' + esc(cat.label) + '</span>' +
+      '<span class="hd-tag" id="habit-tag-days">' + icon('repeat', 'ic--sm') + ' ' + esc(d.daysLabel) + '</span>' +
+      '</div></div>';
+
+    if (!d.hasRecord) {
+      body += '<div class="hd-empty" id="habit-detail-empty">' +
+        '<span class="hd-empty__icon" aria-hidden="true">🌱</span>' +
+        '<span class="hd-empty__text"><b>아직 완료 기록이 없어요.</b> 목표 요일에 체크하면 잔디가 하나씩 심어져요.</span>' +
+        '</div>';
+    }
+
+    body += '<div class="hd-sum" id="habit-sum">' +
+      '<div class="hd-sum__item"><span class="hd-sum__label">현재 연속</span><span class="hd-sum__value">' + d.streak + '<small>일</small></span><span class="hd-sum__sub">' + (d.streak > 0 ? '이어지는 중' : '오늘부터 시작') + '</span></div>' +
+      '<div class="hd-sum__item"><span class="hd-sum__label">최고 연속</span><span class="hd-sum__value">' + d.bestStreak + '<small>일</small></span><span class="hd-sum__sub">' + (d.bestStreak > 0 ? '최고 기록' : '아직 없음') + '</span></div>' +
+      '<div class="hd-sum__item"><span class="hd-sum__label">최근 30일</span><span class="hd-sum__value">' + (d.last30.pct == null ? '–' : d.last30.pct + '<small>%</small>') + '</span><span class="hd-sum__sub">' + (d.last30.scheduled ? d.last30.done + '/' + d.last30.scheduled + '회 달성' : '예정일 없음') + '</span></div>' +
+      '</div>';
+
+    var grassCells = g.cells.map(function (c) {
+      return '<i class="hd-cell is-' + c.state + (c.today ? ' is-today' : '') + '" data-key="' + c.key + '" data-state="' + c.state + '"' + (c.today ? ' data-today="1"' : '') + '></i>';
+    }).join('');
+    var rowLabels = g.rowOrder.map(function (w) {
+      return '<span class="hd-grass__wd' + (w === 0 ? ' is-sun' : (w === 6 ? ' is-sat' : '')) + '">' + ND.WEEKDAYS[w] + '</span>';
+    }).join('');
+    body += '<div class="hd-block" id="habit-grass">' +
+      '<div class="hd-block__head"><h3 class="hd-block__title">12주 잔디밭</h3><span class="hd-block__note" id="habit-grass-range">' + esc(mdLabel(g.first) + ' ~ ' + mdLabel(d.today)) + '</span></div>' +
+      '<div class="hd-grass" role="img" aria-label="' + esc(h.title + ' 최근 12주 잔디밭 · 완료 ' + g.counts.done + '일 · 미완료 ' + g.counts.miss + '일') + '">' +
+      '<div class="hd-grass__rows" aria-hidden="true">' + rowLabels + '</div>' +
+      '<div class="hd-grass__grid" id="habit-grass-grid" aria-hidden="true">' + grassCells + '</div>' +
+      '</div>' +
+      '<div class="hd-legend" aria-hidden="true">' +
+      '<span class="hd-legend__item"><i class="hd-cell is-done"></i>완료</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-miss"></i>미완료</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-off"></i>예정 없음</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-future"></i>미래</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-miss is-today"></i>오늘</span>' +
+      '</div>' +
+      '<p class="hd-note">12주 84칸 · 완료 ' + g.counts.done + '일 · 미완료 ' + g.counts.miss + '일</p>' +
+      '</div>';
+
+    var wdCells = d.weekday.map(function (w) {
+      var cls = 'hd-wd__cell' + (w.has ? ' is-on' : (w.isTarget ? ' is-none' : ' is-off'));
+      var sub = w.has ? (w.done + '/' + w.scheduled) : (w.isTarget ? '아직 없음' : '쉬는 날');
+      var p = w.has ? w.pct : 0;
+      return '<div class="' + cls + '" data-wd="' + w.wd + '" data-target="' + (w.isTarget ? '1' : '0') + '" data-rate="' + (w.has ? w.pct : '') + '"' + (w.has ? ' data-done="' + w.done + '" data-sched="' + w.scheduled + '"' : '') + '>' +
+        '<span class="hd-wd__day">' + w.label + '</span>' +
+        '<span class="hd-wd__pct">' + (w.has ? w.pct + '<small>%</small>' : '–') + '</span>' +
+        '<span class="hd-wd__sub">' + sub + '</span>' +
+        '<span class="hd-wd__bar" aria-hidden="true"><i style="width:' + (w.has ? Math.max(w.done ? 4 : 0, p) : 0) + '%"></i></span>' +
+        '</div>';
+    }).join('');
+    var wdNote = d.bestWeekday
+      ? '가장 잘 지킨 요일은 ' + d.bestWeekday.label + '요일 ' + d.bestWeekday.pct + '%예요.'
+      : (d.hasRecord ? '최근 12주에는 완료한 목표 요일이 없어요.' : '아직 완료한 목표 요일이 없어요.');
+    body += '<div class="hd-block" id="habit-weekday">' +
+      '<div class="hd-block__head"><h3 class="hd-block__title">요일별 달성률</h3><span class="hd-block__note">목표 요일만 · 최근 12주</span></div>' +
+      '<div class="hd-wd">' + wdCells + '</div>' +
+      '<p class="hd-note" id="habit-weekday-note">' + esc(wdNote) + '</p>' +
+      '</div>';
+
+    var recentRows = d.recent.map(function (r) {
+      return '<li class="hd-recent__item' + (r.done ? ' is-done' : ' is-miss') + (r.isToday ? ' is-today' : '') + '" data-key="' + r.key + '" data-done="' + (r.done ? '1' : '0') + '">' +
+        '<span class="hd-recent__date">' + esc(L.humanDate(r.key)) + (r.isToday ? '<b class="hd-recent__now">오늘</b>' : '') + '</span>' +
+        '<span class="hd-recent__status">' + (r.done ? icon('check', 'ic--sm') + '완료' : '미완료') + '</span>' +
+        '</li>';
+    }).join('');
+    var monthNote = d.month.scheduled ? '이번 달 ' + d.month.done + '/' + d.month.scheduled + '회' : '이번 달 예정 없음';
+    body += '<div class="hd-block" id="habit-recent">' +
+      '<div class="hd-block__head"><h3 class="hd-block__title">최근 기록</h3><span class="hd-block__note" id="habit-month-count">' + esc(monthNote) + '</span></div>' +
+      (d.recent.length
+        ? '<ul class="hd-recent">' + recentRows + '</ul>'
+        : '<div class="hd-empty hd-empty--sm" id="habit-recent-empty"><span class="hd-empty__text">아직 기록이 없어요. 목표 요일에 체크하면 여기에 쌓여요.</span></div>') +
+      '</div>';
+
+    body += '</div>';
+
+    var foot = '<button class="btn btn--ghost" type="button" data-act="habit-edit" data-id="' + esc(h.id) + '">' + icon('pencil', 'ic--sm') + '습관 수정</button>' +
+      '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>';
+    return modalShell({ title: '습관 상세', sub: '최근 12주 잔디밭 · 요일별 달성률', body: body, foot: foot });
   }
 
   /* ── 기분/일기 ───────────────────────────────────────── */
@@ -15590,6 +16039,7 @@ html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
 
     /* 습관 */
     'habit-manage': function () { openModal('habits'); },
+    'habit-detail': function (el) { openHabitDetail(el.getAttribute('data-id')); },
     'habit-new': function () {
       ui.form = { id: null, title: '', days: [1, 2, 3, 4, 5], category: 'health' };
       openModal('habit');

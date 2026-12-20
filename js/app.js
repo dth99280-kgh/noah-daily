@@ -405,12 +405,15 @@
     return '<div class="habit-list">' + habits.map(function (h) {
       var streak = L.habitStreak(state, h.habit, dateKey);
       var label = L.habitDaysLabel(h.habit.days);
-      return '<button class="habit-chip' + (h.done ? ' is-done' : '') + '" type="button" data-act="habit-toggle" data-id="' + esc(h.habit.id) + '" aria-pressed="' + (h.done ? 'true' : 'false') + '">' +
+      return '<span class="habit-item">' +
+        '<button class="habit-chip' + (h.done ? ' is-done' : '') + '" type="button" data-act="habit-toggle" data-id="' + esc(h.habit.id) + '" aria-pressed="' + (h.done ? 'true' : 'false') + '">' +
         '<span class="habit-chip__check">' + icon('check') + '</span>' +
         '<span>' + esc(h.habit.title) + '</span>' +
         (label !== '매일' ? '<span class="habit-chip__days">' + esc(label) + '</span>' : '') +
         (streak > 1 ? '<span class="habit-chip__streak">🔥 ' + streak + '</span>' : '') +
-        '</button>';
+        '</button>' +
+        '<button class="habit-more" type="button" data-act="habit-detail" data-id="' + esc(h.habit.id) + '" aria-label="' + esc(h.habit.title) + ' 상세 보기" aria-haspopup="dialog">' + icon('chart', 'ic--sm') + '</button>' +
+        '</span>';
     }).join('') + '</div>';
   }
 
@@ -1503,18 +1506,21 @@
     html += moodDistHtml();
     html += categoryRateHtml();
 
-    /* 습관별 통계 */
+    /* 습관별 통계 (1.20.0: 행을 누르면 습관 상세 시트 — 12주 잔디밭·요일별 달성률) */
     if (state.habits.length) {
-      html += '<section class="section"><div class="section-head"><h2>습관별 기록</h2><span class="muted">주간 / 월간</span></div><div class="stack">';
+      html += '<section class="section" id="habit-stats"><div class="section-head"><h2>습관별 기록</h2><span class="muted">눌러서 자세히 보기</span></div><div class="stack">';
       state.habits.forEach(function (h) {
         var w = L.habitWeekStats(state, h, L.todayKey());
         var m = L.habitMonthStats(state, h, L.todayKey());
         var streak = L.habitStreak(state, h, L.todayKey());
-        html += '<div class="habit-stat">' +
-          '<div class="habit-stat__title">' + ND.categoryById(h.category).icon + ' ' + esc(h.title) + '</div>' +
-          '<div class="row" style="gap:6px"><span class="habit-stat__nums">' + (streak > 0 ? '🔥 ' + streak + '일 · ' : '') + '주 ' + pct(w.rate) + '% · 월 ' + pct(m.rate) + '%</span>' +
-          '<button class="btn btn--ghost btn--sm" type="button" data-act="habit-edit" data-id="' + h.id + '" aria-label="' + esc(h.title) + ' 수정">' + icon('pencil', 'ic--sm') + '</button></div>' +
-          '<div class="habit-stat__bar bar"><i style="width:' + Math.round(w.rate * 100) + '%"></i></div>' +
+        var cat = ND.categoryById(h.category);
+        html += '<div class="habit-stat" data-habit-id="' + esc(h.id) + '">' +
+          '<button class="habit-stat__hit" type="button" role="button" data-act="habit-detail" data-id="' + esc(h.id) + '" aria-label="' + esc(h.title) + ' 상세 보기 — 최근 12주 잔디밭과 요일별 달성률" aria-haspopup="dialog">' +
+          '<span class="habit-stat__title">' + cat.icon + ' ' + esc(h.title) + '</span>' +
+          '<span class="habit-stat__nums">' + (streak > 0 ? '🔥 ' + streak + '일 · ' : '') + '주 ' + pct(w.rate) + '% · 월 ' + pct(m.rate) + '%</span>' +
+          '<span class="habit-stat__bar bar"><i style="width:' + Math.round(w.rate * 100) + '%"></i></span>' +
+          '</button>' +
+          '<button class="btn btn--ghost btn--sm habit-stat__edit" type="button" data-act="habit-edit" data-id="' + h.id + '" aria-label="' + esc(h.title) + ' 수정">' + icon('pencil', 'ic--sm') + '</button>' +
           '</div>';
       });
       html += '</div></section>';
@@ -2017,6 +2023,7 @@
     else if (m.type === 'privacy') html = modalPrivacy();
     else if (m.type === 'profile') html = modalProfile();
     else if (m.type === 'habits') html = modalHabits();
+    else if (m.type === 'habitdetail') html = modalHabitDetail();
     else if (m.type === 'review') html = modalReview();
     else if (m.type === 'goals') html = modalGoals();
     else if (m.type === 'goal') html = modalGoal();
@@ -2548,6 +2555,123 @@
     var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
       '<button class="btn btn--primary" type="button" data-act="habit-new">새 습관</button>';
     return modalShell({ title: '습관 관리', sub: '고른 요일에만 달성률이 계산돼요', body: body, foot: foot });
+  }
+
+  /* ── 1.20.0 습관 상세 시트 — 12주 잔디밭 · 요일별 달성률 · 최근 기록 ── */
+  function mdLabel(key) {
+    var d = L.parseKey(key);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+  }
+
+  function openHabitDetail(id) {
+    var h = id ? L.habitById(state, id) : null;
+    if (!h) { toast('습관을 찾지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
+    Sound.play('open');
+    openModal('habitdetail', { id: h.id });
+  }
+
+  function modalHabitDetail() {
+    var id = ui.modal && ui.modal.data ? ui.modal.data.id : null;
+    var h = id ? L.habitById(state, id) : null;
+    if (!h) {
+      return modalShell({
+        title: '습관 상세',
+        body: '<div class="empty"><span class="empty__icon">🌿</span><span class="empty__title">습관을 찾지 못했어요</span><span class="empty__desc">이미 삭제한 습관이에요.</span></div>',
+        foot: '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+    var d = L.habitDetail(state, h, L.todayKey());
+    var cat = ND.categoryById(h.category);
+    var g = d.grid;
+
+    var todayChip = d.doneToday
+      ? '<span class="hd-today is-done" id="habit-today">' + icon('check', 'ic--sm') + '오늘 완료</span>'
+      : (d.scheduledToday
+        ? '<span class="hd-today is-todo" id="habit-today">' + icon('clock', 'ic--sm') + '오늘 미완료</span>'
+        : '<span class="hd-today is-rest" id="habit-today">' + icon('moon', 'ic--sm') + '오늘은 쉬는 날</span>');
+
+    var body = '<div class="hd" id="habit-detail">' +
+      '<div class="hd-head">' +
+      '<div class="hd-head__row"><span class="hd-head__title">' + esc(h.title) + '</span>' + todayChip + '</div>' +
+      '<div class="hd-head__tags">' +
+      '<span class="hd-tag" id="habit-tag-cat">' + cat.icon + ' ' + esc(cat.label) + '</span>' +
+      '<span class="hd-tag" id="habit-tag-days">' + icon('repeat', 'ic--sm') + ' ' + esc(d.daysLabel) + '</span>' +
+      '</div></div>';
+
+    if (!d.hasRecord) {
+      body += '<div class="hd-empty" id="habit-detail-empty">' +
+        '<span class="hd-empty__icon" aria-hidden="true">🌱</span>' +
+        '<span class="hd-empty__text"><b>아직 완료 기록이 없어요.</b> 목표 요일에 체크하면 잔디가 하나씩 심어져요.</span>' +
+        '</div>';
+    }
+
+    body += '<div class="hd-sum" id="habit-sum">' +
+      '<div class="hd-sum__item"><span class="hd-sum__label">현재 연속</span><span class="hd-sum__value">' + d.streak + '<small>일</small></span><span class="hd-sum__sub">' + (d.streak > 0 ? '이어지는 중' : '오늘부터 시작') + '</span></div>' +
+      '<div class="hd-sum__item"><span class="hd-sum__label">최고 연속</span><span class="hd-sum__value">' + d.bestStreak + '<small>일</small></span><span class="hd-sum__sub">' + (d.bestStreak > 0 ? '최고 기록' : '아직 없음') + '</span></div>' +
+      '<div class="hd-sum__item"><span class="hd-sum__label">최근 30일</span><span class="hd-sum__value">' + (d.last30.pct == null ? '–' : d.last30.pct + '<small>%</small>') + '</span><span class="hd-sum__sub">' + (d.last30.scheduled ? d.last30.done + '/' + d.last30.scheduled + '회 달성' : '예정일 없음') + '</span></div>' +
+      '</div>';
+
+    var grassCells = g.cells.map(function (c) {
+      return '<i class="hd-cell is-' + c.state + (c.today ? ' is-today' : '') + '" data-key="' + c.key + '" data-state="' + c.state + '"' + (c.today ? ' data-today="1"' : '') + '></i>';
+    }).join('');
+    var rowLabels = g.rowOrder.map(function (w) {
+      return '<span class="hd-grass__wd' + (w === 0 ? ' is-sun' : (w === 6 ? ' is-sat' : '')) + '">' + ND.WEEKDAYS[w] + '</span>';
+    }).join('');
+    body += '<div class="hd-block" id="habit-grass">' +
+      '<div class="hd-block__head"><h3 class="hd-block__title">12주 잔디밭</h3><span class="hd-block__note" id="habit-grass-range">' + esc(mdLabel(g.first) + ' ~ ' + mdLabel(d.today)) + '</span></div>' +
+      '<div class="hd-grass" role="img" aria-label="' + esc(h.title + ' 최근 12주 잔디밭 · 완료 ' + g.counts.done + '일 · 미완료 ' + g.counts.miss + '일') + '">' +
+      '<div class="hd-grass__rows" aria-hidden="true">' + rowLabels + '</div>' +
+      '<div class="hd-grass__grid" id="habit-grass-grid" aria-hidden="true">' + grassCells + '</div>' +
+      '</div>' +
+      '<div class="hd-legend" aria-hidden="true">' +
+      '<span class="hd-legend__item"><i class="hd-cell is-done"></i>완료</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-miss"></i>미완료</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-off"></i>예정 없음</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-future"></i>미래</span>' +
+      '<span class="hd-legend__item"><i class="hd-cell is-miss is-today"></i>오늘</span>' +
+      '</div>' +
+      '<p class="hd-note">12주 84칸 · 완료 ' + g.counts.done + '일 · 미완료 ' + g.counts.miss + '일</p>' +
+      '</div>';
+
+    var wdCells = d.weekday.map(function (w) {
+      var cls = 'hd-wd__cell' + (w.has ? ' is-on' : (w.isTarget ? ' is-none' : ' is-off'));
+      var sub = w.has ? (w.done + '/' + w.scheduled) : (w.isTarget ? '아직 없음' : '쉬는 날');
+      var p = w.has ? w.pct : 0;
+      return '<div class="' + cls + '" data-wd="' + w.wd + '" data-target="' + (w.isTarget ? '1' : '0') + '" data-rate="' + (w.has ? w.pct : '') + '"' + (w.has ? ' data-done="' + w.done + '" data-sched="' + w.scheduled + '"' : '') + '>' +
+        '<span class="hd-wd__day">' + w.label + '</span>' +
+        '<span class="hd-wd__pct">' + (w.has ? w.pct + '<small>%</small>' : '–') + '</span>' +
+        '<span class="hd-wd__sub">' + sub + '</span>' +
+        '<span class="hd-wd__bar" aria-hidden="true"><i style="width:' + (w.has ? Math.max(w.done ? 4 : 0, p) : 0) + '%"></i></span>' +
+        '</div>';
+    }).join('');
+    var wdNote = d.bestWeekday
+      ? '가장 잘 지킨 요일은 ' + d.bestWeekday.label + '요일 ' + d.bestWeekday.pct + '%예요.'
+      : (d.hasRecord ? '최근 12주에는 완료한 목표 요일이 없어요.' : '아직 완료한 목표 요일이 없어요.');
+    body += '<div class="hd-block" id="habit-weekday">' +
+      '<div class="hd-block__head"><h3 class="hd-block__title">요일별 달성률</h3><span class="hd-block__note">목표 요일만 · 최근 12주</span></div>' +
+      '<div class="hd-wd">' + wdCells + '</div>' +
+      '<p class="hd-note" id="habit-weekday-note">' + esc(wdNote) + '</p>' +
+      '</div>';
+
+    var recentRows = d.recent.map(function (r) {
+      return '<li class="hd-recent__item' + (r.done ? ' is-done' : ' is-miss') + (r.isToday ? ' is-today' : '') + '" data-key="' + r.key + '" data-done="' + (r.done ? '1' : '0') + '">' +
+        '<span class="hd-recent__date">' + esc(L.humanDate(r.key)) + (r.isToday ? '<b class="hd-recent__now">오늘</b>' : '') + '</span>' +
+        '<span class="hd-recent__status">' + (r.done ? icon('check', 'ic--sm') + '완료' : '미완료') + '</span>' +
+        '</li>';
+    }).join('');
+    var monthNote = d.month.scheduled ? '이번 달 ' + d.month.done + '/' + d.month.scheduled + '회' : '이번 달 예정 없음';
+    body += '<div class="hd-block" id="habit-recent">' +
+      '<div class="hd-block__head"><h3 class="hd-block__title">최근 기록</h3><span class="hd-block__note" id="habit-month-count">' + esc(monthNote) + '</span></div>' +
+      (d.recent.length
+        ? '<ul class="hd-recent">' + recentRows + '</ul>'
+        : '<div class="hd-empty hd-empty--sm" id="habit-recent-empty"><span class="hd-empty__text">아직 기록이 없어요. 목표 요일에 체크하면 여기에 쌓여요.</span></div>') +
+      '</div>';
+
+    body += '</div>';
+
+    var foot = '<button class="btn btn--ghost" type="button" data-act="habit-edit" data-id="' + esc(h.id) + '">' + icon('pencil', 'ic--sm') + '습관 수정</button>' +
+      '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>';
+    return modalShell({ title: '습관 상세', sub: '최근 12주 잔디밭 · 요일별 달성률', body: body, foot: foot });
   }
 
   /* ── 기분/일기 ───────────────────────────────────────── */
@@ -4084,6 +4208,7 @@
 
     /* 습관 */
     'habit-manage': function () { openModal('habits'); },
+    'habit-detail': function (el) { openHabitDetail(el.getAttribute('data-id')); },
     'habit-new': function () {
       ui.form = { id: null, title: '', days: [1, 2, 3, 4, 5], category: 'health' };
       openModal('habit');

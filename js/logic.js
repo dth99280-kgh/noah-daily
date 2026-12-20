@@ -875,6 +875,117 @@
       return Logic.habitRangeStats(state, habit, startOfMonth(key), endOfMonth(key));
     },
 
+    /* ── 1.20.0 습관 상세 — 12주 잔디밭 · 요일별 달성률 · 최근 기록 ─────
+     * 기존 저장 구조(state.habits · state.habitLog · state.settings.weekStart)만 읽어 계산합니다.
+     * state를 바꾸지 않는 읽기 전용이고, 새 저장 필드는 없습니다.
+     * grid: 이번 주를 마지막 열로 하는 12열 × 7행 = 84칸(주 시작 요일 설정 반영).
+     *   오늘 이후 칸은 future, 목표 요일이 아니거나 시작 전인 날은 off,
+     *   목표 요일 완료는 done, 목표 요일 미완료는 miss. */
+    habitDetail: function (state, habit, key) {
+      var today = key || todayKey();
+      var ws = (state && state.settings && state.settings.weekStart === 0) ? 0 : 1;
+      var currentWeekStart = startOfWeek(today, ws);
+      var first = addDays(currentWeekStart, -77);   /* 12주 전 주 시작 */
+      var last = addDays(first, 83);                /* 이번 주 끝(오늘 이후는 future) */
+      var rowOrder = [];                            /* 위→아래: 주 시작 요일부터 7일 */
+      for (var r = 0; r < 7; r++) rowOrder.push((ws + r) % 7);
+      var targetDays = Array.isArray(habit.days) ? habit.days : [];
+      var createdKey = habit.createdAt ? keyOf(new Date(habit.createdAt)) : null;
+
+      var cells = [];
+      var counts = { done: 0, miss: 0, off: 0, future: 0 };
+      var wdAgg = {};
+      [1, 2, 3, 4, 5, 6, 0].forEach(function (w) { wdAgg[w] = { scheduled: 0, done: 0 }; });
+      for (var d = 0; d < 84; d++) {
+        var k = addDays(first, d);
+        var st;
+        if (k > today) {
+          st = 'future';
+        } else if (Logic.habitScheduled(habit, k)) {
+          st = Logic.habitDone(state, habit, k) ? 'done' : 'miss';
+          wdAgg[weekdayOf(k)].scheduled++;
+          if (st === 'done') wdAgg[weekdayOf(k)].done++;
+        } else {
+          st = 'off';
+        }
+        counts[st]++;
+        cells.push({ key: k, state: st, wd: weekdayOf(k), col: Math.floor(d / 7), row: d % 7, today: k === today });
+      }
+
+      /* 요일별 달성률: 월~일 7칸, 목표 요일인 날만 모수(그 요일이 목표가 아니면 scheduled 0 → 표시 없음) */
+      var weekday = [1, 2, 3, 4, 5, 6, 0].map(function (w) {
+        var a = wdAgg[w];
+        var isTarget = targetDays.indexOf(w) >= 0;
+        return {
+          wd: w, label: ND.WEEKDAYS[w], isTarget: isTarget,
+          scheduled: a.scheduled, done: a.done, has: a.scheduled > 0,
+          rate: a.scheduled ? a.done / a.scheduled : 0,
+          pct: a.scheduled ? Math.round(a.done / a.scheduled * 100) : null
+        };
+      });
+      var bestWeekday = null;
+      weekday.forEach(function (w) {
+        if (!w.isTarget || !w.has || w.done <= 0) return;
+        if (!bestWeekday || w.rate > bestWeekday.rate || (w.rate === bestWeekday.rate && w.scheduled > bestWeekday.scheduled)) bestWeekday = w;
+      });
+
+      /* 최근 기록: 오늘부터 거꾸로 목표 요일인 날만 최대 10개 */
+      var recent = [];
+      var cursor = today;
+      var guard = 0;
+      while (recent.length < 10 && guard < 400) {
+        if (createdKey && cursor < createdKey) break;
+        if (Logic.habitScheduled(habit, cursor)) {
+          recent.push({
+            key: cursor, wd: weekdayOf(cursor), weekday: ND.WEEKDAYS[weekdayOf(cursor)],
+            done: Logic.habitDone(state, habit, cursor), isToday: cursor === today
+          });
+        }
+        cursor = addDays(cursor, -1);
+        guard++;
+      }
+
+      var totalDone = 0;
+      var log = state.habitLog || {};
+      Object.keys(log).forEach(function (lk) {
+        if (lk.indexOf(habit.id + '|') === 0 && log[lk] && log[lk].done) totalDone++;
+      });
+
+      var streak = Logic.habitStreak(state, habit, today);
+      var bestStreak = Logic.habitBestStreak(state, habit);
+      var last30 = Logic.habitRangeStats(state, habit, addDays(today, -29), today);
+      var week = Logic.habitWeekStats(state, habit, today);
+      var month = Logic.habitMonthStats(state, habit, today);
+      var scheduledToday = Logic.habitScheduled(habit, today);
+      var doneToday = scheduledToday && Logic.habitDone(state, habit, today);
+      var hasRecord = totalDone > 0;
+
+      return {
+        habitId: habit.id, title: habit.title, category: habit.category || 'health',
+        days: targetDays.slice(), daysLabel: Logic.habitDaysLabel(targetDays),
+        today: today, createdKey: createdKey,
+        scheduledToday: scheduledToday, doneToday: doneToday, restToday: !scheduledToday,
+        streak: streak, bestStreak: bestStreak,
+        last30: {
+          from: addDays(today, -29), to: today, scheduled: last30.scheduled, done: last30.done,
+          rate: last30.rate, pct: last30.scheduled ? Math.round(last30.rate * 100) : null
+        },
+        week: { scheduled: week.scheduled, done: week.done, rate: week.rate, pct: week.scheduled ? Math.round(week.rate * 100) : null },
+        month: {
+          scheduled: month.scheduled, done: month.done, rate: month.rate,
+          pct: month.scheduled ? Math.round(month.rate * 100) : null,
+          label: (parseKey(today).getMonth() + 1) + '월'
+        },
+        totalDone: totalDone, hasRecord: hasRecord, empty: !hasRecord,
+        grid: {
+          weeks: 12, weekStart: ws, first: first, last: last, today: today,
+          rowOrder: rowOrder, cells: cells, counts: counts
+        },
+        weekday: weekday, bestWeekday: bestWeekday,
+        recent: recent
+      };
+    },
+
     habitsForDate: function (state, key) {
       var out = [];
       for (var i = 0; i < state.habits.length; i++) {
