@@ -1789,20 +1789,28 @@
     });
   }
 
-  /* ── 1.15.0 할 일 하위 체크리스트 — 추가·수정 모달의 「단계 나누기(선택)」 ── */
+  /* ── 1.15.0 할 일 하위 체크리스트 — 추가·수정 모달의 「단계 나누기(선택)」 · 1.16.0: 단계 순서 ↑/↓ ── */
   function taskStepsFieldHtml(f) {
     var steps = f.steps || [];
     var max = ND.TASK_STEPS_MAX;
     var full = steps.length >= max;
+    var canMove = steps.length >= 2;
     var html = '<div class="field task-steps">' +
       '<div class="task-steps__head"><span class="field__label">단계 나누기<span class="task-steps__opt">(선택)</span></span>' +
       '<span class="task-steps__count' + (full ? ' is-full' : '') + '">' + steps.length + '/' + max + '</span></div>';
     if (steps.length) {
       html += '<div class="task-steps__list">' + steps.map(function (s, i) {
+        var upOff = i === 0, downOff = i === steps.length - 1;
         return '<div class="task-step-row" data-step-row="' + i + '">' +
           '<span class="task-step-row__num' + (s.done ? ' is-done' : '') + '" aria-hidden="true">' + (s.done ? icon('check', 'ic--sm') : (i + 1)) + '</span>' +
           '<input class="input task-step-row__text' + (s.done ? ' is-done' : '') + '" type="text" data-field="stepText" data-index="' + i + '" value="' + esc(s.text) + '" placeholder="예: 준비물 챙기기" maxlength="' + ND.TASK_STEP_TEXT_MAX + '" aria-label="단계 ' + (i + 1) + (s.done ? ' (완료)' : '') + '" enterkeyhint="done">' +
           '<button class="icon-btn task-step-row__del" type="button" data-act="task-step-remove" data-index="' + i + '" aria-label="단계 ' + (i + 1) + ' 빼기">' + icon('trash') + '</button>' +
+          (canMove
+            ? '<div class="task-step-row__order">' +
+              '<button class="task-step-move" type="button" data-act="task-step-up" data-index="' + i + '" aria-label="단계 ' + (i + 1) + ' 위로 옮기기"' + (upOff ? ' disabled' : '') + '>' + icon('down', 'ic--sm is-up') + '위로</button>' +
+              '<button class="task-step-move" type="button" data-act="task-step-down" data-index="' + i + '" aria-label="단계 ' + (i + 1) + ' 아래로 옮기기"' + (downOff ? ' disabled' : '') + '>' + icon('down', 'ic--sm') + '아래로</button>' +
+              '</div>'
+            : '') +
           '</div>';
       }).join('') + '</div>';
     } else {
@@ -1815,6 +1823,33 @@
       '<span class="field__hint">목록의 진행 칩을 누르면 단계마다 체크해요. 단계 체크에는 XP·별이 없고, 할 일을 완료할 때 보상을 받아요.</span>' +
       '</div>';
     return html;
+  }
+
+  /* 1.16.0 모달을 다시 그리며 본문 스크롤을 지키고, 원하는 요소에 포커스를 다시 둡니다 */
+  function renderModalKeepScroll(focusSel) {
+    var bodyEl = document.querySelector('#modal-root .modal__body');
+    var sc = bodyEl ? bodyEl.scrollTop : 0;
+    renderModal();
+    var nb = document.querySelector('#modal-root .modal__body');
+    if (nb && sc) nb.scrollTop = sc;
+    if (focusSel) {
+      var fe = document.querySelector('#modal-root ' + focusSel);
+      if (fe) { try { fe.focus(); } catch (e) { } }
+    }
+  }
+
+  /* 1.16.0 단계 순서 바꾸기 — 입력 중인 글자를 먼저 읽고, 순서를 바꿔 다시 그린 뒤 같은 버튼에 포커스를 둡니다 */
+  function reorderTaskStep(el, dir) {
+    readTaskForm();
+    var f = ui.form;
+    if (!f || !Array.isArray(f.steps)) return;
+    var idx = Number(el.getAttribute('data-index'));
+    if (!(idx >= 0 && idx < f.steps.length)) return;
+    var res = L.moveTaskStep(f.steps, f.steps[idx].id, dir);
+    if (!res.ok) return;
+    f.steps = res.steps;
+    Sound.play('tap');
+    renderModalKeepScroll('[data-act="task-step-' + dir + '"][data-index="' + res.to + '"]');
   }
 
   /* ── 1.14.0 내 루틴 팩 (할 일 추가 모달 안 · 만들기/편집 시트) ── */
@@ -1831,11 +1866,13 @@
         var have = st.filter(function (x) { return x.exists; }).length;
         var all = have === st.length;
         var preview = (p.items || []).map(function (it) { return it.title; }).join(' · ');
+        var packSteps = 0;
+        (p.items || []).forEach(function (it) { packSteps += (it.steps || []).length; });
         return '<div class="my-pack' + (all ? ' is-done' : '') + '" data-pack-id="' + esc(p.id) + '">' +
           '<button class="my-pack__hit" type="button" data-act="my-pack-add" data-pack="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 루틴 팩 추가">' +
           '<span class="pack-btn__icon my-pack__icon" aria-hidden="true">🧺</span>' +
           '<span class="pack-btn__body"><span class="pack-btn__name">' + esc(p.name) + '</span>' +
-          '<span class="pack-btn__meta">' + (all ? '모두 추가됨' : st.length + '종 · ' + esc(preview)) + '</span></span></button>' +
+          '<span class="pack-btn__meta">' + (all ? '모두 추가됨' : st.length + '종' + (packSteps ? ' · 단계 ' + packSteps + '개' : '') + ' · ' + esc(preview)) + '</span></span></button>' +
           '<button class="icon-btn my-pack__tool" type="button" data-act="my-pack-edit" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 루틴 팩 편집">' + icon('pencil') + '</button>' +
           '<button class="icon-btn my-pack__tool my-pack__tool--del" type="button" data-act="my-pack-delete" data-id="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 루틴 팩 삭제">' + icon('trash') + '</button>' +
           '</div>';
@@ -1857,14 +1894,14 @@
     if (pack) {
       ui.packForm = {
         id: pack.id, name: pack.name, mode: 'manual',
-        items: pack.items.map(function (it) { return { title: it.title, category: it.category, priority: it.priority }; })
+        items: pack.items.map(function (it) { return { title: it.title, category: it.category, priority: it.priority, steps: L.copySteps(it.steps) }; })
       };
     } else {
       ui.packForm = {
         id: null, name: '', mode: 'manual',
         items: [
-          { title: '', category: 'etc', priority: 'normal' },
-          { title: '', category: 'etc', priority: 'normal' }
+          { title: '', category: 'etc', priority: 'normal', steps: [] },
+          { title: '', category: 'etc', priority: 'normal', steps: [] }
         ]
       };
     }
@@ -1883,7 +1920,7 @@
     if (nameEl) f.name = nameEl.value.slice(0, ND.ROUTINE_PACK_NAME_MAX);
     var rows = $$('#modal-root [data-pack-item]');
     if (!rows.length) return;
-    var next = f.items.map(function (it) { return { title: it.title, category: it.category, priority: it.priority }; });
+    var next = f.items.map(function (it) { return { title: it.title, category: it.category, priority: it.priority, steps: L.copySteps(it.steps) }; });
     rows.forEach(function (row) {
       var i = Number(row.getAttribute('data-pack-item'));
       if (!next[i]) return;
@@ -1926,7 +1963,7 @@
           return '<button class="pack-pick' + (on ? ' is-active' : '') + '" type="button" role="checkbox" aria-checked="' + on + '" data-act="my-pack-today-toggle" data-id="' + esc(t.id) + '">' +
             '<span class="pack-pick__box" aria-hidden="true">' + (on ? icon('check', 'ic--sm') : '') + '</span>' +
             '<span class="pack-pick__body"><span class="pack-pick__title">' + c.icon + ' ' + esc(t.title) + '</span>' +
-            '<span class="pack-pick__meta">' + esc(c.label) + ' · ' + esc(ND.priorityById(t.priority).label) + (t.done ? ' · 완료함' : '') + '</span></span></button>';
+            '<span class="pack-pick__meta">' + esc(c.label) + ' · ' + esc(ND.priorityById(t.priority).label) + (t.done ? ' · 완료함' : '') + (L.stepStats(t.steps).total ? ' · 단계 ' + L.stepStats(t.steps).total + '개' : '') + '</span></span></button>';
         }).join('') + '</div>' +
           '<span class="field__hint">고른 항목은 「직접 적기」 목록에 담겨요. 다시 누르면 빠져요.</span>';
       }
@@ -1949,6 +1986,11 @@
             return '<option value="' + p.id + '"' + (it.priority === p.id ? ' selected' : '') + '>' + esc(p.label) + ' · +' + p.xp + 'XP</option>';
           }).join('') + '</select>' +
           '</div>' +
+          (function () {
+            var stp = it.steps || [];
+            return '<div class="pack-item__steps' + (stp.length ? '' : ' is-none') + '">' + (stp.length ? icon('check', 'ic--sm') : icon('close', 'ic--sm')) +
+              '<span class="pack-item__steps-txt">' + (stp.length ? '단계 ' + stp.length + '개 · ' + esc(stp.map(function (s) { return s.text; }).join(' · ')) : '단계 없음') + '</span></div>';
+          })() +
           '</div>';
         }).join('') + '</div>';
       }
@@ -2078,6 +2120,8 @@
       : (st.all ? '단계를 모두 체크했어요! 목록에서 할 일 완료를 누르면 XP와 별 포인트를 받아요.'
         : '단계 체크는 진행 기록만 남겨요. XP와 별 포인트는 할 일을 완료할 때 드려요.');
     var cat = ND.categoryById(view.category);
+    var max = ND.TASK_STEPS_MAX;
+    var full = steps.length >= max;
     var body = '<div class="steps-sheet">' +
       '<div class="steps-sheet__task"><span class="steps-sheet__cat">' + cat.icon + ' ' + esc(cat.label) + '</span>' +
       (view.time ? '<span class="steps-sheet__time">' + icon('clock', 'ic--sm') + L.formatTime(view.time) + '</span>' : '') +
@@ -2087,11 +2131,17 @@
       '<div class="bar"><i style="width:' + p + '%"></i></div>' +
       (steps.length
         ? '<div class="steps-sheet__list" role="group" aria-label="' + esc(view.title) + ' 단계">' + steps.map(function (s) {
-          return '<button class="step-row' + (s.done ? ' is-done' : '') + '" type="button" data-act="step-toggle" data-id="' + esc(view.id) + '" data-step="' + esc(s.id) + '" role="checkbox" aria-checked="' + (s.done ? 'true' : 'false') + '">' +
+          return '<div class="step-line" data-step-id="' + esc(s.id) + '">' +
+            '<button class="step-row' + (s.done ? ' is-done' : '') + '" type="button" data-act="step-toggle" data-id="' + esc(view.id) + '" data-step="' + esc(s.id) + '" role="checkbox" aria-checked="' + (s.done ? 'true' : 'false') + '">' +
             '<span class="step-row__box" aria-hidden="true">' + icon('check', 'ic--sm') + '</span>' +
-            '<span class="step-row__text">' + esc(s.text) + '</span></button>';
+            '<span class="step-row__text">' + esc(s.text) + '</span></button>' +
+            '<button class="icon-btn step-remove" type="button" data-act="step-remove" data-id="' + esc(view.id) + '" data-step="' + esc(s.id) + '" aria-label="' + esc(s.text) + ' 단계 빼기">' + icon('trash') + '</button></div>';
         }).join('') + '</div>'
-        : '<div class="task-steps__empty">이 할 일에는 아직 단계가 없어요. 「할 일 수정」에서 단계를 나눌 수 있어요.</div>') +
+        : '<div class="task-steps__empty">아직 단계가 없어요. 아래에서 첫 단계를 적어 보세요.</div>') +
+      '<div class="task-step-add steps-sheet__add">' +
+      '<input class="input task-step-add__input" type="text" data-field="sheetStepDraft" value="" placeholder="예: 물컵 꺼내기" maxlength="' + ND.TASK_STEP_TEXT_MAX + '" aria-label="새 단계" autocomplete="off" enterkeyhint="done">' +
+      '<button class="btn btn--soft btn--sm task-step-add__btn' + (full ? ' is-off' : '') + '" type="button" data-act="step-add" data-id="' + esc(view.id) + '" aria-label="단계 추가">' + icon('plus', 'ic--sm') + '추가</button>' +
+      '</div>' +
       '<p class="steps-sheet__note' + (st.all && !view.done ? ' is-ready' : '') + '">' + esc(note) + '</p>' +
       '</div>';
     var foot = '<button class="btn btn--ghost" type="button" data-act="task-steps-edit" data-id="' + esc(view.id) + '">' + icon('pencil', 'ic--sm') + '할 일 수정</button>' +
@@ -3283,7 +3333,7 @@
         toast('항목은 최대 ' + ND.ROUTINE_PACK_ITEMS_MAX + '개까지 담을 수 있어요.', { tone: 'warn', icon: '🧺' });
         return;
       }
-      ui.packForm.items.push({ title: '', category: 'etc', priority: 'normal' });
+      ui.packForm.items.push({ title: '', category: 'etc', priority: 'normal', steps: [] });
       Sound.play('tap');
       renderModal();
       var inputs = $$('#modal-root [data-field="packItemTitle"]');
@@ -3322,7 +3372,7 @@
           renderModal();
           return;
         }
-        f.items.push({ title: view.title, category: view.category || 'etc', priority: view.priority || 'normal' });
+        f.items.push({ title: view.title, category: view.category || 'etc', priority: view.priority || 'normal', steps: L.freshSteps(view.steps) });
       }
       Sound.play('tap');
       renderModal();
@@ -3332,7 +3382,7 @@
       if (!f) return;
       readPackForm();
       var items = f.items.map(function (it) {
-        return { title: String(it.title || '').replace(/\s+/g, ' ').trim(), category: it.category, priority: it.priority };
+        return { title: String(it.title || '').replace(/\s+/g, ' ').trim(), category: it.category, priority: it.priority, steps: it.steps || [] };
       });
       if (items.length < ND.ROUTINE_PACK_ITEMS_MIN) {
         toast('항목은 최소 ' + ND.ROUTINE_PACK_ITEMS_MIN + '개 이상 담아 주세요.', { tone: 'warn', icon: '🧺' });
@@ -3408,7 +3458,11 @@
       f.steps = res.steps;
       f.stepDraft = '';
       Sound.play('tap');
+      var bodyEl = document.querySelector('#modal-root .modal__body');
+      var sc = bodyEl ? bodyEl.scrollTop : 0;
       renderModal();
+      var nb = document.querySelector('#modal-root .modal__body');
+      if (nb && sc) nb.scrollTop = sc;
       var inp = $('#modal-root [data-field="stepDraft"]');
       if (inp) { try { inp.focus(); } catch (e) { } }
     },
@@ -3422,7 +3476,53 @@
       if (!res.ok) return;
       f.steps = res.steps;
       Sound.play('tap');
+      var bodyEl = document.querySelector('#modal-root .modal__body');
+      var sc = bodyEl ? bodyEl.scrollTop : 0;
       renderModal();
+      var nb = document.querySelector('#modal-root .modal__body');
+      if (nb && sc) nb.scrollTop = sc;
+    },
+    /* 1.16.0 단계 순서 바꾸기 — 수정 모달의 ↑/↓ */
+    'task-step-up': function (el) { reorderTaskStep(el, 'up'); },
+    'task-step-down': function (el) { reorderTaskStep(el, 'down'); },
+    /* 1.16.0 단계 체크 시트에서 바로 추가·빼기 — 즉시 저장되고 시트·뒤 목록 칩에 반영 */
+    'step-add': function (el) {
+      var view = findTaskView(el.getAttribute('data-id'));
+      if (!view) return;
+      var inp = document.querySelector('.steps-sheet [data-field="sheetStepDraft"]');
+      var res = L.addStepToTask(state, view, inp ? inp.value : '');
+      if (!res.ok) {
+        toast(res.error || '단계를 추가하지 못했어요.', { tone: 'warn', icon: '☑️', duration: 2800 });
+        if (inp) { try { inp.focus(); } catch (e) { } }
+        return;
+      }
+      Sound.play('tap');
+      save();
+      var bodyEl = document.querySelector('#modal-root .modal__body');
+      var sc = bodyEl ? bodyEl.scrollTop : 0;
+      render({ scroll: 'keep' });
+      var nb = document.querySelector('#modal-root .modal__body');
+      if (nb && sc) nb.scrollTop = sc;
+      var inp2 = document.querySelector('#modal-root [data-field="sheetStepDraft"]');
+      if (inp2) { try { inp2.focus(); } catch (e) { } }
+    },
+    'step-remove': function (el) {
+      var view = findTaskView(el.getAttribute('data-id'));
+      if (!view) return;
+      var res = L.removeStepFromTask(state, view, el.getAttribute('data-step'));
+      if (!res.ok) return;
+      Sound.play('tap');
+      save();
+      /* 연달아 빼도 같은 안내가 쌓이지 않게 — 같은 토스트가 떠 있으면 새로 띄우지 않음 */
+      var dupToast = Array.prototype.some.call(document.querySelectorAll('#toast-root .toast'), function (t) {
+        return (t.innerText || '').indexOf('단계를 뺐어요') >= 0;
+      });
+      if (!dupToast) toast('단계를 뺐어요', { icon: '🗑️', duration: 2000 });
+      var bodyEl = document.querySelector('#modal-root .modal__body');
+      var sc = bodyEl ? bodyEl.scrollTop : 0;
+      render({ scroll: 'keep' });
+      var nb = document.querySelector('#modal-root .modal__body');
+      if (nb && sc) nb.scrollTop = sc;
     },
     'step-toggle': function (el) {
       var view = findTaskView(el.getAttribute('data-id'));
@@ -4727,11 +4827,17 @@
     });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && ui.modal) closeModal();
-      /* 단계 입력줄에서 Enter → 새 단계 추가 */
-      if (e.key === 'Enter' && e.target && e.target.getAttribute && e.target.getAttribute('data-field') === 'stepDraft'
-          && ui.modal && ui.modal.type === 'task') {
-        e.preventDefault();
-        ACTIONS['task-step-add']();
+      /* 단계 입력줄에서 Enter → 새 단계 추가 (수정 모달의 단계 입력줄 · 단계 체크 시트) */
+      if (e.key === 'Enter' && e.target && e.target.getAttribute) {
+        var ef = e.target.getAttribute('data-field');
+        if (ef === 'stepDraft' && ui.modal && ui.modal.type === 'task') {
+          e.preventDefault();
+          ACTIONS['task-step-add']();
+        } else if (ef === 'sheetStepDraft' && ui.modal && ui.modal.type === 'steps') {
+          e.preventDefault();
+          var sa = document.querySelector('#modal-root [data-act="step-add"]');
+          if (sa) ACTIONS['step-add'](sa);
+        }
       }
     });
 

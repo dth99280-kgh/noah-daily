@@ -3619,9 +3619,11 @@ html[data-mode="dark"] .task-steps-chip.is-all { color: var(--good); }
 }
 .task-steps__list { display: grid; gap: 6px; }
 .task-step-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  column-gap: 6px;
+  row-gap: 2px;
   min-width: 0;
   padding: 5px 5px 5px 8px;
   border-radius: 14px;
@@ -3783,4 +3785,79 @@ html[data-mode="dark"] .steps-sheet__note.is-ready { color: var(--good); }
   .steps-sheet__state { font-size: 11px; }
   .task-step-add__btn { padding: 0 10px; }
   .task-step-add__btn .ic { display: none; }
+}
+
+/* ── 1.16.0: 하위 체크리스트 2차 (단계 순서 바꾸기 · 시트에서 추가·빼기 · 루틴 팩 단계) ── */
+/* 수정 모달 단계 행: 둘째 줄에 ↑ 위로 / ↓ 아래로 (44px · 처음/마지막 비활성) */
+.task-step-row__order {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 1px 1px 0;
+}
+.task-step-move {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+.task-step-move:active { transform: scale(0.97); background: var(--brand-tint); }
+.task-step-move:disabled { opacity: 0.35; cursor: default; transform: none; background: var(--surface); }
+.task-step-move .ic { width: 13px; height: 13px; stroke-width: 2.6; }
+.ic.is-up { transform: rotate(180deg); }
+
+/* 단계 체크 시트: 행별 빼기 버튼 + 바로 추가 입력줄 */
+.step-line { display: flex; align-items: stretch; gap: 6px; min-width: 0; }
+.step-line .step-row { flex: 1 1 auto; width: auto; min-width: 0; }
+.step-remove {
+  flex: 0 0 auto;
+  align-self: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 13px;
+  box-shadow: none;
+  color: var(--danger);
+}
+.steps-sheet__add { margin-top: 2px; }
+.steps-sheet .task-steps__empty { border-style: dashed; }
+
+/* 루틴 팩 편집: 항목마다 단계 유무 */
+.pack-item__steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 2px;
+  color: var(--brand-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.pack-item__steps .ic { flex: 0 0 auto; width: 12px; height: 12px; margin-top: 2px; stroke-width: 3; }
+.pack-item__steps-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pack-item__steps.is-none { color: var(--text-mute); font-weight: 650; }
+html[data-mode="dark"] .pack-item__steps { color: var(--brand-ink); }
+html[data-mode="dark"] .pack-item__steps.is-none { color: var(--text-mute); }
+
+@media (max-width: 360px) {
+  /* 320: 단계 순서 버튼 글자 여백을 줄여 한 줄에 유지 */
+  .task-step-move { padding: 0 8px; gap: 2px; font-size: 11.5px; }
+  .step-remove { border-radius: 12px; }
 }

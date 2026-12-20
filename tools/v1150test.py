@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """NOAH Daily 1.15.0 신규 검증: 할 일 하위 체크리스트 (단계 나눠 체크).
+  1.16.0에 맞춰 버전·캐시·팩 단계 처리·Enter 가드 단언을 갱신했습니다(기능 내용은 1.15.0 그대로).
 
 확인 항목
-  · 정적: 버전 1.15.0 · sw 캐시 noah-daily-v1.15.0-1 · data(단계 상수 2개) ·
+  · 정적: 버전 1.16.0 · sw 캐시 noah-daily-v1.16.0-1 · data(단계 상수 2개) ·
     logic(stepText·copySteps·cleanSteps·stepStats·addTaskStep·updateTaskStep·removeTaskStep·taskSteps·toggleTaskStep) ·
     storage(sanitizeSteps·steps 정리·회차 steps) · app(taskStepsFieldHtml·modalSteps·task-steps-chip·task-steps-open·task-step-add·task-step-remove·step-toggle·task-steps-edit) ·
-    css(1.15.0 블록) · docs/v1.15.0.md·docs/v1.15.0-references.md·README · dist 1.15.0/data URI 93/용량
+    css(1.15.0 블록) · docs/v1.15.0.md·docs/v1.15.0-references.md·README · dist 1.16.0/data URI 93/용량
   · 로직: 저장·정리(공백·60자·빈 글자·id 재발급·최대 10개) · 편집(넘기면 교체·안 넘기면 유지) ·
     단계 CRUD(addTaskStep/updateTaskStep/removeTaskStep) · stepStats(0/부분/전부) ·
     toggleTaskStep(토글 저장·XP/별/누적 별/원장/업적 변화 0·다 10개 체크해도 할 일 완료 아님) ·
@@ -20,7 +21,7 @@
     시트 「할 일 수정」 · 반복 회차 물려받기/회차만 덮어쓰기/전체 반복 수정 · 캘린더 상세(단계 칩·행 칩) · 기록 카드(단계 N/M) ·
     완료 숨기기·정렬·빠른 추가 유지 · 구세이브(routinePacks·steps 없음) 마이그레이션 화면 · 14px/320 넘침 0·고아 줄 0·단어 중간 줄바꿈 0 ·
     터치 영역 44px·겹침 0 · 콘솔/페이지/요청 오류 0
-  · dist 단일 파일(assets 없이): 1.15.0 실행 · 칩 → 시트 토글 → 새 할 일에 단계 추가 저장 (오류 0)
+  · dist 단일 파일(assets 없이): 1.16.0 실행 · 칩 → 시트 토글 → 새 할 일에 단계 추가 저장 (오류 0)
 """
 import functools
 import http.server
@@ -170,17 +171,17 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.15.0'" in data:
-        ok('앱 버전 1.15.0')
+    if "version: '1.16.0'" in data:
+        ok('앱 버전 1.16.0')
     else:
-        bad('data.js 버전이 1.15.0이 아님')
+        bad('data.js 버전이 1.16.0이 아님')
     if 'ND.TASK_STEPS_MAX = 10;' in data and 'ND.TASK_STEP_TEXT_MAX = 60;' in data:
         ok('data.js 단계 상수: ND.TASK_STEPS_MAX = 10 · ND.TASK_STEP_TEXT_MAX = 60')
     else:
         bad('data.js 단계 상수 누락')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.15.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.15.0-1')
+    if m and m.group(1) == 'noah-daily-v1.16.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.16.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './js/app.js' in sw and './js/sharecard.js' in sw and './css/style.css' in sw:
@@ -216,7 +217,7 @@ def static_checks():
                 "'task-steps-open': function", "'task-steps-edit': function", "'task-step-add': function",
                 "'task-step-remove': function", "'step-toggle': function", "if (k === 'stepText')", "if (k === 'stepDraft')",
                 'data-act="step-toggle"', "data-act=\"task-step-add\"", "단계 나누기<span class=\"task-steps__opt\">(선택)</span>",
-                '단계 나누기', 'f.steps', 'if (e.key === \'Enter\' && e.target && e.target.getAttribute && e.target.getAttribute(\'data-field\') === \'stepDraft\'',
+                '단계 나누기', 'f.steps', "ef === 'stepDraft'", "ef === 'sheetStepDraft'",
                 "closest('button, a, input, select, textarea')"]
     miss = [n for n in need_app if n not in app]
     if not miss:
@@ -242,15 +243,15 @@ def static_checks():
             ok('%s 문서 존재 (%.1fKB)' % (label, os.path.getsize(p) / 1024))
         else:
             bad('%s 없음/너무 짧음' % label)
-    if ('1.15.0' in readme and 'docs/v1.15.0.md' in readme and '단계 나누기' in readme and 'v1.15.0-references.md' in readme):
-        ok('README.md: 1.15.0·하위 체크리스트·docs 링크(변경 설명·레퍼런스) 반영')
+    if ('1.16.0' in readme and 'docs/v1.15.0.md' in readme and '단계 나누기' in readme and 'v1.15.0-references.md' in readme):
+        ok('README.md: 1.16.0·하위 체크리스트·docs 링크(변경 설명·레퍼런스) 반영')
     else:
-        bad('README.md 1.15.0 반영 부족')
-    if ("version: '1.15.0'" in dist and 'toggleTaskStep' in dist and 'modalSteps' in dist and 'task-steps-chip' in dist
+        bad('README.md 1.16.0 반영 부족')
+    if ("version: '1.16.0'" in dist and 'toggleTaskStep' in dist and 'modalSteps' in dist and 'task-steps-chip' in dist
             and 'step-toggle' in dist and 'task-steps' in dist and 'sanitizeSteps' in dist):
-        ok('dist 단일 파일 1.15.0: 하위 체크리스트 코드·스타일 포함')
+        ok('dist 단일 파일 1.16.0: 하위 체크리스트 코드·스타일 포함')
     else:
-        bad('dist 에 1.15.0 하위 체크리스트가 없음')
+        bad('dist 에 1.16.0 하위 체크리스트가 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2596.0 < dkb < 2800:
@@ -409,13 +410,14 @@ LOGIC_JS = r"""() => {
   const moved3 = sr3.tasks.find(x => x.id === post.id);
   out.occPostpone = { ok: post.ok, mode: post.mode, steps: moved3 ? moved3.steps.map(x => x.text + ':' + x.done) : null };
 
-  /* 루틴 팩: steps를 담지 않음 · 추가된 할 일은 빈 배열 */
+  /* 루틴 팩: 1.15.0에는 항목에 steps를 담지 않음 · 1.16.0부터 항목 steps는 빈 배열(원본에 단계가 없으면) */
   const sp = base();
   const rpk = L.saveRoutinePack(sp, { name: '팩', items: [{ title: '팩 할 일 1', category: 'health', priority: 'important' }, { title: '팩 할 일 2', category: 'home', priority: 'normal' }] });
   const recPack = ND.ROUTINE_PACKS[0];
   const addRec = L.addRoutinePack(sp, recPack.id, D2);
   const addMine = L.addMyRoutinePack(sp, rpk.pack.id, L.addDays(T, 2));
-  out.packs = { itemsHaveSteps: rpk.pack.items.some(x => Object.prototype.hasOwnProperty.call(x, 'steps')),
+  out.packs = { itemsHaveSteps: rpk.pack.items.some(x => Object.prototype.hasOwnProperty.call(x, 'steps') && !Array.isArray(x.steps)),
+    itemSteps: rpk.pack.items.map(x => (x.steps || []).length),
     recItemsHaveSteps: recPack.items.some(x => Object.prototype.hasOwnProperty.call(x, 'steps')),
     recAdded: addRec.added.length, mineAdded: addMine.added.length,
     recSteps: L.tasksForDate(sp, D2).map(t => t.steps.length),
@@ -560,9 +562,9 @@ def logic_checks(page):
         bad('회차 미루기 이상: %s' % op)
 
     pk = r['packs']
-    if (pk['itemsHaveSteps'] is False and pk['recItemsHaveSteps'] is False and pk['recAdded'] == 3 and pk['mineAdded'] == 2
+    if (pk['itemsHaveSteps'] is False and pk.get('itemSteps') == [0, 0] and pk['recItemsHaveSteps'] is False and pk['recAdded'] == 3 and pk['mineAdded'] == 2
             and all(n == 0 for n in pk['recSteps']) and all(n == 0 for n in pk['mineSteps']) and len(pk['recSteps']) == 3 and len(pk['mineSteps']) == 2):
-        ok('루틴 팩: 항목에 steps 없음 · 추천 3개/내 팩 2개 추가된 할 일은 빈 단계')
+        ok('루틴 팩: 단계 없는 원본 → 팩 항목 steps [] · 추천 3개/내 팩 2개 추가된 할 일은 빈 단계')
     else:
         bad('루틴 팩 처리 이상: %s' % pk)
 
@@ -1082,7 +1084,7 @@ def browser_checks():
         leg = page.evaluate("""() => { const s = ND.App.getState(); const t = s.tasks.find(x => x.title === '옛날 할 일');
           const r = Array.from(document.querySelectorAll('.task-list .task-row')).find(r => r.querySelector('.task-title').innerText === '옛날 할 일');
           return {steps: t.steps, chip: !!(r && r.querySelector('.task-steps-chip')), rows: s.tasks.length, ver: ND.APP.version}; }""")
-        if leg['steps'] == [] and leg['chip'] is False and leg['rows'] == 1 and leg['ver'] == '1.15.0':
+        if leg['steps'] == [] and leg['chip'] is False and leg['rows'] == 1 and leg['ver'] == '1.16.0':
             ok('구세이브(steps 없음) 새로고침: 빈 배열 마이그레이션 · 칩 없음 · 정상 렌더')
         else:
             bad('구세이브 화면 마이그레이션 이상: %s' % leg)
@@ -1283,10 +1285,10 @@ def dist_checks():
         nw = page.evaluate("""() => { const s = ND.App.getState(); const t = s.tasks.find(x => x.title === '단일 파일 새 할 일');
           const r = Array.from(document.querySelectorAll('.task-list .task-row')).find(x => x.querySelector('.task-title').innerText === '단일 파일 새 할 일');
           return {steps: t ? t.steps.map(x => x.text + ':' + x.done) : null, chip: r ? r.querySelector('.task-steps-chip').innerText.replace(/\\s+/g, '') : null}; }""")
-        if (info['ver'] == '1.15.0' and info['max'] == 10 and info['chip'] == '0/2' and after['count'] == '1/2' and after['steps'] == [True, False]
+        if (info['ver'] == '1.16.0' and info['max'] == 10 and info['chip'] == '0/2' and after['count'] == '1/2' and after['steps'] == [True, False]
                 and after['xp'] == info['xp'] and after['mod'] == '단계 체크' and nw['steps'] == ['단일 파일 새 단계:false'] and nw['chip'] == '0/1'
                 and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.15.0 · 칩 0/2 → 시트에서 단계 토글(1/2 · XP 그대로) → 새 할 일에 단계 추가 저장(0/1) · 오류 0 (assets 없이)')
+            ok('dist 단일 파일: 버전 1.16.0 · 칩 0/2 → 시트에서 단계 토글(1/2 · XP 그대로) → 새 할 일에 단계 추가 저장(0/1) · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / err %s %s' % (info, after, nw, derr[:2], dfail[:2]))
         b.close()

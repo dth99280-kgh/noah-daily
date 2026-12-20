@@ -391,6 +391,28 @@
       return { ok: true, steps: next, removed: list.length - next.length };
     },
 
+    /* 1.16.0 단계 순서 바꾸기 — dir: 'up' | 'down'. 원래 목록은 두고 새 배열을 돌려줍니다(처음/마지막이면 code:'edge') */
+    moveTaskStep: function (steps, id, dir) {
+      if (dir !== 'up' && dir !== 'down') return { ok: false, code: 'dir', error: '옮길 방향을 확인해 주세요.' };
+      var list = Logic.copySteps(steps);
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
+      if (idx < 0) return { ok: false, code: 'missing', error: '단계를 찾지 못했어요.' };
+      var to = idx + (dir === 'down' ? 1 : -1);
+      if (to < 0) return { ok: false, code: 'edge', error: '이미 첫 번째 단계예요.' };
+      if (to >= list.length) return { ok: false, code: 'edge', error: '이미 마지막 단계예요.' };
+      var tmp = list[idx]; list[idx] = list[to]; list[to] = tmp;
+      return { ok: true, steps: list, from: idx, to: to };
+    },
+
+    /* 1.16.0 팩·다른 할 일로 옮겨 담기용 단계 — 글자만 살리고 새 id·체크 해제(루틴 템플릿) */
+    freshSteps: function (steps) {
+      var list = Logic.cleanSteps(steps);
+      var out = [];
+      for (var i = 0; i < list.length; i++) out.push({ id: uid('st'), text: list[i].text, done: false });
+      return out;
+    },
+
     /* 할 일(반복 회차 포함)의 지금 단계 목록 — 회차는 rec.steps가 있으면 그것을, 없으면 반복 원본의 단계를 물려받습니다 */
     taskSteps: function (state, view) {
       if (!view) return [];
@@ -409,30 +431,59 @@
       return Logic.cleanSteps(t ? t.steps : (view.steps || []));
     },
 
-    /* 단계 완료 토글 — 상태에만 반영합니다(저장은 앱이 함). 원장·XP·별 포인트·업적은 건드리지 않습니다 */
-    toggleTaskStep: function (state, view, stepId) {
-      if (!view) return { ok: false, error: '할 일을 찾지 못했어요.' };
+    /* 1.16.0 할 일(회차 포함)의 단계 목록을 상태에 바로 반영 — 저장은 앱이 함. view가 없으면 false */
+    writeTaskSteps: function (state, view, steps) {
+      if (!view) return false;
       var now = new Date().toISOString();
-      var steps = Logic.taskSteps(state, view);
-      var idx = -1;
-      for (var i = 0; i < steps.length; i++) if (steps[i].id === stepId) { idx = i; break; }
-      if (idx < 0) return { ok: false, error: '단계를 찾지 못했어요.' };
-      steps[idx].done = !steps[idx].done;
-
+      var clean = Logic.cleanSteps(steps);
       if (view.isOccurrence) {
         var rec = state.occurrences[view.id] || {
           id: view.id, seriesId: view.seriesId, date: view.date, done: false, doneAt: null,
           skipped: false, createdAt: now
         };
-        rec.steps = steps;
+        rec.steps = clean;
         state.occurrences[view.id] = rec;
-      } else {
-        var t = Logic.findTask(state, view.id);
-        if (!t) return { ok: false, error: '할 일을 찾지 못했어요.' };
-        t.steps = steps;
-        t.updatedAt = now;
+        return true;
       }
+      var t = Logic.findTask(state, view.id);
+      if (!t) return false;
+      t.steps = clean;
+      t.updatedAt = now;
+      return true;
+    },
+
+    /* 단계 완료 토글 — 상태에만 반영합니다(저장은 앱이 함). 원장·XP·별 포인트·업적은 건드리지 않습니다 */
+    toggleTaskStep: function (state, view, stepId) {
+      if (!view) return { ok: false, error: '할 일을 찾지 못했어요.' };
+      var steps = Logic.taskSteps(state, view);
+      var idx = -1;
+      for (var i = 0; i < steps.length; i++) if (steps[i].id === stepId) { idx = i; break; }
+      if (idx < 0) return { ok: false, error: '단계를 찾지 못했어요.' };
+      steps[idx].done = !steps[idx].done;
+      if (!Logic.writeTaskSteps(state, view, steps)) return { ok: false, error: '할 일을 찾지 못했어요.' };
       return { ok: true, step: steps[idx], done: steps[idx].done, steps: steps, stats: Logic.stepStats(steps) };
+    },
+
+    /* 1.16.0 단계 체크 시트에서 바로 추가 — 상태에 반영(저장은 앱이 함). 실패하면 code:'empty' | 'max' | 'missing' */
+    addStepToTask: function (state, view, text) {
+      if (!view) return { ok: false, code: 'missing', error: '할 일을 찾지 못했어요.' };
+      var res = Logic.addTaskStep(Logic.taskSteps(state, view), text);
+      if (!res.ok) return res;
+      if (!Logic.writeTaskSteps(state, view, res.steps)) return { ok: false, code: 'missing', error: '할 일을 찾지 못했어요.' };
+      var steps = Logic.taskSteps(state, view);
+      var step = res.step;
+      for (var i = 0; i < steps.length; i++) if (steps[i].id === res.step.id) { step = steps[i]; break; }
+      return { ok: true, step: step, steps: steps, stats: Logic.stepStats(steps) };
+    },
+
+    /* 1.16.0 단계 체크 시트에서 바로 빼기 — 상태에 반영(저장은 앱이 함) */
+    removeStepFromTask: function (state, view, stepId) {
+      if (!view) return { ok: false, code: 'missing', error: '할 일을 찾지 못했어요.' };
+      var res = Logic.removeTaskStep(Logic.taskSteps(state, view), stepId);
+      if (!res.ok) return res;
+      if (!Logic.writeTaskSteps(state, view, res.steps)) return { ok: false, code: 'missing', error: '할 일을 찾지 못했어요.' };
+      var steps = Logic.taskSteps(state, view);
+      return { ok: true, steps: steps, removed: res.removed, stats: Logic.stepStats(steps) };
     },
 
     /* ── 할 일 저장/수정/삭제 ───────────────────────── */
@@ -1499,7 +1550,7 @@
         if (existing[nk]) { skipped.push(it.title); return; }
         var res = Logic.saveTask(state, {
           title: it.title, date: dateKey, time: it.time || '', priority: it.priority || 'normal',
-          category: it.category || 'etc', memo: '', notify: false, repeat: null
+          category: it.category || 'etc', memo: '', notify: false, repeat: null, steps: Logic.freshSteps(it.steps || [])
         });
         if (res.ok) { added.push(it.title); existing[nk] = true; }
       });
@@ -1527,7 +1578,7 @@
       return null;
     },
 
-    /* 항목 정리: 빈 제목은 버리고, 제목 공백 정리·최대 60자, 카테고리·중요도는 아는 값만 */
+    /* 항목 정리: 빈 제목은 버리고, 제목 공백 정리·최대 60자, 카테고리·중요도는 아는 값만 · 1.16.0: steps도 담기(체크 해제·새 id) */
     routinePackCleanItems: function (items) {
       var out = [];
       (Array.isArray(items) ? items : []).forEach(function (it) {
@@ -1535,7 +1586,7 @@
         var title = String(it.title == null ? '' : it.title).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_TITLE_MAX);
         if (!title) return;
         var pr = ['normal', 'important', 'hard'].indexOf(it.priority) >= 0 ? it.priority : 'normal';
-        out.push({ title: title, category: ND.categoryById(it.category).id, priority: pr });
+        out.push({ title: title, category: ND.categoryById(it.category).id, priority: pr, steps: Logic.freshSteps(it.steps) });
       });
       return out;
     },
@@ -1607,7 +1658,7 @@
         if (!nk || existing[nk]) { skipped.push(it.title); return; }
         var res = Logic.saveTask(state, {
           title: it.title, date: dateKey, time: '', priority: it.priority || 'normal',
-          category: it.category || 'etc', memo: '', notify: false, repeat: null
+          category: it.category || 'etc', memo: '', notify: false, repeat: null, steps: Logic.freshSteps(it.steps || [])
         });
         if (res.ok) { added.push(it.title); existing[nk] = true; }
         else skipped.push(it.title);

@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.15.0',
+    version: '1.16.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -664,7 +664,7 @@
   ND.ROUTINE_PACK_NAME_MAX = 20;
   ND.ROUTINE_PACK_TITLE_MAX = 60;
 
-  /* 할 일 하위 체크리스트 (1.15.0) — 할 일마다 steps: [{ id, text, done }] 0~10개 · 글자 최대 60자 */
+  /* 할 일 하위 체크리스트 (1.15.0 · 순서 바꾸기·팩 단계 담기 1.16.0) — 할 일마다 steps: [{ id, text, done }] 0~10개 · 글자 최대 60자 */
   ND.TASK_STEPS_MAX = 10;
   ND.TASK_STEP_TEXT_MAX = 60;
 
@@ -743,7 +743,7 @@
       goals: [],           // 2027 목표 (최대 ND.GOAL_LIMIT개)
       roomPresets: [],     // 1.10.0 내 방 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, room, createdAt, updatedAt }
       outfitPresets: [],   // 1.10.0 내 코디 프리셋 (최대 ND.PRESET_LIMIT개) — { id, name, equipped, createdAt, updatedAt }
-      routinePacks: [],    // 1.14.0 내 루틴 팩 (최대 ND.ROUTINE_PACK_LIMIT개) — { id, name, items: [{ title, category, priority }], createdAt, updatedAt }
+      routinePacks: [],    // 1.14.0 내 루틴 팩 (최대 ND.ROUTINE_PACK_LIMIT개) — { id, name, items: [{ title, category, priority, steps }], createdAt, updatedAt } · 1.16.0: 항목에 steps 담기
       logs: {},          // date -> { mood, note, updatedAt }
       ledger: {},        // 보상 지급 원장 (중복 지급 방지)
       achievements: {},  // id -> { at, seen }

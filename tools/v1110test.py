@@ -121,13 +121,13 @@ def static_checks():
     items = read_items()
     furn = read_furn()
 
-    if "version: '1.15.0'" in data:
-        ok('앱 버전 1.15.0')
+    if "version: '1.16.0'" in data:
+        ok('앱 버전 1.16.0')
     else:
-        bad('data.js 버전이 1.15.0이 아님')
+        bad('data.js 버전이 1.16.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.15.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.15.0-1')
+    if m and m.group(1) == 'noah-daily-v1.16.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.16.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     miss_sw = [it['art'] for it in items if ('./assets/wearables/%s.webp' % it['art']) not in sw]
@@ -194,8 +194,8 @@ def static_checks():
     else:
         bad('README.md 1.11.0 반영 부족')
 
-    if "version: '1.15.0'" in dist:
-        ok('dist 단일 파일 1.15.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
+    if "version: '1.16.0'" in dist:
+        ok('dist 단일 파일 1.16.0 (%.1fKB)' % (os.path.getsize(dist_path) / 1024))
     else:
         bad('dist 버전이 1.11.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
@@ -482,8 +482,8 @@ def browser_checks():
         page.goto(base + 'index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.15.0':
-            ok('실행 중 앱 버전 1.15.0')
+        if ver == '1.16.0':
+            ok('실행 중 앱 버전 1.16.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -933,7 +933,7 @@ def browser_checks():
           return {ok: true, n: imgs.length, allData: hrefs.every(h => h.indexOf('data:image/webp;base64,') === 0), loaded: loaded.every(Boolean),
                   ver: ND.APP.version, wear: svg.querySelectorAll('image.wear-art').length, bg: !!svg.querySelector('image.room-bg')};
         }""")
-        if d.get('ok') and d['allData'] and d['loaded'] and d['ver'] == '1.15.0' and d['wear'] == 4 and d['bg'] and not derr and not dfail:
+        if d.get('ok') and d['allData'] and d['loaded'] and d['ver'] == '1.16.0' and d['wear'] == 4 and d['bg'] and not derr and not dfail:
             ok('dist 단일 파일(assets 없이): 방·가구·캐릭터·착용 %d장 모두 data URI 로드 · 버전 1.11.0 · 오류 0' % d['n'])
         else:
             bad('dist 이상: %s err=%s fail=%s' % (d, derr[:2], dfail[:2]))

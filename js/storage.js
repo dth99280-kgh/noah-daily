@@ -489,7 +489,7 @@
         warnings.push('코디 프리셋 목록 형식이 맞지 않아 비웠어요.');
       }
 
-      /* 1.14.0 내 루틴 팩 — 최대 ND.ROUTINE_PACK_LIMIT개 · 항목 2~8개(빈 제목 제외) · 이름 최대 20자 */
+      /* 1.14.0 내 루틴 팩 — 최대 ND.ROUTINE_PACK_LIMIT개 · 항목 2~8개(빈 제목 제외) · 이름 최대 20자 · 1.16.0: 항목 steps(체크 해제 상태로 정리) */
       if (Array.isArray(raw.routinePacks)) {
         var routinePackIds = {};
         raw.routinePacks.slice(0, 20).forEach(function (p) {
@@ -504,10 +504,12 @@
               if (packItems.length >= ND.ROUTINE_PACK_ITEMS_MAX || !isObj(it)) return;
               var itTitle = asStr(it.title).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_TITLE_MAX);
               if (!itTitle) return;
+              var itSteps = sanitizeSteps(it.steps).map(function (s) { return { id: s.id, text: s.text, done: false }; });
               packItems.push({
                 title: itTitle,
                 category: ND.categoryById(asStr(it.category, 'etc')).id,
-                priority: ['normal', 'important', 'hard'].indexOf(it.priority) >= 0 ? it.priority : 'normal'
+                priority: ['normal', 'important', 'hard'].indexOf(it.priority) >= 0 ? it.priority : 'normal',
+                steps: itSteps
               });
             });
           }
