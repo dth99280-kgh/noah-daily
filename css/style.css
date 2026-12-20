@@ -3325,3 +3325,20 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+
+/* ── 1.13.0: 내 방 자랑 카드 ─────────────────────────────────────── */
+/* 「방 꾸미기」 맨 위 입구 — 이번 달 리포트 입구(.month-link)와 같은 결, 부제는 줄바꿈 허용 */
+.room-card-link .week-link__sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+}
+.room-card-link .week-link__title { font-size: 14px; }
+
+/* 모달 하단 버튼은 한 줄 유지 — 320에서 「닫기 · 공유 · PNG 저장」 3개가 있어도 줄바꿈 없이 */
+.modal__foot .btn { white-space: nowrap; }
+@media (max-width: 360px) {
+  .modal__foot { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .modal__foot .btn { padding: 0 8px; font-size: 13px; }
+}

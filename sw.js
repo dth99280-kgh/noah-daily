@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const VERSION = 'noah-daily-v1.12.0-1';
+const VERSION = 'noah-daily-v1.13.0-1';
 const SHELL = [
   './',
   './index.html',

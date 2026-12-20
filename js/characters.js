@@ -966,7 +966,7 @@
   }
 
   /* ── 가구 (1.7.0 픽셀 도트 스프라이트 — tools/make_furniture_art_pixel.py로 구운 40종) ── */
-  function furnitureMarkup(slot, itemId, uids, G) {
+  function furnitureMarkup(slot, itemId, uids, G, embed) {
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
@@ -981,7 +981,7 @@
     var fshadow = u ? 'fill="url(#' + u + 'fshadow)"' : 'fill="#7A5640" opacity="0.24"';
     var s = '<g class="furn fd-' + slot + '" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' +
       '<ellipse cx="' + (x + w * 0.5).toFixed(1) + '" cy="' + (y + h - 8).toFixed(1) + '" rx="' + (w * 0.34).toFixed(1) + '" ry="5.5" ' + fshadow + ' stroke="none"/>' +
-      '<image class="furn-art" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(furnArtSrc(it.art)) + '"/>' +
+      '<image class="furn-art" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(furnArtSrc(it.art, embed)) + '"/>' +
       '</g>';
     return s;
   }
@@ -1014,8 +1014,10 @@
       '<stop offset="60%" stop-color="' + def.accent + '" stop-opacity="0.08"/>' +
       '<stop offset="100%" stop-color="' + def.accent + '" stop-opacity="0"/></radialGradient>';
 
-    /* 1) 쿼터뷰 방 배경 (1.11.0: 매끄러운 치비 셀 애니 일러스트 9종 — 픽셀 고정 렌더링 없음) */
-    s += '<image class="room-bg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(roomArtSrc(bg.artId)) + '"/>';
+    /* 1) 쿼터뷰 방 배경 (1.11.0: 매끄러운 치비 셀 애니 일러스트 9종 — 픽셀 고정 렌더링 없음)
+     * opts.embed(1.13.0): 내 방 자랑 카드처럼 SVG를 이미지로 구워 캔버스에 그릴 때는 data URI로 넣습니다. */
+    var embed = !!opts.embed;
+    s += '<image class="room-bg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(roomArtSrc(bg.artId, embed)) + '"/>';
     /* 테마 벽·바닥 색을 은은하게 덧입혀 배경별 톤 통일 */
     s += '<g pointer-events="none">' +
       '<polygon points="' + ptsStr(polys.faceL) + '" fill="url(#' + u + 'wall)" opacity="' + (isNight ? '0.16' : '0.10') + '"/>' +
@@ -1035,7 +1037,7 @@
     /* 6) 가구 6슬롯 — 터치 시 반응용 그룹 + 겹치지 않는 히트 박스 */
     function furniHit(slot) {
       var itemId = room[slot];
-      var inner = furnitureMarkup(slot, itemId, u, G);
+      var inner = furnitureMarkup(slot, itemId, u, G, embed);
       if (!opts.interactive || !itemId) return inner;
       var item = ND.itemById(itemId);
       var slotInfo = null;
@@ -1065,7 +1067,8 @@
         expression: expression,
         pose: pose,
         equipped: state.inventory.equipped,
-        reduced: opts.reduced
+        reduced: opts.reduced,
+        embed: embed
       }) +
       '</g>';
     if (opts.interactive) {
@@ -1268,6 +1271,38 @@
     return imgPromise;
   }
 
+  /* 1.13.0: 내 방 자랑 카드용 — 현재 방 배경·가구 6칸 + 캐릭터·착용 아이템을 data URI로 받아 둡니다.
+   * (SVG를 이미지로 구워 캔버스에 그리는 공유 카드에서는 상대 경로 이미지를 읽지 못함) */
+  var ROOM_FURN_SLOTS = ['light', 'decorA', 'bed', 'desk', 'chair', 'decorB'];
+  function ensureRoomImages(state) {
+    var eq = state && state.inventory ? state.inventory.equipped : null;
+    var cid = state && state.profile ? state.profile.characterId : null;
+    var base = ensureCharImages(eq, cid);
+    var room = (state && state.inventory && state.inventory.room) || {};
+    var tasks = [];
+    var bgItem = ND.itemById(room.background || 'bg_room');
+    var bgKey = BG_ART_KEYS[(bgItem && bgItem.art) || 'room'] || 'bg_room';
+    if (!(ND.ROOM_IMAGES && ND.ROOM_IMAGES[bgKey])) {
+      tasks.push(fetchDataUri('assets/rooms/' + bgKey + '.webp').then(function (d) {
+        if (d) { ND.ROOM_IMAGES = ND.ROOM_IMAGES || {}; ND.ROOM_IMAGES[bgKey] = d; }
+      }));
+    }
+    ROOM_FURN_SLOTS.forEach(function (slot) {
+      var iid = room[slot];
+      if (!iid) return;
+      var it = ND.itemById(iid);
+      if (!it || !it.art) return;
+      if (ND.FURN_IMAGES && ND.FURN_IMAGES[it.art]) return;
+      tasks.push(fetchDataUri('assets/furniture/' + it.art + '.webp').then(function (d) {
+        if (d) { ND.FURN_IMAGES = ND.FURN_IMAGES || {}; ND.FURN_IMAGES[it.art] = d; }
+      }));
+    });
+    if (tasks.length) {
+      imgPromise = imgPromise.then(function () { return Promise.all(tasks); }).then(function () { return true; });
+    }
+    return base.then(function () { return imgPromise; });
+  }
+
   /* ── 화면용 헬퍼 ───────────────────────────────────── */
   ND.Art = {
     figure: figure,
@@ -1278,6 +1313,7 @@
     itemPreview: itemPreview,
     charArtSrc: charArtSrc,
     ensureCharImages: ensureCharImages,
+    ensureRoomImages: ensureRoomImages,
     charArt: CHAR_ART,
     roomArtSrc: roomArtSrc,
     furnArtSrc: furnArtSrc,

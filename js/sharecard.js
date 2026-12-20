@@ -538,6 +538,168 @@
     return 'noah-daily-month-' + r.year + '-' + ('0' + (r.month + 1)).slice(-2) + '.png';
   }
 
+  /* 1.13.0: 내 방 자랑 카드 PNG (오늘의 달성·이번 달 카드와 같은 SVG→캔버스 흐름) */
+  function roomPng(state, cb) {
+    var ready = (ND.Art && ND.Art.ensureRoomImages)
+      ? ND.Art.ensureRoomImages(state)
+      : (ND.Art && ND.Art.ensureCharImages
+          ? ND.Art.ensureCharImages(state && state.inventory ? state.inventory.equipped : null,
+              state && state.profile ? state.profile.characterId : null)
+          : Promise.resolve(true));
+    var promise = ready.then(function () {
+      return new Promise(function (resolve, reject) {
+        var svg;
+        try { svg = buildRoom(state); } catch (e) { reject(e); return; }
+        rasterize(svg, function (err, canvas) {
+          if (err) { reject(err); return; }
+          var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
+          function okBlob(blob) {
+            info.blob = blob;
+            info.bytes = blob ? blob.size : 0;
+            try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
+            resolve(info);
+          }
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
+          } else {
+            okBlob(null);
+            info.dataUrl = canvas.toDataURL('image/png');
+          }
+        });
+      });
+    });
+    if (cb) {
+      promise.then(function (r) { cb(null, r); }, function (e) { cb(e); });
+    }
+    return promise;
+  }
+
+  function roomFileName(state) {
+    return 'noah-daily-room-' + String(ND.Logic.todayKey()).replace(/-/g, '') + '.png';
+  }
+
+  /* ── 1.13.0 내 방 자랑 카드 (1080×1440) ────────────────── */
+  var ROOM_FURN_SLOTS = ['light', 'decorA', 'bed', 'desk', 'chair', 'decorB'];
+
+  /* 방 테마 세트가 지금 방에 그대로 적용돼 있으면 그 세트(없으면 null) */
+  function activeRoomSet(state) {
+    var sets = ND.ROOM_SETS || [];
+    for (var i = 0; i < sets.length; i++) {
+      var st = ND.Logic.roomSetStatus(state, sets[i].id);
+      if (st && st.active) return sets[i];
+    }
+    return null;
+  }
+
+  function roomStats(state) {
+    var L = ND.Logic;
+    var t = L.todayKey();
+    var d = L.parseKey(t);
+    var lv = ND.levelInfo(state.progress.xp);
+    var ch = ND.characterById(state.profile.characterId);
+    var room = (state.inventory && state.inventory.room) || {};
+    var furnCount = 0, furnNames = [];
+    ROOM_FURN_SLOTS.forEach(function (slot) {
+      var iid = room[slot];
+      if (!iid) return;
+      var it = ND.itemById(iid);
+      if (!it) return;
+      furnCount++;
+      furnNames.push(it.name);
+    });
+    var theme = activeRoomSet(state);
+    var bgItem = ND.itemById(room.background || 'bg_room');
+    var wpItem = ND.itemById(room.wallpaper || 'wp_cream');
+    var flItem = ND.itemById(room.floor || 'fl_wood');
+    var eq = (state.inventory && state.inventory.equipped) || {};
+    var wearCount = 0;
+    ['hat', 'glasses', 'top', 'accessory'].forEach(function (k) { if (eq[k]) wearCount++; });
+    return {
+      key: t,
+      shortDate: d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2),
+      dateLabel: d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ND.WEEKDAYS_FULL[L.weekdayOf(t)],
+      characterId: ch.id,
+      species: ch.species,
+      characterName: state.profile.characterName || ch.defaultName,
+      level: lv.level,
+      themeId: theme ? theme.id : '',
+      themeName: theme ? theme.name : '',
+      hasTheme: !!theme,
+      bgName: bgItem ? bgItem.name : '아늑한 방',
+      wallpaperName: wpItem ? wpItem.name : '',
+      floorName: flItem ? flItem.name : '',
+      roomLabel: theme ? theme.name : (bgItem ? bgItem.name : '아늑한 방'),
+      furnCount: furnCount,
+      furnNames: furnNames,
+      wearCount: wearCount
+    };
+  }
+
+  /* 방 무대(ND.Art.roomSvg)를 카드 안에 그대로 옮겨 담습니다.
+   * 카드 SVG는 이미지로 구워 캔버스에 그리므로 embed:true 로 배경·가구·캐릭터를 data URI로 넣습니다. */
+  function buildRoom(state) {
+    var s = roomStats(state);
+    var pal = paletteOf(state);
+    var l = pal.light;
+    var brand = l.brand, strong = l.strong, soft = l.soft, tint = l.tint, ink = l.ink;
+    var uid = 'rm' + Math.random().toString(36).slice(2, 8);
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(FONT) + '">');
+    out.push('<defs>' +
+      '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFDFA"/>' +
+      '<stop offset="52%" stop-color="#FFF9F3"/>' +
+      '<stop offset="100%" stop-color="' + tint + '"/>' +
+      '</linearGradient>' +
+      '</defs>');
+
+    /* 배경 */
+    out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'bg)"/>');
+    out.push('<circle cx="985" cy="70" r="215" fill="' + soft + '" opacity="0.55"/>');
+    out.push('<circle cx="60" cy="1345" r="180" fill="' + soft + '" opacity="0.5"/>');
+    out.push('<circle cx="1010" cy="1230" r="86" fill="' + brand + '" opacity="0.10"/>');
+    out.push('<rect x="26" y="26" width="' + (W - 52) + '" height="' + (H - 52) + '" rx="46" fill="none" stroke="' + brand + '" stroke-opacity="0.20" stroke-width="3"/>');
+
+    /* 상단 브랜드 · 날짜 */
+    out.push('<rect x="' + PAD + '" y="72" width="252" height="56" rx="28" fill="' + brand + '"/>');
+    out.push('<text x="' + (PAD + 126) + '" y="110" font-size="27" font-weight="700" fill="' + l.onBrand + '" text-anchor="middle" letter-spacing="1.5">NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="110" font-size="26" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + esc(s.shortDate) + '</text>');
+
+    out.push('<text x="' + PAD + '" y="228" font-size="66" font-weight="800" fill="' + INK + '" letter-spacing="-1">내 방</text>');
+    out.push('<text x="' + PAD + '" y="274" font-size="27" font-weight="600" fill="' + MUTE + '">' + esc(s.dateLabel) + '</text>');
+
+    /* 방 무대 (320×300 비율 유지 — 936×877.5) */
+    var panelY = 308;
+    var panelH = Math.round(INNER * 300 / 320 * 10) / 10;
+    out.push('<rect x="' + PAD + '" y="' + (panelY + 10) + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="' + ink + '" opacity="0.06"/>');
+    out.push('<clipPath id="' + uid + 'roomclip"><rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44"/></clipPath>');
+    var room = ND.Art.roomSvg(state, { expression: 'happy', pose: 'idle', reduced: true, embed: true });
+    room = room.replace('<svg ', '<svg x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" ');
+    out.push('<g clip-path="url(#' + uid + 'roomclip)">' + room + '</g>');
+    out.push('<rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="none" stroke="' + brand + '" stroke-opacity="0.22" stroke-width="2.5"/>');
+
+    /* 정보 패널: 노아 이름·Lv·캐릭터 종 + 방 테마(배경) 이름 */
+    var infoY = panelY + panelH + 18;     /* 1203.5 */
+    var infoH = 116;
+    out.push('<rect x="' + PAD + '" y="' + (infoY + 8) + '" width="' + INNER + '" height="' + infoH + '" rx="32" fill="' + ink + '" opacity="0.05"/>');
+    out.push('<rect x="' + PAD + '" y="' + infoY + '" width="' + INNER + '" height="' + infoH + '" rx="32" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + (PAD + 32) + '" y="' + (infoY + 52) + '" font-size="42" font-weight="800" fill="' + INK + '">' + esc(clip(s.characterName, 10)) + '</text>');
+    out.push('<text x="' + (PAD + 32) + '" y="' + (infoY + 94) + '" font-size="26" font-weight="600" fill="' + MUTE + '">' +
+      '<tspan font-weight="800" fill="' + strong + '">Lv.' + s.level + '</tspan> · ' + esc(s.species) + '</text>');
+    var pillW = 280, pillH = 48;
+    var pillX = W - PAD - 28 - pillW, pillY = infoY + Math.round((infoH - pillH) / 2);
+    out.push('<rect x="' + pillX + '" y="' + pillY + '" width="' + pillW + '" height="' + pillH + '" rx="24" fill="' + soft + '"/>');
+    out.push('<text x="' + (pillX + pillW / 2) + '" y="' + (pillY + 33) + '" font-size="24" font-weight="800" fill="' + ink + '" text-anchor="middle">' + esc(clip(s.roomLabel, 10)) + '</text>');
+
+    /* 푸터 */
+    out.push('<line x1="' + PAD + '" y1="1342" x2="' + (W - PAD) + '" y2="1342" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + PAD + '" y="1384" font-size="25" font-weight="700" fill="' + strong + '">오늘도 한 걸음, NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="1384" font-size="20" font-weight="600" fill="' + MUTE + '" text-anchor="end">dth99280-kgh.github.io/noah-daily</text>');
+
+    out.push('</svg>');
+    return out.join('');
+  }
+
   /* 기기 공유 시트가 파일 공유를 지원하는지 */
   function canSystemShare() {
     try {
@@ -563,6 +725,23 @@
     });
   }
 
+  /* 1.13.0: 내 방 자랑 카드 기기 공유 시트 */
+  function roomSystemShare(state) {
+    return roomPng(state).then(function (info) {
+      var blob = info.blob;
+      if (!blob && info.dataUrl) {
+        var parts = info.dataUrl.split(',');
+        var bin = atob(parts[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        blob = new Blob([arr], { type: 'image/png' });
+      }
+      if (!blob) throw new Error('공유할 이미지를 만들지 못했어요.');
+      var file = new File([blob], roomFileName(state), { type: 'image/png' });
+      return navigator.share({ files: [file], title: 'NOAH Daily — 내 방' });
+    });
+  }
+
   ND.ShareCard = {
     WIDTH: W,
     HEIGHT: H,
@@ -576,6 +755,12 @@
     monthStats: monthStats,
     buildMonth: buildMonth,
     monthPng: monthPng,
-    monthFileName: monthFileName
+    monthFileName: monthFileName,
+    roomStats: roomStats,
+    activeRoomSet: activeRoomSet,
+    buildRoom: buildRoom,
+    roomPng: roomPng,
+    roomFileName: roomFileName,
+    roomSystemShare: roomSystemShare
   };
 })();

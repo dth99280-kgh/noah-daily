@@ -3343,6 +3343,23 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   overflow-wrap: anywhere;
 }
 
+/* ── 1.13.0: 내 방 자랑 카드 ─────────────────────────────────────── */
+/* 「방 꾸미기」 맨 위 입구 — 이번 달 리포트 입구(.month-link)와 같은 결, 부제는 줄바꿈 허용 */
+.room-card-link .week-link__sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+}
+.room-card-link .week-link__title { font-size: 14px; }
+
+/* 모달 하단 버튼은 한 줄 유지 — 320에서 「닫기 · 공유 · PNG 저장」 3개가 있어도 줄바꿈 없이 */
+.modal__foot .btn { white-space: nowrap; }
+@media (max-width: 360px) {
+  .modal__foot { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .modal__foot .btn { padding: 0 8px; font-size: 13px; }
+}
+
 </style>
 </head>
 <body>
@@ -3451,7 +3468,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.12.0',
+    version: '1.13.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -8161,7 +8178,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   }
 
   /* ── 가구 (1.7.0 픽셀 도트 스프라이트 — tools/make_furniture_art_pixel.py로 구운 40종) ── */
-  function furnitureMarkup(slot, itemId, uids, G) {
+  function furnitureMarkup(slot, itemId, uids, G, embed) {
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
@@ -8176,7 +8193,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     var fshadow = u ? 'fill="url(#' + u + 'fshadow)"' : 'fill="#7A5640" opacity="0.24"';
     var s = '<g class="furn fd-' + slot + '" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' +
       '<ellipse cx="' + (x + w * 0.5).toFixed(1) + '" cy="' + (y + h - 8).toFixed(1) + '" rx="' + (w * 0.34).toFixed(1) + '" ry="5.5" ' + fshadow + ' stroke="none"/>' +
-      '<image class="furn-art" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(furnArtSrc(it.art)) + '"/>' +
+      '<image class="furn-art" x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" width="' + w.toFixed(2) + '" height="' + h.toFixed(2) + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(furnArtSrc(it.art, embed)) + '"/>' +
       '</g>';
     return s;
   }
@@ -8209,8 +8226,10 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       '<stop offset="60%" stop-color="' + def.accent + '" stop-opacity="0.08"/>' +
       '<stop offset="100%" stop-color="' + def.accent + '" stop-opacity="0"/></radialGradient>';
 
-    /* 1) 쿼터뷰 방 배경 (1.11.0: 매끄러운 치비 셀 애니 일러스트 9종 — 픽셀 고정 렌더링 없음) */
-    s += '<image class="room-bg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(roomArtSrc(bg.artId)) + '"/>';
+    /* 1) 쿼터뷰 방 배경 (1.11.0: 매끄러운 치비 셀 애니 일러스트 9종 — 픽셀 고정 렌더링 없음)
+     * opts.embed(1.13.0): 내 방 자랑 카드처럼 SVG를 이미지로 구워 캔버스에 그릴 때는 data URI로 넣습니다. */
+    var embed = !!opts.embed;
+    s += '<image class="room-bg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="pointer-events:none" href="' + esc(roomArtSrc(bg.artId, embed)) + '"/>';
     /* 테마 벽·바닥 색을 은은하게 덧입혀 배경별 톤 통일 */
     s += '<g pointer-events="none">' +
       '<polygon points="' + ptsStr(polys.faceL) + '" fill="url(#' + u + 'wall)" opacity="' + (isNight ? '0.16' : '0.10') + '"/>' +
@@ -8230,7 +8249,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     /* 6) 가구 6슬롯 — 터치 시 반응용 그룹 + 겹치지 않는 히트 박스 */
     function furniHit(slot) {
       var itemId = room[slot];
-      var inner = furnitureMarkup(slot, itemId, u, G);
+      var inner = furnitureMarkup(slot, itemId, u, G, embed);
       if (!opts.interactive || !itemId) return inner;
       var item = ND.itemById(itemId);
       var slotInfo = null;
@@ -8260,7 +8279,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
         expression: expression,
         pose: pose,
         equipped: state.inventory.equipped,
-        reduced: opts.reduced
+        reduced: opts.reduced,
+        embed: embed
       }) +
       '</g>';
     if (opts.interactive) {
@@ -8463,6 +8483,38 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     return imgPromise;
   }
 
+  /* 1.13.0: 내 방 자랑 카드용 — 현재 방 배경·가구 6칸 + 캐릭터·착용 아이템을 data URI로 받아 둡니다.
+   * (SVG를 이미지로 구워 캔버스에 그리는 공유 카드에서는 상대 경로 이미지를 읽지 못함) */
+  var ROOM_FURN_SLOTS = ['light', 'decorA', 'bed', 'desk', 'chair', 'decorB'];
+  function ensureRoomImages(state) {
+    var eq = state && state.inventory ? state.inventory.equipped : null;
+    var cid = state && state.profile ? state.profile.characterId : null;
+    var base = ensureCharImages(eq, cid);
+    var room = (state && state.inventory && state.inventory.room) || {};
+    var tasks = [];
+    var bgItem = ND.itemById(room.background || 'bg_room');
+    var bgKey = BG_ART_KEYS[(bgItem && bgItem.art) || 'room'] || 'bg_room';
+    if (!(ND.ROOM_IMAGES && ND.ROOM_IMAGES[bgKey])) {
+      tasks.push(fetchDataUri('assets/rooms/' + bgKey + '.webp').then(function (d) {
+        if (d) { ND.ROOM_IMAGES = ND.ROOM_IMAGES || {}; ND.ROOM_IMAGES[bgKey] = d; }
+      }));
+    }
+    ROOM_FURN_SLOTS.forEach(function (slot) {
+      var iid = room[slot];
+      if (!iid) return;
+      var it = ND.itemById(iid);
+      if (!it || !it.art) return;
+      if (ND.FURN_IMAGES && ND.FURN_IMAGES[it.art]) return;
+      tasks.push(fetchDataUri('assets/furniture/' + it.art + '.webp').then(function (d) {
+        if (d) { ND.FURN_IMAGES = ND.FURN_IMAGES || {}; ND.FURN_IMAGES[it.art] = d; }
+      }));
+    });
+    if (tasks.length) {
+      imgPromise = imgPromise.then(function () { return Promise.all(tasks); }).then(function () { return true; });
+    }
+    return base.then(function () { return imgPromise; });
+  }
+
   /* ── 화면용 헬퍼 ───────────────────────────────────── */
   ND.Art = {
     figure: figure,
@@ -8473,6 +8525,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     itemPreview: itemPreview,
     charArtSrc: charArtSrc,
     ensureCharImages: ensureCharImages,
+    ensureRoomImages: ensureRoomImages,
     charArt: CHAR_ART,
     roomArtSrc: roomArtSrc,
     furnArtSrc: furnArtSrc,
@@ -9036,6 +9089,168 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     return 'noah-daily-month-' + r.year + '-' + ('0' + (r.month + 1)).slice(-2) + '.png';
   }
 
+  /* 1.13.0: 내 방 자랑 카드 PNG (오늘의 달성·이번 달 카드와 같은 SVG→캔버스 흐름) */
+  function roomPng(state, cb) {
+    var ready = (ND.Art && ND.Art.ensureRoomImages)
+      ? ND.Art.ensureRoomImages(state)
+      : (ND.Art && ND.Art.ensureCharImages
+          ? ND.Art.ensureCharImages(state && state.inventory ? state.inventory.equipped : null,
+              state && state.profile ? state.profile.characterId : null)
+          : Promise.resolve(true));
+    var promise = ready.then(function () {
+      return new Promise(function (resolve, reject) {
+        var svg;
+        try { svg = buildRoom(state); } catch (e) { reject(e); return; }
+        rasterize(svg, function (err, canvas) {
+          if (err) { reject(err); return; }
+          var info = { width: W, height: H, dataUrl: '', bytes: 0, blob: null };
+          function okBlob(blob) {
+            info.blob = blob;
+            info.bytes = blob ? blob.size : 0;
+            try { info.dataUrl = canvas.toDataURL('image/png'); } catch (e2) { info.dataUrl = ''; }
+            resolve(info);
+          }
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) { okBlob(blob); }, 'image/png');
+          } else {
+            okBlob(null);
+            info.dataUrl = canvas.toDataURL('image/png');
+          }
+        });
+      });
+    });
+    if (cb) {
+      promise.then(function (r) { cb(null, r); }, function (e) { cb(e); });
+    }
+    return promise;
+  }
+
+  function roomFileName(state) {
+    return 'noah-daily-room-' + String(ND.Logic.todayKey()).replace(/-/g, '') + '.png';
+  }
+
+  /* ── 1.13.0 내 방 자랑 카드 (1080×1440) ────────────────── */
+  var ROOM_FURN_SLOTS = ['light', 'decorA', 'bed', 'desk', 'chair', 'decorB'];
+
+  /* 방 테마 세트가 지금 방에 그대로 적용돼 있으면 그 세트(없으면 null) */
+  function activeRoomSet(state) {
+    var sets = ND.ROOM_SETS || [];
+    for (var i = 0; i < sets.length; i++) {
+      var st = ND.Logic.roomSetStatus(state, sets[i].id);
+      if (st && st.active) return sets[i];
+    }
+    return null;
+  }
+
+  function roomStats(state) {
+    var L = ND.Logic;
+    var t = L.todayKey();
+    var d = L.parseKey(t);
+    var lv = ND.levelInfo(state.progress.xp);
+    var ch = ND.characterById(state.profile.characterId);
+    var room = (state.inventory && state.inventory.room) || {};
+    var furnCount = 0, furnNames = [];
+    ROOM_FURN_SLOTS.forEach(function (slot) {
+      var iid = room[slot];
+      if (!iid) return;
+      var it = ND.itemById(iid);
+      if (!it) return;
+      furnCount++;
+      furnNames.push(it.name);
+    });
+    var theme = activeRoomSet(state);
+    var bgItem = ND.itemById(room.background || 'bg_room');
+    var wpItem = ND.itemById(room.wallpaper || 'wp_cream');
+    var flItem = ND.itemById(room.floor || 'fl_wood');
+    var eq = (state.inventory && state.inventory.equipped) || {};
+    var wearCount = 0;
+    ['hat', 'glasses', 'top', 'accessory'].forEach(function (k) { if (eq[k]) wearCount++; });
+    return {
+      key: t,
+      shortDate: d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2),
+      dateLabel: d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ND.WEEKDAYS_FULL[L.weekdayOf(t)],
+      characterId: ch.id,
+      species: ch.species,
+      characterName: state.profile.characterName || ch.defaultName,
+      level: lv.level,
+      themeId: theme ? theme.id : '',
+      themeName: theme ? theme.name : '',
+      hasTheme: !!theme,
+      bgName: bgItem ? bgItem.name : '아늑한 방',
+      wallpaperName: wpItem ? wpItem.name : '',
+      floorName: flItem ? flItem.name : '',
+      roomLabel: theme ? theme.name : (bgItem ? bgItem.name : '아늑한 방'),
+      furnCount: furnCount,
+      furnNames: furnNames,
+      wearCount: wearCount
+    };
+  }
+
+  /* 방 무대(ND.Art.roomSvg)를 카드 안에 그대로 옮겨 담습니다.
+   * 카드 SVG는 이미지로 구워 캔버스에 그리므로 embed:true 로 배경·가구·캐릭터를 data URI로 넣습니다. */
+  function buildRoom(state) {
+    var s = roomStats(state);
+    var pal = paletteOf(state);
+    var l = pal.light;
+    var brand = l.brand, strong = l.strong, soft = l.soft, tint = l.tint, ink = l.ink;
+    var uid = 'rm' + Math.random().toString(36).slice(2, 8);
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + esc(FONT) + '">');
+    out.push('<defs>' +
+      '<linearGradient id="' + uid + 'bg" x1="0" y1="0" x2="0.3" y2="1">' +
+      '<stop offset="0%" stop-color="#FFFDFA"/>' +
+      '<stop offset="52%" stop-color="#FFF9F3"/>' +
+      '<stop offset="100%" stop-color="' + tint + '"/>' +
+      '</linearGradient>' +
+      '</defs>');
+
+    /* 배경 */
+    out.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#' + uid + 'bg)"/>');
+    out.push('<circle cx="985" cy="70" r="215" fill="' + soft + '" opacity="0.55"/>');
+    out.push('<circle cx="60" cy="1345" r="180" fill="' + soft + '" opacity="0.5"/>');
+    out.push('<circle cx="1010" cy="1230" r="86" fill="' + brand + '" opacity="0.10"/>');
+    out.push('<rect x="26" y="26" width="' + (W - 52) + '" height="' + (H - 52) + '" rx="46" fill="none" stroke="' + brand + '" stroke-opacity="0.20" stroke-width="3"/>');
+
+    /* 상단 브랜드 · 날짜 */
+    out.push('<rect x="' + PAD + '" y="72" width="252" height="56" rx="28" fill="' + brand + '"/>');
+    out.push('<text x="' + (PAD + 126) + '" y="110" font-size="27" font-weight="700" fill="' + l.onBrand + '" text-anchor="middle" letter-spacing="1.5">NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="110" font-size="26" font-weight="700" fill="' + MUTE + '" text-anchor="end">' + esc(s.shortDate) + '</text>');
+
+    out.push('<text x="' + PAD + '" y="228" font-size="66" font-weight="800" fill="' + INK + '" letter-spacing="-1">내 방</text>');
+    out.push('<text x="' + PAD + '" y="274" font-size="27" font-weight="600" fill="' + MUTE + '">' + esc(s.dateLabel) + '</text>');
+
+    /* 방 무대 (320×300 비율 유지 — 936×877.5) */
+    var panelY = 308;
+    var panelH = Math.round(INNER * 300 / 320 * 10) / 10;
+    out.push('<rect x="' + PAD + '" y="' + (panelY + 10) + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="' + ink + '" opacity="0.06"/>');
+    out.push('<clipPath id="' + uid + 'roomclip"><rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44"/></clipPath>');
+    var room = ND.Art.roomSvg(state, { expression: 'happy', pose: 'idle', reduced: true, embed: true });
+    room = room.replace('<svg ', '<svg x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" ');
+    out.push('<g clip-path="url(#' + uid + 'roomclip)">' + room + '</g>');
+    out.push('<rect x="' + PAD + '" y="' + panelY + '" width="' + INNER + '" height="' + panelH + '" rx="44" fill="none" stroke="' + brand + '" stroke-opacity="0.22" stroke-width="2.5"/>');
+
+    /* 정보 패널: 노아 이름·Lv·캐릭터 종 + 방 테마(배경) 이름 */
+    var infoY = panelY + panelH + 18;     /* 1203.5 */
+    var infoH = 116;
+    out.push('<rect x="' + PAD + '" y="' + (infoY + 8) + '" width="' + INNER + '" height="' + infoH + '" rx="32" fill="' + ink + '" opacity="0.05"/>');
+    out.push('<rect x="' + PAD + '" y="' + infoY + '" width="' + INNER + '" height="' + infoH + '" rx="32" fill="#FFFFFF" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + (PAD + 32) + '" y="' + (infoY + 52) + '" font-size="42" font-weight="800" fill="' + INK + '">' + esc(clip(s.characterName, 10)) + '</text>');
+    out.push('<text x="' + (PAD + 32) + '" y="' + (infoY + 94) + '" font-size="26" font-weight="600" fill="' + MUTE + '">' +
+      '<tspan font-weight="800" fill="' + strong + '">Lv.' + s.level + '</tspan> · ' + esc(s.species) + '</text>');
+    var pillW = 280, pillH = 48;
+    var pillX = W - PAD - 28 - pillW, pillY = infoY + Math.round((infoH - pillH) / 2);
+    out.push('<rect x="' + pillX + '" y="' + pillY + '" width="' + pillW + '" height="' + pillH + '" rx="24" fill="' + soft + '"/>');
+    out.push('<text x="' + (pillX + pillW / 2) + '" y="' + (pillY + 33) + '" font-size="24" font-weight="800" fill="' + ink + '" text-anchor="middle">' + esc(clip(s.roomLabel, 10)) + '</text>');
+
+    /* 푸터 */
+    out.push('<line x1="' + PAD + '" y1="1342" x2="' + (W - PAD) + '" y2="1342" stroke="' + LINE + '" stroke-width="2"/>');
+    out.push('<text x="' + PAD + '" y="1384" font-size="25" font-weight="700" fill="' + strong + '">오늘도 한 걸음, NOAH Daily</text>');
+    out.push('<text x="' + (W - PAD) + '" y="1384" font-size="20" font-weight="600" fill="' + MUTE + '" text-anchor="end">dth99280-kgh.github.io/noah-daily</text>');
+
+    out.push('</svg>');
+    return out.join('');
+  }
+
   /* 기기 공유 시트가 파일 공유를 지원하는지 */
   function canSystemShare() {
     try {
@@ -9061,6 +9276,23 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     });
   }
 
+  /* 1.13.0: 내 방 자랑 카드 기기 공유 시트 */
+  function roomSystemShare(state) {
+    return roomPng(state).then(function (info) {
+      var blob = info.blob;
+      if (!blob && info.dataUrl) {
+        var parts = info.dataUrl.split(',');
+        var bin = atob(parts[1]);
+        var arr = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        blob = new Blob([arr], { type: 'image/png' });
+      }
+      if (!blob) throw new Error('공유할 이미지를 만들지 못했어요.');
+      var file = new File([blob], roomFileName(state), { type: 'image/png' });
+      return navigator.share({ files: [file], title: 'NOAH Daily — 내 방' });
+    });
+  }
+
   ND.ShareCard = {
     WIDTH: W,
     HEIGHT: H,
@@ -9074,7 +9306,13 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     monthStats: monthStats,
     buildMonth: buildMonth,
     monthPng: monthPng,
-    monthFileName: monthFileName
+    monthFileName: monthFileName,
+    roomStats: roomStats,
+    activeRoomSet: activeRoomSet,
+    buildRoom: buildRoom,
+    roomPng: roomPng,
+    roomFileName: roomFileName,
+    roomSystemShare: roomSystemShare
   };
 })();
 
@@ -9243,6 +9481,8 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     monthReport: null,
     monthShare: null,
     monthToken: 0,
+    roomShare: null,
+    roomToken: 0,
     reviewYear: ND.SEASON.reviewYear,
     reviewData: null,
     forceSeason: false,
@@ -9974,6 +10214,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
       '</div></div>';
 
     if (ui.charTab === 'room') {
+      html += '<section class="section">' + roomCardEntryHtml() + '</section>';
       html += '<section class="section">' + roomPresetSectionHtml() + '</section>';
       html += '<section class="section">';
       html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">눌러서 바로 적용 · 미리보기 가능</span></div>';
@@ -9999,6 +10240,17 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     html += themeSectionHtml();
 
     return html;
+  }
+
+  /* 1.13.0: 「방 꾸미기」 화면의 내 방 자랑 카드 입구 (방 프리셋·방 테마 세트와 겹치지 않게 맨 위에 단독으로) */
+  function roomCardEntryHtml() {
+    var rs = ND.ShareCard && ND.ShareCard.roomStats ? ND.ShareCard.roomStats(state) : null;
+    var sub = rs ? (rs.themeName ? rs.themeName + ' 테마 · ' : rs.bgName + ' · ') + '지금 꾸민 방을 PNG 한 장으로' : '지금 꾸민 방을 PNG 한 장으로';
+    return '<button class="week-link month-link room-card-link" type="button" data-act="room-card-open">' +
+      '<span class="week-link__icon" aria-hidden="true">📸</span>' +
+      '<span class="week-link__body"><span class="week-link__title">방 자랑 카드</span>' +
+      '<span class="week-link__sub">' + esc(sub) + '</span></span>' +
+      icon('right') + '</button>';
   }
 
   /* 방 세트 미리보기용 가상 상태 (실제 저장값은 건드리지 않음) */
@@ -10693,6 +10945,69 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     });
   }
 
+  /* 1.13.0: 내 방 자랑 카드 미리보기 시트 (1080×1440 PNG 저장 · 지원 기기면 공유) */
+  function openRoomShare() {
+    if (!ND.ShareCard || !ND.ShareCard.roomPng) {
+      toast('방 자랑 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    ui.roomShare = { status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.roomToken = (ui.roomToken || 0) + 1;
+    var token = ui.roomToken;
+    openModal('roomshare', {});
+    ND.ShareCard.roomPng(state).then(function (info) {
+      if (token !== ui.roomToken || !ui.modal || ui.modal.type !== 'roomshare') return;
+      ui.roomShare = { status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.roomToken || !ui.modal || ui.modal.type !== 'roomshare') return;
+      ui.roomShare = { status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalRoomShare() {
+    var sh = ui.roomShare || { status: 'loading' };
+    var s = ND.ShareCard ? ND.ShareCard.roomStats(state) : null;
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="내 방 자랑 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        '🏠 ' + esc(s.roomLabel) + (s.hasTheme ? ' 테마' : ''),
+        '🛋 가구 ' + s.furnCount + '/6',
+        s.wearCount ? '👗 코디 ' + s.wearCount + '종' : '👗 기본 모습',
+        '🐾 ' + esc(s.characterName) + ' Lv.' + s.level
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · 지금 꾸민 방으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="room-card-open">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">내 방 자랑 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = '';
+    if (sh.status === 'ready') {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        (ND.ShareCard && ND.ShareCard.canSystemShare() ? '<button class="btn btn--soft" type="button" data-act="room-share-system">공유</button>' : '') +
+        '<button class="btn btn--primary" type="button" data-act="room-share-save">PNG 저장</button>';
+    } else {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+    }
+
+    return modalShell({
+      title: '내 방 자랑 카드',
+      sub: '지금 꾸민 방을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
+  }
+
   function statCard(label, value, sub) {
     return '<div class="stat-card"><span class="stat-card__label">' + label + '</span>' +
       '<span class="stat-card__value">' + value + '</span>' +
@@ -10801,6 +11116,7 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     else if (m.type === 'focus') html = modalFocus();
     else if (m.type === 'month') html = modalMonthReport();
     else if (m.type === 'monthshare') html = modalMonthShare();
+    else if (m.type === 'roomshare') html = modalRoomShare();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -12447,6 +12763,36 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
     /* 이번 달 리포트 (1.12.0) */
     'month-report-open': function () { openMonthReport(); },
     'month-share-open': function () { openMonthShare(); },
+    /* 내 방 자랑 카드 (1.13.0) */
+    'room-card-open': function () { openRoomShare(); },
+    'room-share-save': function () {
+      var sh = ui.roomShare;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.roomFileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.roomFileName(state), { tone: 'good', icon: '📸', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
+    'room-share-system': function () {
+      ND.ShareCard.roomSystemShare(state).then(function () {
+        toast('공유 화면을 열었어요', { icon: '📤' });
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('이 브라우저에서는 바로 공유할 수 없어요. PNG로 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      });
+    },
     'month-share-save': function () {
       var sh = ui.monthShare;
       if (!sh || sh.status !== 'ready' || !sh.dataUrl) {

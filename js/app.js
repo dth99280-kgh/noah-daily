@@ -39,6 +39,8 @@
     monthReport: null,
     monthShare: null,
     monthToken: 0,
+    roomShare: null,
+    roomToken: 0,
     reviewYear: ND.SEASON.reviewYear,
     reviewData: null,
     forceSeason: false,
@@ -770,6 +772,7 @@
       '</div></div>';
 
     if (ui.charTab === 'room') {
+      html += '<section class="section">' + roomCardEntryHtml() + '</section>';
       html += '<section class="section">' + roomPresetSectionHtml() + '</section>';
       html += '<section class="section">';
       html += '<div class="section-head"><h2>방 테마 세트</h2><span class="muted">눌러서 바로 적용 · 미리보기 가능</span></div>';
@@ -795,6 +798,17 @@
     html += themeSectionHtml();
 
     return html;
+  }
+
+  /* 1.13.0: 「방 꾸미기」 화면의 내 방 자랑 카드 입구 (방 프리셋·방 테마 세트와 겹치지 않게 맨 위에 단독으로) */
+  function roomCardEntryHtml() {
+    var rs = ND.ShareCard && ND.ShareCard.roomStats ? ND.ShareCard.roomStats(state) : null;
+    var sub = rs ? (rs.themeName ? rs.themeName + ' 테마 · ' : rs.bgName + ' · ') + '지금 꾸민 방을 PNG 한 장으로' : '지금 꾸민 방을 PNG 한 장으로';
+    return '<button class="week-link month-link room-card-link" type="button" data-act="room-card-open">' +
+      '<span class="week-link__icon" aria-hidden="true">📸</span>' +
+      '<span class="week-link__body"><span class="week-link__title">방 자랑 카드</span>' +
+      '<span class="week-link__sub">' + esc(sub) + '</span></span>' +
+      icon('right') + '</button>';
   }
 
   /* 방 세트 미리보기용 가상 상태 (실제 저장값은 건드리지 않음) */
@@ -1489,6 +1503,69 @@
     });
   }
 
+  /* 1.13.0: 내 방 자랑 카드 미리보기 시트 (1080×1440 PNG 저장 · 지원 기기면 공유) */
+  function openRoomShare() {
+    if (!ND.ShareCard || !ND.ShareCard.roomPng) {
+      toast('방 자랑 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    ui.roomShare = { status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.roomToken = (ui.roomToken || 0) + 1;
+    var token = ui.roomToken;
+    openModal('roomshare', {});
+    ND.ShareCard.roomPng(state).then(function (info) {
+      if (token !== ui.roomToken || !ui.modal || ui.modal.type !== 'roomshare') return;
+      ui.roomShare = { status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.roomToken || !ui.modal || ui.modal.type !== 'roomshare') return;
+      ui.roomShare = { status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalRoomShare() {
+    var sh = ui.roomShare || { status: 'loading' };
+    var s = ND.ShareCard ? ND.ShareCard.roomStats(state) : null;
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="내 방 자랑 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        '🏠 ' + esc(s.roomLabel) + (s.hasTheme ? ' 테마' : ''),
+        '🛋 가구 ' + s.furnCount + '/6',
+        s.wearCount ? '👗 코디 ' + s.wearCount + '종' : '👗 기본 모습',
+        '🐾 ' + esc(s.characterName) + ' Lv.' + s.level
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · 지금 꾸민 방으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="room-card-open">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">내 방 자랑 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = '';
+    if (sh.status === 'ready') {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        (ND.ShareCard && ND.ShareCard.canSystemShare() ? '<button class="btn btn--soft" type="button" data-act="room-share-system">공유</button>' : '') +
+        '<button class="btn btn--primary" type="button" data-act="room-share-save">PNG 저장</button>';
+    } else {
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+    }
+
+    return modalShell({
+      title: '내 방 자랑 카드',
+      sub: '지금 꾸민 방을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
+  }
+
   function statCard(label, value, sub) {
     return '<div class="stat-card"><span class="stat-card__label">' + label + '</span>' +
       '<span class="stat-card__value">' + value + '</span>' +
@@ -1597,6 +1674,7 @@
     else if (m.type === 'focus') html = modalFocus();
     else if (m.type === 'month') html = modalMonthReport();
     else if (m.type === 'monthshare') html = modalMonthShare();
+    else if (m.type === 'roomshare') html = modalRoomShare();
 
     root.innerHTML = html;
     var focusEl = ui.focusPending ? root.querySelector('[data-autofocus]') : null;
@@ -3243,6 +3321,36 @@
     /* 이번 달 리포트 (1.12.0) */
     'month-report-open': function () { openMonthReport(); },
     'month-share-open': function () { openMonthShare(); },
+    /* 내 방 자랑 카드 (1.13.0) */
+    'room-card-open': function () { openRoomShare(); },
+    'room-share-save': function () {
+      var sh = ui.roomShare;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.roomFileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.roomFileName(state), { tone: 'good', icon: '📸', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
+    'room-share-system': function () {
+      ND.ShareCard.roomSystemShare(state).then(function () {
+        toast('공유 화면을 열었어요', { icon: '📤' });
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('이 브라우저에서는 바로 공유할 수 없어요. PNG로 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      });
+    },
     'month-share-save': function () {
       var sh = ui.monthShare;
       if (!sh || sh.status !== 'ready' || !sh.dataUrl) {

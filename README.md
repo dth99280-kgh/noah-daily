@@ -4,8 +4,8 @@
 빌드 도구(Node.js·npm) 없이 순수 HTML5 + CSS3 + 바닐라 JavaScript로 작성되어,
 정적 파일만 있으면 어떤 브라우저에서든 바로 실행됩니다.
 
-> **현재 버전 1.12.0** — **이번 달 리포트 + 치비 교체 후속 디테일**입니다. 통계 탭의 이번 달 섹션 위에 「이번 달 리포트 보기」를 두어 **이번 달(1일~오늘) 루틴 평균 달성률·완료 수·완벽한 날·최고 연속·가장 활발한 요일·가장 잘 지킨 카테고리·기분 분포·한 줄 총평(8종)** 과 **지난달 같은 기간(1일~같은 날짜, 말일 보정) 비교 한 줄**(「지난달보다 달성률 +12%p · 완료 +8개」)을 보여줍니다. 새 저장 필드 없이 기존 기록만 계산하고, **1080×1440 공유 카드 PNG 저장**도 들어갔습니다. 함께: 홈 인사말 「기헌님, 늦은 밤이에 / 요」 같은 **한 글자 고아 줄·단어 중간 줄바꿈**을 `word-break: keep-all`·`text-wrap: balance`로 정리(390·320에서 고아 줄 0), 캐릭터 탭 XP 라벨 ' XP' 누락·320 습관별 기록/세트 카드 버튼 줄바꿈 보완. `dist/noah-daily.html`은 2,578.0KB(data URI 93개 그대로), 서비스워커 캐시 `noah-daily-v1.12.0-1` 입니다.
-> 자세한 변경 내용은 [`docs/v1.12.0.md`](docs/v1.12.0.md), 레퍼런스 노트는 [`docs/v1.12.0-references.md`](docs/v1.12.0-references.md)를 보세요. (1.11.0은 [`docs/v1.11.0.md`](docs/v1.11.0.md), 1.10.0은 [`docs/v1.10.0.md`](docs/v1.10.0.md), 1.9.1은 [`docs/v1.9.1.md`](docs/v1.9.1.md), 1.9.0은 [`docs/v1.9.0.md`](docs/v1.9.0.md), 1.8.0은 [`docs/v1.8.0.md`](docs/v1.8.0.md), 1.7.0은 [`docs/v1.7.0.md`](docs/v1.7.0.md), 1.6.0은 [`docs/v1.6.0.md`](docs/v1.6.0.md), 1.5.1은 [`docs/v1.5.1.md`](docs/v1.5.1.md), 1.5.0은 [`docs/v1.5.0.md`](docs/v1.5.0.md), 1.4.1은 [`docs/v1.4.1.md`](docs/v1.4.1.md), 1.4.0은 [`docs/v1.4.0.md`](docs/v1.4.0.md), 1.3.0은 [`docs/v1.3.0.md`](docs/v1.3.0.md), 1.2.0은 [`docs/v1.2.0.md`](docs/v1.2.0.md), 1.1.0은 [`docs/v1.1.0.md`](docs/v1.1.0.md))
+> **현재 버전 1.13.0** — **내 방 자랑 카드 (방 스냅샷 1080×1440 PNG)** 입니다. 캐릭터 탭 「방 꾸미기」 화면 맨 위에 「📸 방 자랑 카드」 입구를 두어, 지금 꾸민 방(배경·벽지·바닥·가구 6칸)과 **현재 캐릭터·착용 코디**를 방 무대 그대로 옮긴 1080×1440 카드를 미리보기 → **PNG 저장**(`noah-daily-room-YYYYMMDD.png`) · 지원 기기면 **공유**합니다. 카드에는 NOAH Daily 배지·「내 방」 제목·날짜·노아 이름·Lv·종·**방 테마 이름(적용 중이면, 아니면 배경 이름)**·푸터가 들어가고, 빈 방(가구 0칸)·벽지/바닥 없는 방도 정상 그림이 나옵니다. 기존 공유 카드(`js/sharecard.js`)의 톤·캔버스 흐름을 재사용하고, `roomSvg` 에 `embed` 옵션과 `ensureRoomImages` 를 더해 배경·가구·캐릭터를 data URI로 넣습니다. 새 저장 필드 없음. `dist/noah-daily.html`은 2,596.1KB(data URI 93개 그대로), 서비스워커 캐시 `noah-daily-v1.13.0-1` 입니다.
+> 자세한 변경 내용은 [`docs/v1.13.0.md`](docs/v1.13.0.md), 레퍼런스 노트는 [`docs/v1.13.0-references.md`](docs/v1.13.0-references.md)를 보세요. (1.12.0은 [`docs/v1.12.0.md`](docs/v1.12.0.md), 1.11.0은 [`docs/v1.11.0.md`](docs/v1.11.0.md), 1.10.0은 [`docs/v1.10.0.md`](docs/v1.10.0.md), 1.9.1은 [`docs/v1.9.1.md`](docs/v1.9.1.md), 1.9.0은 [`docs/v1.9.0.md`](docs/v1.9.0.md), 1.8.0은 [`docs/v1.8.0.md`](docs/v1.8.0.md), 1.7.0은 [`docs/v1.7.0.md`](docs/v1.7.0.md), 1.6.0은 [`docs/v1.6.0.md`](docs/v1.6.0.md), 1.5.1은 [`docs/v1.5.1.md`](docs/v1.5.1.md), 1.5.0은 [`docs/v1.5.0.md`](docs/v1.5.0.md), 1.4.1은 [`docs/v1.4.1.md`](docs/v1.4.1.md), 1.4.0은 [`docs/v1.4.0.md`](docs/v1.4.0.md), 1.3.0은 [`docs/v1.3.0.md`](docs/v1.3.0.md), 1.2.0은 [`docs/v1.2.0.md`](docs/v1.2.0.md), 1.1.0은 [`docs/v1.1.0.md`](docs/v1.1.0.md))
 
 ---
 
@@ -76,6 +76,7 @@ CSS·JS를 모두 인라인으로 합친 단일 파일입니다. 카카오톡·�
 | 35. 카테고리별 달성률 (1.4.1) | 통계 탭에 이번 달 할 일의 **카테고리별 완료율(완료/전체·막대)**, 달성률 순 정렬, 가장 잘 지킨 카테고리 요약 (미래 날짜는 모수 제외) |
 | 36. 이번 달 리포트 (1.12.0) | 통계 탭 이번 달 섹션 위 「이번 달 리포트 보기」 → **1일~오늘** 루틴(할 일+습관) 평균 달성률·완료 수·완벽한 날(달력 히트맵 4단계 기준)·최고 연속·가장 활발한 요일·가장 잘 지킨 카테고리·기분 분포 요약·**한 줄 총평 8종** + **지난달 같은 기간(1일~같은 날짜 · 말일 보정) 비교 한 줄**. 기록이 없으면 빈 안내, 새 저장 필드 없음 |
 | 37. 이번 달 리포트 공유 카드 (1.12.0) | 리포트 모달 「공유 카드」 → 미리보기 시트 → **PNG 저장**(1080×1440): 달 이름·캐릭터·루틴 달성률·완료·완벽한 날·이번 달 기분·한 줄 총평·잘 지킨 카테고리·활발한 요일·지난달 비교. 기존 오늘의 달성 카드 굽기 흐름 재사용(`noah-daily-month-YYYY-MM.png`) |
+| 38. 내 방 자랑 카드 (1.13.0) | 캐릭터 탭 「방 꾸미기」 맨 위 「📸 방 자랑 카드」 → 미리보기 시트 → **PNG 저장**(1080×1440, `noah-daily-room-YYYYMMDD.png`) · 지원 기기면 공유. **방 무대(`roomSvg`)를 그대로** 배경·벽지·바닥·가구 6칸 + 캐릭터(현재 착용 코디 앞/뒤 레이어)로 옮긴 그림 · NOAH Daily 배지 · 「내 방」 · 날짜 · 이름·Lv·종 · 방 테마 이름(적용 중이면, 아니면 배경 이름) · 푸터. 빈 방·벽지/바닥 null 도 정상 · 닫기(✕·닫기·바깥·ESC) → 방 화면 복귀 |
 | 16. 저장/백업 | 버전 정보가 있는 로컬 저장(원자적 저장·손상 시 직전 백업 복구), JSON 내보내기, **검증 후 복원**, 실패 시 기존 데이터 보호, 새 필드(목표·방 세트·방/코디 프리셋) 기본값 마이그레이션 |
 | 17. 설정 | 테마·알림·효과음·애니메이션 강도·캐릭터 변경·이름·백업/복원·초기화(범위 선택)·앱 정보·개인정보 안내 |
 | 18. 온보딩 | 환영 → 기능 소개 → 캐릭터 선택·이름 → 첫 할 일 → 홈 (회원가입 없음) |
@@ -146,6 +147,8 @@ noah-daily/
     ├── verify_live_v1110.py  1.11.0 GitHub Pages 라이브 검증 (버전 1.11.0·치비 자산 5/9/40/39 로드·방·착용·프리셋 썸네일·공유 카드·콘솔 0)
     ├── verify_live_v1120.py  1.12.0 GitHub Pages 라이브 검증 (버전 1.12.0·이번 달 리포트·공유 카드 PNG·390/320 넘침 0·콘솔 0)
     ├── v1120test.py   1.12.0 신규 검증 (이번 달 리포트 계산·지난달 비교·경계·빈 상태·입구·고아 줄 0·공유 카드 픽셀·넘침 0·dist)
+    ├── v1130test.py   1.13.0 신규 검증 (내 방 자랑 카드 — roomStats·buildRoom SVG·글자 겹침 0·픽셀 검사·카드 픽셀 차이·빈 방·닫기 4가지·공유 스텁·넘침 0·dist)
+    ├── verify_live_v1130.py  1.13.0 GitHub Pages 라이브 검증 (버전 1.13.0·방 자랑 카드 입구→미리보기→PNG 저장·390/320 넘침 0·콘솔 0)
     ├── v1110test.py   1.11.0 신규 검증 (정적·자산·화면: 치비 캐릭터 5종·방 9종·가구 40종·착용 39종·프리셋 썸네일·공유 카드·넘침 0·디테일 눈 검사·dist)
     ├── verify_live_v1100.py  1.10.0 GitHub Pages 라이브 검증 (내 방/내 코디 프리셋 저장·썸네일·적용·마이그레이션·콘솔 오류)
     ├── v1100test.py   1.10.0 신규 검증 (정적·로직·화면: 내 방 프리셋·내 코디 프리셋 CRUD·최대 3개·덮어쓰기·즉시 반영·미보유 방어·마이그레이션·JSON 왕복·레이아웃·dist)
@@ -163,6 +166,8 @@ noah-daily/
 ```
 noah-daily/
 ├── docs/v1.11.0.md     치비 셀 애니 전면 교체(레퍼런스 노트·캐릭터 5종·방 9종·가구 40종·착용 39종·공용 앵커·성능/용량·검증·한계) 설명
+├── docs/v1.13.0.md     내 방 자랑 카드(방 스냅샷 1080×1440 PNG · roomSvg embed·ensureRoomImages · roomStats·buildRoom·roomPng · 입구·미리보기 시트·PNG 저장/공유 · 픽셀·글자 겹침 검증)·한계 설명
+├── docs/v1.13.0-references.md 방 꾸미기·인테리어 앱 스냅샷/공유 카드 레퍼런스 노트(오늘의집·Planner 5D·myrooms.design 등)
 ├── docs/v1.12.0.md     이번 달 리포트(계산 정의·지난달 비교·총평 8종·공유 카드) + 치비 후속 디테일(고아 줄·줄바꿈·XP 라벨·320 보완)·검증·한계 설명
 ├── docs/v1.12.0-references.md 월간 리포트 레퍼런스 노트(DoEveryday·Streak·Momentum·TellDone·Rhythm 등)
 ├── docs/v1.10.0.md     내 방·내 코디 프리셋(9/4슬롯 스냅샷·최대 3개·덮어쓰기·미보유 방어·미리보기·마이그레이션)·검증 설명
@@ -214,6 +219,7 @@ python3 tools/v19test.py     # 1.9.0 착용 검증 40개 (1.11.0 환경 기준 �
 python3 tools/v1100test.py    # 1.10.0 신규 검증 80개 (내 방 프리셋·내 코디 프리셋 — 정적·로직·화면·레이아웃·dist)
 python3 tools/v1110test.py    # 1.11.0 신규 검증 (치비 셀 애니 전면 교체 — 정적·자산·화면·프리셋 썸네일·공유 카드·넘침 0·디테일 눈 검사·dist)
 python3 tools/v1120test.py    # 1.12.0 신규 검증 (이번 달 리포트 — 정적·로직·화면·공유 카드 픽셀·고아 줄 0·넘침 0·dist)
+python3 tools/v1130test.py    # 1.13.0 신규 검증 (내 방 자랑 카드 — 정적·roomStats·buildRoom SVG·글자 겹침 0·미리보기·PNG 픽셀·카드 차이·빈 방·닫기·공유 스텁·넘침 0·dist)
 python3 tools/v191test.py    # 1.9.1 검증 45개 (1.11.0 기준 재작성 — 5종 공용 39종 앵커 통일·기하 195조합·홈 히어로·상점·공유 카드·dist·레이아웃)
 python3 tools/layout_probe.py  # 390×844·320×568 × 18화면 레이아웃 점검
 python3 tools/share_probe.py   # 공유 카드 PNG 파일 생성 확인
@@ -238,6 +244,7 @@ python3 tools/build_standalone.py   # dist/noah-daily.html 재빌드
 
 ## 7. 버전 기록
 
+- **1.13.0** (2026-12-21): 내 방 자랑 카드(방 스냅샷 1080×1440 PNG) — 캐릭터 탭 「방 꾸미기」 맨 위 「📸 방 자랑 카드」 입구 · 미리보기 시트(`roomshare`) · 「PNG 저장」(`noah-daily-room-YYYYMMDD.png`) · 지원 기기 「공유」 · 닫기(✕·닫기·바깥·ESC) → 방 화면 복귀. `ShareCard.activeRoomSet`/`roomStats`/`buildRoom`/`roomPng`/`roomFileName`/`roomSystemShare` — 방 무대(`roomSvg`)를 936×877.5 둥근 패널에 그대로(배경·벽지·바닥·가구 6칸·캐릭터·착용 앞/뒤 레이어) · NOAH Daily 배지 · 「내 방」 · 날짜 · 이름·Lv·종 · 방 테마 이름(적용 중이면, 아니면 배경 이름) · 푸터 · 앱 테마 색 반영. `characters.js`: `roomSvg` `embed` 옵션(배경·가구·캐릭터 data URI) · `ensureRoomImages`. 빈 방(가구 0)·벽지/바닥 null 정상. 새 저장 필드 없음. `dist/noah-daily.html` 2,596.1KB(data URI 93), 캐시 `noah-daily-v1.13.0-1`. `docs/v1.13.0.md`·`docs/v1.13.0-references.md`·`tools/v1130test.py`·`tools/verify_live_v1130.py` 신규.
 - **1.12.0** (2026-12-21): 이번 달 리포트 + 치비 교체 후속 디테일 — `Logic.monthPeriod`/`monthReport`/`monthCompare`/`monthReportLine`(저장 필드 없이 기존 기록만 계산; 1일~오늘 루틴 평균 달성률·완료·완벽한 날·최고 연속·활발한 요일·잘 지킨 카테고리·기분 분포·한 줄 총평 8종; 지난달 같은 기간 1일~같은 날짜 비교 · 말일 보정 · 1일 경계 · 빈 상태) · `categoryRangeStats` 분리 · 통계 탭 「이번 달 리포트 보기」 입구(이번 달 섹션 위) · 리포트 모달 · `ShareCard.buildMonth`/`monthPng` 1080×1440 공유 카드 「PNG 저장」 · 후속 디테일: `keep-all`/`balance`/`pretty`로 고아 줄·단어 중간 줄바꿈 0(390·320) · 캐릭터 탭 XP 라벨 ' XP' · 320 습관별 기록 1열·세트 카드 버튼 한 줄 · 공유 안내 따옴표 줄바꿈 정리. `dist/noah-daily.html` 2,578.0KB(data URI 93), 캐시 `noah-daily-v1.12.0-1`. `docs/v1.12.0.md`·`docs/v1.12.0-references.md`·`tools/v1120test.py`·`tools/verify_live_v1120.py` 신규.
 - **1.11.0** (2026-12-20): 치비 셀 애니 스타일 전면 교체 — 사용자가 고른 시안 `noah-daily-char2-chibi.png` 기준으로 캐릭터 5종(`images` CLI 5회: 고양이=시안 매팅, 나머지 4종 `--edit` → 배경·접지 그림자 제거·할로 0 → 눈 반간격 25 정규화 → 800×800 WebP q92, 합계 197.2KB) · 방 배경 9종(기존 픽셀 방 `--edit` 9회, 같은 쿼터뷰 구도·창문·러그·바닥, 1024×960 WebP q90, 697.9KB) · 가구 40종(v1.6.0 벡터 `furniture_vector_v1110.js` 아이소 매끄러운 렌더, 슬롯 판 크기 유지, 286.3KB) · 착용 39종(`wearable_vector_v1110.js` 치비 앵커 · 날개·백팩 새 좌표 · 외곽선 #93655E 5px, 800×800 WebP q90, 5종 공용 1벌 278.1KB). `CHAR_ART` 5종 동일 앵커(눈 100/98.6/25 · 머리 100/46/110 · 몸 100/144/76 + `lid`), `CHAR_HITS` 재측정, 치비 눈을 덮는 눈꺼풀, `WEAR_PERCHAR_Y = 0`·공용 경로, `paper` 도트 디더·`image-rendering: pixelated` 제거. perchar 195종 → 공용 39종, `dist/noah-daily.html` 2,538.9KB(data URI 93), 캐시 `noah-daily-v1.11.0-1`. 레퍼런스 노트 `work/v1110-art/chibi-style-reference-notes.md`. `docs/v1.11.0.md`·`tools/v1110test.py`·`tools/verify_live_v1110.py`·`tools/make_*_art_chibi.py` 신규. 기존 테스트 전부 1.11.0 기준으로 갱신(1.11.0 신규 47개 포함 합계 796개 검사 통과).
 - **1.10.0** (2026-12-20): 내 방 프리셋 · 내 코디 프리셋(각 최대 3개 저장·불러오기) — 캐릭터 탭 「방 꾸미기」에 「내 방 프리셋」(배경·벽지·바닥 + 가구 6칸 = 9슬롯 스냅샷, 비우면 `내 방 N`, 같은 이름 덮어쓰기, 원탭 적용, 미보유 아이템은 보유분만 적용+토스트, 삭제 확인 모달)과 「옷장」에 「내 코디 프리셋」(모자·안경·상의·액세서리 4부위, 현재 캐릭터 유지·옷만 교체, 비우면 `내 코디 N`) 추가. 카드 썸네일은 기존 방 미리보기(`roomPreviewFrom` 공용 — `roomSetPreview`·`roomPresetPreview`)와 초상 렌더(`portraitSvg`) 재사용. `state.roomPresets`·`state.outfitPresets`(`ND.PRESET_LIMIT = 3`) — `Storage.validate`가 최대 3개·잘못된 ID/슬롯·객체 아님·긴 이름을 방어하고 슬롯이 비면 기본값(배경·벽지·바닥), 프리셋 속 미보유 ID는 유지, 구버전 세이브·백업은 빈 배열로 자동 마이그레이션, JSON 내보내기/가져오기 요약에 개수 포함. `dist/noah-daily.html` 884.0KB(+25.3KB, data URI 249개), 서비스워커 캐시 `noah-daily-v1.10.0-1`. `docs/v1.10.0.md`·`tools/v1100test.py`·`tools/verify_live_v1100.py` 신규.
