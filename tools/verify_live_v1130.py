@@ -256,6 +256,7 @@ def main():
                 ok('라이브 미리보기 하단 버튼: %s' % ' · '.join(sh['foot']))
             else:
                 bad('라이브 하단 버튼 이상: %s' % sh['foot'])
+            page.wait_for_timeout(480)  # 시트 열림 애니메이션이 끝난 뒤 캡처
             page.screenshot(path=os.path.join(OUT, 'noah-daily-v1130-live-room-share.png'))
             try:
                 with page.expect_download(timeout=15000) as dl:
