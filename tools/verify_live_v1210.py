@@ -267,7 +267,6 @@ def main():
         seed = page.evaluate('() => window.__seed')
         page.evaluate("() => document.getElementById('habit-stats').scrollIntoView({block: 'start'})")
         page.wait_for_timeout(220)
-        page.screenshot(path=os.path.join(OUT, 'noah-daily-v1200-live-stats.png')) if False else None
 
         # 1) 습관 상세 → 오늘 상태 칩 버튼
         page.evaluate("""(id) => { const rows = Array.from(document.querySelectorAll('#habit-stats .habit-stat'));
@@ -387,6 +386,7 @@ def main():
                % (sh['bytes'] // 1024, seed['streak0'], seed['best0'], seed['last30']['pct'], sh['file']))
         else:
             bad('라이브 공유 카드 시트 이상: %s' % {k: sh[k] for k in ('modal', 'title', 'sub', 'imgW', 'imgH', 'src', 'chips', 'hint', 'foot', 'status', 'w', 'h', 'bytes', 'file', 'svgLen', 'svgOk', 'svgCells', 'svgToday', 'svgTitleFooterChar')})
+        page.wait_for_timeout(2800)   # 토스트가 사라진 뒤 깨끗한 시트 스크린샷
         page.screenshot(path=os.path.join(OUT, 'noah-daily-v1210-live-sheet.png'))
         if sh.get('dataUrl'):
             with open(os.path.join(OUT, 'noah-daily-v1210-live-card.png'), 'wb') as f:
