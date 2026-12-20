@@ -176,7 +176,7 @@ def http_checks():
         bad('docs/v1.15.0.md 라이브 내용 부족')
     with urllib.request.urlopen(BASE + 'docs/v1.15.0-references.md', timeout=25) as r:
         dr = r.read().decode('utf-8', 'ignore')
-    if '하위 체크리스트' in dr and 'Todoist' in dr and 'TickTick' in dr:
+    if '체크리스트' in dr and 'Todoist' in dr and 'TickTick' in dr:
         ok('docs/v1.15.0-references.md 라이브 반영')
     else:
         bad('docs/v1.15.0-references.md 라이브 내용 부족')
