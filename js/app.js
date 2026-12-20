@@ -438,12 +438,15 @@
     var p = L.goalProgress(state, goal);
     var cat = ND.categoryById(goal.category);
     var done = goal.status === 'done';
-    return '<div class="goal-row">' +
-      '<div class="goal-row__top"><span class="goal-row__title">' + esc(goal.title) + '</span>' +
-      '<span class="goal-row__pct">' + (done ? '완료' : p.percent + '%') + '</span></div>' +
-      '<div class="goal-bar' + (done ? ' is-done' : '') + '"><i style="width:' + (done ? 100 : p.percent) + '%"></i></div>' +
-      '<div class="goal-row__meta">' + cat.icon + ' ' + esc(cat.label) + ' · ' + esc(done ? '목표를 이뤘어요' : L.goalDetailText(p)) + '</div>' +
-      '</div>';
+    var pctNum = done ? 100 : p.percent;
+    var aria = goal.title + ' 목표 상세 보기 — ' + (done ? '달성 완료' : '진행률 ' + p.percent + '%');
+    return '<button class="goal-row goal-row--btn" type="button" role="button" data-act="goal-detail" data-id="' + esc(goal.id) + '" aria-label="' + esc(aria) + '" aria-haspopup="dialog">' +
+      '<span class="goal-row__top"><span class="goal-row__title">' + esc(goal.title) + '</span>' +
+      '<span class="goal-row__pct">' + (done ? '완료' : p.percent + '%') + '</span>' +
+      '<span class="goal-row__go" aria-hidden="true">' + icon('right', 'ic--sm') + '</span></span>' +
+      '<span class="goal-bar' + (done ? ' is-done' : '') + '"><i style="width:' + pctNum + '%"></i></span>' +
+      '<span class="goal-row__meta">' + cat.icon + ' ' + esc(cat.label) + ' · ' + esc(done ? '목표를 이뤘어요' : L.goalDetailText(p)) + '</span>' +
+      '</button>';
   }
 
   function seasonCardHtml(season) {
@@ -1987,6 +1990,13 @@
       renderModal();
       return;
     }
+    /* 1.22.0: 목표 상세 → 습관 상세·목표 수정처럼 시트가 겹쳐 열린 경우 부모 시트로 돌아갑니다 */
+    if (ui.modal && ui.modal.back) {
+      ui.modal = ui.modal.back;
+      ui.focusPending = false;
+      renderModal();
+      return;
+    }
     ui.modal = null;
     var root = $('#modal-root');
     if (root) root.innerHTML = '';
@@ -2028,6 +2038,7 @@
     else if (m.type === 'habitdetail') html = modalHabitDetail();
     else if (m.type === 'review') html = modalReview();
     else if (m.type === 'goals') html = modalGoals();
+    else if (m.type === 'goaldetail') html = modalGoalDetail();
     else if (m.type === 'goal') html = modalGoal();
     else if (m.type === 'share') html = modalShare();
     else if (m.type === 'focus') html = modalFocus();
@@ -2570,7 +2581,10 @@
     var h = id ? L.habitById(state, id) : null;
     if (!h) { toast('습관을 찾지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
     Sound.play('open');
+    /* 1.22.0: 목표 상세에서 연결한 습관을 열면 닫을 때 목표 상세로 돌아옵니다 */
+    var back = (ui.modal && ui.modal.type === 'goaldetail') ? ui.modal : null;
     openModal('habitdetail', { id: h.id });
+    if (back) ui.modal.back = back;
   }
 
   function modalHabitDetail() {
@@ -2913,6 +2927,148 @@
   }
 
   /* ── 2027 목표 ───────────────────────────────────── */
+  /* 1.22.0 목표 상세 시트 — 진행률 · 연결한 습관 · 할 일 · 이유(읽기 전용 계산 · 새 저장 필드 없음) */
+  function openGoalDetail(id) {
+    var g = id ? L.goalById(state, id) : null;
+    if (!g) { toast('목표를 찾지 못했어요.', { tone: 'danger', icon: '⚠️' }); return; }
+    Sound.play('open');
+    var prev = (ui.modal && ui.modal.type === 'goals') ? ui.modal : null;
+    openModal('goaldetail', { id: g.id });
+    if (prev) ui.modal.back = prev;
+  }
+
+  function goalRateSub(st) {
+    return st.scheduled ? st.done + '/' + st.scheduled + '회' : '예정일 없음';
+  }
+
+  function modalGoalDetail() {
+    var id = ui.modal && ui.modal.data ? ui.modal.data.id : null;
+    var g = id ? L.goalById(state, id) : null;
+    if (!g) {
+      return modalShell({
+        title: '목표 상세',
+        body: '<div class="empty"><span class="empty__icon">🎯</span><span class="empty__title">목표를 찾지 못했어요</span><span class="empty__desc">이미 삭제한 목표예요.</span></div>',
+        foot: '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+    var d = L.goalDetail(state, g, L.todayKey());
+    var p = d.progress;
+    var done = d.done;
+    var pctNum = done ? 100 : p.percent;
+    var statusChip = done
+      ? '<span class="gd-status is-done" id="goal-detail-status">' + icon('check', 'ic--sm') + '달성 완료</span>'
+      : '<span class="gd-status is-active" id="goal-detail-status">진행 중</span>';
+
+    var body = '<div class="gd" id="goal-detail">' +
+      '<div class="gd-head">' +
+      '<div class="gd-head__row"><span class="gd-head__title" id="goal-detail-title">' + esc(g.title) + '</span>' + statusChip + '</div>' +
+      '<div class="gd-head__tags">' +
+      '<span class="gd-tag" id="goal-detail-cat">' + d.categoryIcon + ' ' + esc(d.categoryLabel) + '</span>' +
+      '<span class="gd-tag" id="goal-detail-period">' + icon('calendar', 'ic--sm') + ' ' + esc(d.periodLabel) + '</span>' +
+      '<span class="gd-tag gd-tag--dday is-' + d.ddayState + '" id="goal-detail-dday">' + esc(d.ddayLabel) + '</span>' +
+      '</div>' +
+      '<p class="gd-head__hint" id="goal-detail-hint">' + esc(d.ddayHint) + '</p>' +
+      '</div>';
+
+    var rateTiles = [
+      { label: '이번 주', st: d.week, id: 'goal-rate-week' },
+      { label: '이번 달', st: d.month, id: 'goal-rate-month' },
+      { label: '최근 30일', st: d.last30, id: 'goal-rate-30' }
+    ].map(function (x) {
+      return '<div class="gd-sum__item" id="' + x.id + '">' +
+        '<span class="gd-sum__label">' + x.label + '</span>' +
+        '<span class="gd-sum__value">' + (x.st.pct == null ? '–' : x.st.pct + '<small>%</small>') + '</span>' +
+        '<span class="gd-sum__sub">' + esc(goalRateSub(x.st)) + '</span></div>';
+    }).join('');
+
+    body += '<div class="gd-block gd-prog" id="goal-progress">' +
+      '<div class="gd-prog__top"><span class="gd-block__title">진행률</span>' +
+      '<span class="gd-prog__pct" id="goal-progress-pct">' + pctNum + '<small>%</small></span></div>' +
+      '<div class="goal-bar gd-prog__bar' + (done ? ' is-done' : '') + '" role="img" aria-label="목표 진행률 ' + pctNum + '%"><i style="width:' + pctNum + '%"></i></div>' +
+      '<p class="gd-prog__detail" id="goal-progress-detail">' + esc(d.progressText) + '</p>' +
+      (p.source === 'none'
+        ? '<div class="gd-empty gd-empty--sm" id="goal-progress-empty"><span class="gd-empty__icon" aria-hidden="true">🌱</span><span class="gd-empty__text"><b>아직 진행 기록이 없어요.</b> 연결한 습관을 체크하거나 같은 카테고리 할 일을 마치면 진행률이 채워져요.</span></div>'
+        : '') +
+      '<div class="gd-sum" id="goal-habit-rates">' + rateTiles + '</div>' +
+      '<p class="gd-note" id="goal-rates-note">' + (d.habitCount
+        ? '연결한 습관 ' + d.habitCount + '개의 달성률을 합쳐 계산했어요.'
+        : '연결한 습관이 없어 습관 달성률은 아직 없어요.') + '</p>' +
+      '</div>';
+
+    var habitRows = d.habits.map(function (h) {
+      var aria = h.title + ' 상세 보기 — ' + (h.streak > 0 ? h.streak + '일 연속 · ' : '') + '최근 30일 ' + (h.last30.pct == null ? '기록 없음' : h.last30.pct + '%');
+      return '<button class="gd-habit" type="button" role="button" data-act="habit-detail" data-id="' + esc(h.id) + '" aria-label="' + esc(aria) + '" aria-haspopup="dialog">' +
+        '<span class="gd-habit__top">' +
+        '<span class="gd-habit__title">' + h.categoryIcon + ' ' + esc(h.title) + '</span>' +
+        '<span class="gd-habit__today is-' + h.todayState + '">' + esc(h.todayLabel) + '</span>' +
+        '</span>' +
+        '<span class="gd-habit__stats">' +
+        '<span class="gd-habit__stat" data-stat="streak">' + (h.streak > 0 ? '🔥 ' + h.streak + '일 연속' : '연속 0일') + '</span>' +
+        '<span class="gd-habit__stat" data-stat="last7">최근 7일 ' + (h.last7.pct == null ? '–' : h.last7.pct + '%') + '</span>' +
+        '<span class="gd-habit__stat" data-stat="last30">최근 30일 ' + (h.last30.pct == null ? '–' : h.last30.pct + '%') + '</span>' +
+        '</span>' +
+        '<span class="gd-habit__bar" aria-hidden="true"><i style="width:' + (h.last30.pct || 0) + '%"></i></span>' +
+        '<span class="gd-habit__go" aria-hidden="true">' + icon('right', 'ic--sm') + '</span>' +
+        '</button>';
+    }).join('');
+
+    body += '<div class="gd-block" id="goal-habits">' +
+      '<div class="gd-block__head"><h3 class="gd-block__title">연결한 습관</h3>' +
+      '<span class="gd-block__note">' + (d.habitCount ? d.habitCount + '개 · 눌러서 자세히' : '연결 없음') + '</span></div>' +
+      (d.habitCount
+        ? '<div class="gd-habits">' + habitRows + '</div>' +
+          '<p class="gd-note">습관을 누르면 12주 기록을 자세히 볼 수 있어요.</p>'
+        : '<div class="gd-empty" id="goal-habits-empty"><span class="gd-empty__icon" aria-hidden="true">🌿</span><span class="gd-empty__text"><b>연결한 습관이 없어요.</b> 목표를 수정해서 함께할 습관을 골라보세요.</span></div>') +
+      '</div>';
+
+    var taskNote = !d.linkCategory ? '할 일 연결 꺼짐'
+      : (d.taskTotal ? d.taskDone + '/' + d.taskTotal + ' 완료' : '기간 내 할 일 없음');
+    var taskBody;
+    if (!d.linkCategory) {
+      taskBody = '<div class="gd-empty gd-empty--sm" id="goal-tasks-empty"><span class="gd-empty__icon" aria-hidden="true">✅</span><span class="gd-empty__text">같은 카테고리 할 일 포함이 꺼져 있어요. 목표를 수정해서 켜면 할 일 완료율도 진행률에 들어가요.</span></div>';
+    } else if (d.taskTotal > 0) {
+      taskBody = '<ul class="gd-tasks" id="goal-task-list">' + d.tasks.map(function (x) {
+        return '<li class="gd-task' + (x.done ? ' is-done' : '') + '" data-done="' + (x.done ? '1' : '0') + '">' +
+          '<span class="gd-task__mark" aria-hidden="true">' + (x.done ? icon('check', 'ic--sm') : '') + '</span>' +
+          '<span class="gd-task__title">' + esc(x.title) + '</span>' +
+          '<span class="gd-task__date">' + esc(mdLabel(x.date)) + '</span>' +
+          '</li>';
+      }).join('') + '</ul>' +
+        (d.taskTotal > d.tasks.length ? '<p class="gd-note">할 일 ' + d.taskTotal + '개 중 ' + d.tasks.length + '개만 보여줘요.</p>' : '');
+    } else {
+      taskBody = '<div class="gd-empty gd-empty--sm" id="goal-tasks-empty"><span class="gd-empty__icon" aria-hidden="true">✅</span><span class="gd-empty__text">이 기간에 \u201c' + esc(d.categoryLabel) + '\u201d 할 일이 없어요. 할 일을 마치면 완료율이 진행률에 함께 들어가요.</span></div>';
+    }
+    body += '<div class="gd-block" id="goal-tasks">' +
+      '<div class="gd-block__head"><h3 class="gd-block__title">연결한 할 일</h3><span class="gd-block__note" id="goal-tasks-note">' + esc(taskNote) + '</span></div>' +
+      taskBody + '</div>';
+
+    body += '<div class="gd-block" id="goal-reason">' +
+      '<div class="gd-block__head"><h3 class="gd-block__title">목표 이유</h3><span class="gd-block__note">왜 세웠나요</span></div>' +
+      (d.reason
+        ? '<p class="gd-reason" id="goal-reason-text">' + esc(d.reason) + '</p>'
+        : '<div class="gd-empty gd-empty--sm" id="goal-reason-empty"><span class="gd-empty__icon" aria-hidden="true">💭</span><span class="gd-empty__text">적어 둔 이유가 없어요. 목표를 수정해서 한 줄 남겨보세요.</span></div>') +
+      '</div>';
+    body += '</div>';
+
+    var foot = '<button class="btn btn--ghost" type="button" data-act="goal-edit" data-id="' + esc(g.id) + '">' + icon('pencil', 'ic--sm') + '목표 수정</button>' +
+      '<button class="btn btn--soft" type="button" id="goal-done-btn" data-act="goal-done" data-id="' + esc(g.id) + '">' + icon(done ? 'refresh' : 'check', 'ic--sm') + (done ? '되돌리기' : '완료') + '</button>' +
+      '<button class="btn btn--primary" type="button" data-act="modal-close">닫기</button>';
+    return modalShell({ title: '목표 상세', sub: '진행률 · 연결한 습관 · 할 일', body: body, foot: foot });
+  }
+
+  /* 1.22.0: 목표 상세에서 달성/해제를 누르면 화면과 시트를 다시 그리되, 시트 스크롤과 버튼 포커스는 지킵니다. */
+  function commitGoalDetail() {
+    var bodyEl = document.querySelector('#modal-root .modal__body');
+    var sc = bodyEl ? bodyEl.scrollTop : 0;
+    commit({ scroll: 'keep' });
+    var nb = document.querySelector('#modal-root .modal__body');
+    if (nb && sc) nb.scrollTop = sc;
+    var btn = document.querySelector('#modal-root #goal-done-btn');
+    if (btn) {
+      try { btn.focus({ preventScroll: true }); } catch (e) { try { btn.focus(); } catch (e2) { } }
+    }
+  }
+
   function goalItemHtml(goal) {
     var p = L.goalProgress(state, goal);
     var cat = ND.categoryById(goal.category);
@@ -2921,14 +3077,17 @@
       var h = L.habitById(state, id);
       return h ? h.title : null;
     }).filter(Boolean);
+    var aria = goal.title + ' 목표 상세 보기 — ' + (done ? '달성 완료' : '진행률 ' + p.percent + '%');
     return '<div class="goal-item' + (done ? ' is-done' : '') + '">' +
-      '<div class="goal-item__head"><span class="goal-item__title">' + esc(goal.title) + '</span>' +
-      (done ? '<span class="goal-done-badge">완료</span>' : '<span class="goal-item__cat">' + cat.icon + ' ' + esc(cat.label) + '</span>') + '</div>' +
-      (goal.reason ? '<div class="goal-item__reason">' + esc(goal.reason) + '</div>' : '') +
-      '<div class="goal-bar' + (done ? ' is-done' : '') + '"><i style="width:' + (done ? 100 : p.percent) + '%"></i></div>' +
-      '<div class="goal-item__detail">' + (done ? '완료한 목표예요' : p.percent + '% · ' + esc(L.goalDetailText(p))) + '</div>' +
-      (habitNames.length ? '<div class="goal-item__detail">연결한 습관 · ' + esc(habitNames.join(', ')) + '</div>' : '') +
-      '<div class="goal-item__detail">목표일 ' + esc(goal.dueDate) + (goal.progressMode === 'manual' ? ' · 직접 맞춤' : '') + '</div>' +
+      '<button class="goal-item__hit" type="button" role="button" data-act="goal-detail" data-id="' + esc(goal.id) + '" aria-label="' + esc(aria) + '" aria-haspopup="dialog">' +
+      '<span class="goal-item__head"><span class="goal-item__title">' + esc(goal.title) + '</span>' +
+      (done ? '<span class="goal-done-badge">완료</span>' : '<span class="goal-item__cat">' + cat.icon + ' ' + esc(cat.label) + '</span>') + '</span>' +
+      (goal.reason ? '<span class="goal-item__reason">' + esc(goal.reason) + '</span>' : '') +
+      '<span class="goal-bar' + (done ? ' is-done' : '') + '"><i style="width:' + (done ? 100 : p.percent) + '%"></i></span>' +
+      '<span class="goal-item__detail">' + (done ? '완료한 목표예요' : p.percent + '% · ' + esc(L.goalDetailText(p))) + '</span>' +
+      (habitNames.length ? '<span class="goal-item__detail">연결한 습관 · ' + esc(habitNames.join(', ')) + '</span>' : '') +
+      '<span class="goal-item__detail">목표일 ' + esc(goal.dueDate) + (goal.progressMode === 'manual' ? ' · 직접 맞춤' : '') + '</span>' +
+      '</button>' +
       '<div class="goal-item__actions">' +
       '<button class="btn btn--soft btn--sm" type="button" data-act="goal-edit" data-id="' + goal.id + '">수정</button>' +
       '<button class="btn btn--ghost btn--sm" type="button" data-act="goal-done" data-id="' + goal.id + '">' + (done ? '되돌리기' : '완료') + '</button>' +
@@ -2983,9 +3142,11 @@
         };
       }
     }
+    var prev = ui.modal;
     ui.form = f;
     openModal('goal');
     if (fromGoals) ui.returnTo = { type: 'goals', data: {} };
+    else if (prev && prev.type === 'goaldetail') ui.modal.back = prev;
   }
 
   function readGoalForm() {
@@ -4645,6 +4806,7 @@
       }
     },
     'goals-open': function () { Sound.play('open'); openModal('goals'); },
+    'goal-detail': function (el) { openGoalDetail(el.getAttribute('data-id')); },
     'goal-new': function () { Sound.play('open'); openGoalEditor(null, ui.modal && ui.modal.type === 'goals'); },
     'goal-edit': function (el) { openGoalEditor(el.getAttribute('data-id'), ui.modal && ui.modal.type === 'goals'); },
     'goal-category': function (el) {
@@ -4698,7 +4860,8 @@
       Sound.play(res.done ? 'complete' : 'tap');
       toast(res.done ? '목표를 이뤘어요! 정말 멋져요' : '목표를 다시 진행 중으로 되돌렸어요', { tone: 'good', icon: res.done ? '🎉' : '🎯' });
       if (res.done) burstConfetti(18);
-      commit({ scroll: 'keep' });
+      if (ui.modal && ui.modal.type === 'goaldetail') commitGoalDetail();
+      else commit({ scroll: 'keep' });
     },
     'goal-delete': function (el) {
       var id = (ui.form && ui.modal && ui.modal.type === 'goal') ? ui.form.id : el.getAttribute('data-id');

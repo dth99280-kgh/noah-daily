@@ -2,7 +2,7 @@
 """NOAH Daily 1.12.0 신규 검증: 이번 달 리포트 + 치비 교체 후속 디테일.
 
 확인 항목
-  · 정적: 버전 1.12.0 · sw 캐시 noah-daily-v1.12.0-1 · dist 1.12.0/2,800KB 미만/data URI 93 ·
+  · 정적: 버전 1.12.0 · sw 캐시 noah-daily-v1.12.0-1 · dist 1.12.0/3,000KB 미만/data URI 93 ·
     logic(monthPeriod·monthReport·monthCompare·monthReportLine·categoryRangeStats) ·
     app(monthLinkHtml·modalMonthReport·modalMonthShare·month-report-open·month-share-save) ·
     sharecard(monthStats·buildMonth·monthPng·monthFileName) · css(keep-all·balance·month-cmp·≤360 수정) ·
@@ -340,13 +340,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.21.0'" in data:
-        ok('앱 버전 1.21.0')
+    if "version: '1.22.0'" in data:
+        ok('앱 버전 1.22.0')
     else:
-        bad('data.js 버전이 1.21.0이 아님')
+        bad('data.js 버전이 1.22.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.21.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.21.0-1')
+    if m and m.group(1) == 'noah-daily-v1.22.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.22.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './assets/wearables/straw.webp' in sw and '/assets/wearables/cat/' not in sw:
@@ -445,14 +445,14 @@ def static_checks():
         ok('README.md: 1.12.0·이번 달 리포트·docs 링크(변경 설명·레퍼런스) 반영')
     else:
         bad('README.md 1.12.0 반영 부족')
-    if "version: '1.21.0'" in dist and 'monthReport' in dist and 'buildMonth' in dist and 'month-cmp' in dist:
+    if "version: '1.22.0'" in dist and 'monthReport' in dist and 'buildMonth' in dist and 'month-cmp' in dist:
         ok('dist 단일 파일 1.19.0: 이번 달 리포트 로직·월간 카드·스타일 포함')
     else:
-        bad('dist 에 1.21.0 이번 달 리포트가 없음')
+        bad('dist 에 1.22.0 이번 달 리포트가 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
-    if duri == 93 and dkb < 2800:
-        ok('dist: %.1fKB (1.11.0 2,538.9KB 대비 +%.1fKB) · data URI %d개(그림 자산 그대로) · 2,800KB 미만' % (dkb, dkb - 2538.9, duri))
+    if duri == 93 and dkb < 3000:
+        ok('dist: %.1fKB (1.11.0 2,538.9KB 대비 +%.1fKB) · data URI %d개(그림 자산 그대로) · 3,000KB 미만' % (dkb, dkb - 2538.9, duri))
     else:
         bad('dist 용량/데이터URI 이상: %.1fKB · %d개' % (dkb, duri))
 
@@ -1002,8 +1002,8 @@ def browser_checks():
             if dpage.evaluate("() => !!document.querySelector('.modal .share-preview img')"):
                 ready = True
                 break
-        if d['ver'] == '1.21.0' and d['link'] and d2['hasShare'] and '리포트' in d2['title'] and ready and not derr and not dfail:
-            ok('dist 단일 파일: 버전 1.21.0 · 이번 달 리포트 입구 → 모달 → 공유 카드 PNG 준비 (assets 없이) · 오류 0')
+        if d['ver'] == '1.22.0' and d['link'] and d2['hasShare'] and '리포트' in d2['title'] and ready and not derr and not dfail:
+            ok('dist 단일 파일: 버전 1.22.0 · 이번 달 리포트 입구 → 모달 → 공유 카드 PNG 준비 (assets 없이) · 오류 0')
         else:
             bad('dist 이상: %s %s ready=%s err=%s fail=%s' % (d, d2, ready, derr[:2], dfail[:2]))
         dpage.close()

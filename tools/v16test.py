@@ -2,7 +2,7 @@
 """NOAH Daily 1.6.0 신규 검증 (1.11.0 치비 셀 애니 기준으로 갱신): 캐릭터 일러스트 5종 + 방 렌더.
 
 확인 항목 (1.11.0 갱신 — 1.6.0~1.9.1 픽셀 도트 검사는 치비 셀 애니 기준으로 교체)
-  · 버전 1.11.0 · 서비스워커 캐시 noah-daily-v1.21.0-1 · dist 최신 (캐릭터 data URI 5종)
+  · 버전 1.11.0 · 서비스워커 캐시 noah-daily-v1.22.0-1 · dist 최신 (캐릭터 data URI 5종)
   · assets/characters/*.webp 5종: 800×800 RGBA WebP(lossy q92 + 알파) · 투명 배경(모서리 알파 0) · 실루엣 존재
   · 매끄러운 셀 애니 일러스트: 안티에일리어싱 경계 픽셀 존재 · 색 수 2,000종 이상(도트 팔레트 아님) · 배경색 할로 없음
   · CSS image-rendering: auto (픽셀 고정 렌더링 제거) · 방 SVG 계산값 pixelated 아님
@@ -189,13 +189,13 @@ def static_checks():
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
     dist = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-    if "version: '1.21.0'" in data:
-        ok('앱 버전 1.21.0')
+    if "version: '1.22.0'" in data:
+        ok('앱 버전 1.22.0')
     else:
-        bad('data.js 버전이 1.21.0이 아님')
+        bad('data.js 버전이 1.22.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.21.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.21.0-1')
+    if m and m.group(1) == 'noah-daily-v1.22.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.22.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     for cid in IDS:
@@ -203,10 +203,10 @@ def static_checks():
             ok('sw.js 캐시 목록에 %s.webp' % cid)
         else:
             bad('sw.js 캐시 목록에 %s.webp 없음' % cid)
-    if "version: '1.21.0'" in dist:
-        ok('dist 단일 파일 1.21.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.22.0'" in dist:
+        ok('dist 단일 파일 1.22.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.21.0이 아님')
+        bad('dist 버전이 1.22.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     if embeds >= 5:
         ok('dist에 캐릭터 data URI %d개 이상 내장' % embeds)
@@ -263,8 +263,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.21.0':
-            ok('실행 중 앱 버전 1.21.0')
+        if ver == '1.22.0':
+            ok('실행 중 앱 버전 1.22.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 

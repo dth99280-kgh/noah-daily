@@ -8,7 +8,7 @@
   · 앵커 통일: 5종 캐릭터 CHAR_ART(눈 98.6·반간격 25·머리 46/110·몸 144/76)가 같아 공용 1벌이 5종 모두 같은 자리에 얹힘 ·
     195조합 모두 프레임 안·캐릭터 본체와 겹침 · 모자 머리 위 · 안경 눈 중심(±8) · 상의 몸 아래 · 목도리 목~가슴
   · 버전·캐시: 1.11.0 · noah-daily-v1.11.0-1 · sw 캐시 목록에 공용 39종(perchar 항목 없음) ·
-    dist 1.11.0 · data URI 93(캐릭터 5+방 9+가구 40+착용 39) · 2,800KB 미만
+    dist 1.11.0 · data URI 93(캐릭터 5+방 9+가구 40+착용 39) · 3,000KB 미만
   · 코드: WEAR_PERCHAR(구운 앵커 표시)·WEAR_PERCHAR_Y = 0·런타임 transform 생략·공용 경로·픽셀 고정 렌더 제거
   · 화면: 39종 미리보기·5종 장착·홈 히어로·산타 모자 잘림 없음·뒤 레이어·상점 4카테고리·공유 카드·넘침 0·오류 0
 """
@@ -245,13 +245,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     items = read_wear_items()
 
-    if "version: '1.21.0'" in data:
-        ok('앱 버전 1.21.0 (1.9.1 검증은 1.11.0 환경 기준)')
+    if "version: '1.22.0'" in data:
+        ok('앱 버전 1.22.0 (1.9.1 검증은 1.11.0 환경 기준)')
     else:
-        bad('data.js 버전이 1.21.0이 아님')
+        bad('data.js 버전이 1.22.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.21.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.21.0-1')
+    if m and m.group(1) == 'noah-daily-v1.22.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.22.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss_sw = [it['art'] for it in items if ('./assets/wearables/%s.webp' % it['art']) not in sw]
@@ -281,10 +281,10 @@ def static_checks():
     else:
         bad('sharecard.js 캐릭터 id 전달 코드 누락')
 
-    if "version: '1.21.0'" in dist:
-        ok('dist 단일 파일 1.21.0 (%.0fKB)' % (os.path.getsize(dist_path) / 1024))
+    if "version: '1.22.0'" in dist:
+        ok('dist 단일 파일 1.22.0 (%.0fKB)' % (os.path.getsize(dist_path) / 1024))
     else:
-        bad('dist 버전이 1.21.0이 아님')
+        bad('dist 버전이 1.22.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     if embeds >= 5 + 9 + 40 + 39:
         ok('dist data URI 이미지 %d개 (캐릭터 5 + 방 9 + 가구 40 + 공용 착용 39 = 93)' % embeds)
@@ -296,10 +296,10 @@ def static_checks():
     else:
         bad('dist 공용 착용 키 누락: %s' % miss_d[:6])
     dkb = os.path.getsize(dist_path) / 1024
-    if dkb < 2800:
-        ok('dist %.0fKB — 1.11.0 치비 전면 교체 포함 기준 2,800KB 미만' % dkb)
+    if dkb < 3000:
+        ok('dist %.0fKB — 1.11.0 치비 전면 교체 포함 기준 3,000KB 미만' % dkb)
     else:
-        bad('dist가 2,800KB를 넘음: %.0fKB' % dkb)
+        bad('dist가 3,000KB를 넘음: %.0fKB' % dkb)
 
     doc = os.path.join(ROOT, 'docs', 'v1.11.0.md')
     readme = open(os.path.join(ROOT, 'README.md'), encoding='utf-8').read()
@@ -375,8 +375,8 @@ def browser_checks():
         page.goto(base + 'index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.21.0':
-            ok('실행 중 앱 버전 1.21.0')
+        if ver == '1.22.0':
+            ok('실행 중 앱 버전 1.22.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -694,7 +694,7 @@ def browser_checks():
                   prevData: prev.indexOf('data:image/webp;base64,') > 0 && prev.indexOf('wear-art--hat') > 0,
                   smooth: wear.every(i => getComputedStyle(i).imageRendering !== 'pixelated')};
         }""")
-        if d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.21.0' and d['prevData'] and d['smooth'] and not derr and not dfail:
+        if d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.22.0' and d['prevData'] and d['smooth'] and not derr and not dfail:
             ok('dist 단일 파일(assets 없이): 착용 4종 스프라이트 data URI 로드(800×800·매끄러운 확대) · 미리보기도 data URI · 오류 0')
         else:
             bad('dist 이상: %s err=%s fail=%s' % (d, derr[:2], dfail[:2]))

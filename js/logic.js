@@ -2626,6 +2626,110 @@
       return parts.length ? parts.join(' · ') + ' 자동 계산' : '연결된 기록이 아직 없어요';
     },
 
+    /* ── 1.22.0 목표 상세 — 진행률 · 연결한 습관 · 할 일 · 이유 ─────
+     * 기존 state.goals · state.habits · state.habitLog · state.tasks만 읽어 계산합니다.
+     * 새 저장 필드 없음 · state를 바꾸지 않는 읽기 전용입니다.
+     * 진행률은 기존 goalProgress를 그대로 쓰고, 연결한 습관의 이번 주·이번 달·최근 30일 달성률과
+     * 습관별 연속 일수·최근 7일/30일 달성률·오늘 완료 여부, 같은 카테고리 할 일 목록을 모읍니다. */
+    goalDetail: function (state, goal, today) {
+      if (!goal) return null;
+      var t = today || todayKey();
+      var p = Logic.goalProgress(state, goal, t);
+      var cat = ND.categoryById(goal.category);
+      var createdKey = goal.createdAt ? keyOf(new Date(goal.createdAt)) : t;
+      var due = (goal.dueDate && /^\d{4}-\d{2}-\d{2}$/.test(goal.dueDate)) ? goal.dueDate : (ND.GOAL_DEFAULT_DUE || '2027-12-31');
+      var done = goal.status === 'done';
+      var daysLeft = diffDays(t, due);
+      var dateLabel = function (k) {
+        var dd = parseKey(k);
+        return dd.getFullYear() + '.' + pad2(dd.getMonth() + 1) + '.' + pad2(dd.getDate());
+      };
+      var ddayLabel, ddayState, ddayHint;
+      if (done) {
+        ddayState = 'done';
+        var doneKey = goal.doneAt ? keyOf(new Date(goal.doneAt)) : t;
+        ddayLabel = (parseKey(doneKey).getMonth() + 1) + '월 ' + parseKey(doneKey).getDate() + '일 달성';
+        ddayHint = '목표를 이뤘어요. 되돌리기를 누르면 다시 진행 중으로 바뀌어요.';
+      } else if (daysLeft > 0) {
+        ddayState = 'active';
+        ddayLabel = 'D-' + daysLeft;
+        ddayHint = '목표일까지 ' + daysLeft + '일 남았어요.';
+      } else if (daysLeft === 0) {
+        ddayState = 'today';
+        ddayLabel = 'D-DAY';
+        ddayHint = '오늘이 목표일이에요. 여기까지의 기록을 돌아봐요.';
+      } else {
+        ddayState = 'over';
+        ddayLabel = 'D+' + (-daysLeft);
+        ddayHint = '목표일에서 ' + (-daysLeft) + '일 지났어요. 조금만 더 이어가요.';
+      }
+
+      var habits = [];
+      (goal.habitIds || []).forEach(function (hid) {
+        var h = Logic.habitById(state, hid);
+        if (!h) return;
+        var hd = Logic.habitDetail(state, h, t);
+        var l7 = Logic.habitRangeStats(state, h, addDays(t, -6), t);
+        var hc = ND.categoryById(h.category || 'health');
+        habits.push({
+          id: h.id, title: h.title, category: h.category || 'health',
+          categoryIcon: hc.icon, categoryLabel: hc.label, daysLabel: hd.daysLabel,
+          streak: hd.streak, bestStreak: hd.bestStreak,
+          last7: { scheduled: l7.scheduled, done: l7.done, rate: l7.rate, pct: l7.scheduled ? Math.round(l7.rate * 100) : null },
+          last30: hd.last30,
+          scheduledToday: hd.scheduledToday, doneToday: hd.doneToday, restToday: hd.restToday,
+          todayState: hd.doneToday ? 'done' : (hd.restToday ? 'rest' : 'todo'),
+          todayLabel: hd.doneToday ? '오늘 완료' : (hd.restToday ? '오늘은 쉬는 날' : '오늘 미완료')
+        });
+      });
+
+      var ws = startOfWeek(t, (state && state.settings && state.settings.weekStart === 0) ? 0 : 1);
+      var monthFrom = startOfMonth(t), monthTo = endOfMonth(t);
+      var agg = function (fromKey, toKey) {
+        var dd = 0, sd = 0;
+        habits.forEach(function (item) {
+          var h = Logic.habitById(state, item.id);
+          if (!h) return;
+          var s = Logic.habitRangeStats(state, h, fromKey, toKey);
+          dd += s.done; sd += s.scheduled;
+        });
+        return { scheduled: sd, done: dd, rate: sd ? dd / sd : 0, pct: sd ? Math.round(dd / sd * 100) : null };
+      };
+      var week = agg(ws, addDays(ws, 6));
+      var month = agg(monthFrom, monthTo);
+      var last30 = agg(addDays(t, -29), t);
+
+      var linkCategory = goal.linkCategory !== false;
+      var taskList = [];
+      if (linkCategory) {
+        taskList = Logic.tasksInRange(state, p.start, p.end).filter(function (x) { return x.category === goal.category; });
+      }
+      var taskDone = taskList.filter(function (x) { return x.done; }).length;
+      var recentTasks = taskList.slice().sort(function (a, b) {
+        var ad = a.done ? 1 : 0, bd = b.done ? 1 : 0;
+        if (ad !== bd) return ad - bd;
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return (a.time || '') < (b.time || '') ? -1 : 1;
+      }).slice(0, 5).map(function (x) {
+        return { id: x.id, title: x.title, date: x.date, done: !!x.done };
+      });
+
+      return {
+        goalId: goal.id, title: goal.title, category: cat.id, categoryIcon: cat.icon, categoryLabel: cat.label,
+        reason: goal.reason || '',
+        done: done, status: done ? 'done' : 'active',
+        createdAtKey: createdKey, dueDate: due,
+        periodLabel: dateLabel(createdKey) + ' ~ ' + dateLabel(due),
+        daysLeft: daysLeft, ddayLabel: ddayLabel, ddayState: ddayState, ddayHint: ddayHint,
+        progressMode: goal.progressMode === 'manual' ? 'manual' : 'auto',
+        linkCategory: linkCategory,
+        progress: p, progressText: Logic.goalDetailText(p),
+        habits: habits, habitCount: habits.length,
+        week: week, month: month, last30: last30,
+        tasks: recentTasks, taskTotal: taskList.length, taskDone: taskDone
+      };
+    },
+
     addHabitFromTemplate: function (state, templateId) {
       var tpl = ND.habitTemplateById(templateId);
       if (!tpl) return { ok: false, error: '추천 습관을 찾지 못했어요.' };
