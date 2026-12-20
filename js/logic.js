@@ -240,7 +240,8 @@
           id: t.id, seriesId: null, isOccurrence: false,
           title: t.title, date: t.date, time: t.time, priority: t.priority,
           category: t.category, memo: t.memo, done: !!t.done, doneAt: t.doneAt,
-          notify: !!t.notify, repeat: t.repeat, createdAt: t.createdAt
+          notify: !!t.notify, repeat: t.repeat, createdAt: t.createdAt,
+          steps: Logic.cleanSteps(t.steps)
         });
       }
 
@@ -265,7 +266,8 @@
           doneAt: rec ? rec.doneAt : null,
           notify: (rec && rec.notify !== null && rec.notify !== undefined) ? rec.notify : !!s.notify,
           repeat: s.repeat,
-          createdAt: s.createdAt
+          createdAt: s.createdAt,
+          steps: Logic.cleanSteps((rec && Array.isArray(rec.steps)) ? rec.steps : s.steps)
         });
       }
 
@@ -310,6 +312,129 @@
       return null;
     },
 
+    /* ── 1.15.0 할 일 하위 체크리스트(단계) ───────────────
+       steps: [{ id, text, done }] — 0~ND.TASK_STEPS_MAX개 · text 최대 ND.TASK_STEP_TEXT_MAX자
+       단계 체크는 진행 기록만 저장하고 XP·별 포인트를 지급하지 않습니다(원장을 건드리지 않음). */
+    stepText: function (text) {
+      return String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, ND.TASK_STEP_TEXT_MAX);
+    },
+
+    copySteps: function (steps) {
+      var out = [];
+      if (!Array.isArray(steps)) return out;
+      for (var i = 0; i < steps.length; i++) {
+        var s = steps[i];
+        if (!s) continue;
+        out.push({ id: s.id, text: s.text, done: !!s.done });
+      }
+      return out;
+    },
+
+    /* 단계 목록 정리: 잘못된 항목·빈 글자는 버리고, 공백 정리·60자 자르기, id가 없거나 겹치면 새로 붙임, 10개까지 */
+    cleanSteps: function (steps) {
+      var out = [];
+      var used = {};
+      var list = Array.isArray(steps) ? steps : [];
+      for (var i = 0; i < list.length; i++) {
+        if (out.length >= ND.TASK_STEPS_MAX) break;
+        var s = list[i];
+        if (!s || typeof s !== 'object') continue;
+        var text = Logic.stepText(s.text);
+        if (!text) continue;
+        var id = typeof s.id === 'string' ? s.id : '';
+        if (!id || used[id]) {
+          do { id = uid('st'); } while (used[id]);
+        }
+        used[id] = true;
+        out.push({ id: id, text: text, done: !!s.done });
+      }
+      return out;
+    },
+
+    stepStats: function (steps) {
+      var list = Array.isArray(steps) ? steps : [];
+      var done = 0;
+      for (var i = 0; i < list.length; i++) if (list[i] && list[i].done) done++;
+      return { total: list.length, done: done, all: list.length > 0 && done === list.length };
+    },
+
+    /* 단계 추가 — 원래 목록은 두고 새 배열을 돌려줍니다 */
+    addTaskStep: function (steps, text) {
+      var list = Logic.cleanSteps(steps);
+      if (list.length >= ND.TASK_STEPS_MAX) {
+        return { ok: false, code: 'max', error: '단계는 최대 ' + ND.TASK_STEPS_MAX + '개까지 나눌 수 있어요.' };
+      }
+      var t = Logic.stepText(text);
+      if (!t) return { ok: false, code: 'empty', error: '단계 내용을 적어 주세요.' };
+      var step = { id: uid('st'), text: t, done: false };
+      list.push(step);
+      return { ok: true, steps: list, step: step };
+    },
+
+    /* 단계 글자 고치기 */
+    updateTaskStep: function (steps, id, text) {
+      var list = Logic.copySteps(steps);
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) if (list[i].id === id) { idx = i; break; }
+      if (idx < 0) return { ok: false, code: 'missing', error: '단계를 찾지 못했어요.' };
+      var t = Logic.stepText(text);
+      if (!t) return { ok: false, code: 'empty', error: '단계 내용을 적어 주세요.' };
+      list[idx].text = t;
+      return { ok: true, steps: list, step: list[idx] };
+    },
+
+    /* 단계 빼기 */
+    removeTaskStep: function (steps, id) {
+      var list = Logic.copySteps(steps);
+      var next = list.filter(function (s) { return s.id !== id; });
+      if (next.length === list.length) return { ok: false, code: 'missing', error: '단계를 찾지 못했어요.' };
+      return { ok: true, steps: next, removed: list.length - next.length };
+    },
+
+    /* 할 일(반복 회차 포함)의 지금 단계 목록 — 회차는 rec.steps가 있으면 그것을, 없으면 반복 원본의 단계를 물려받습니다 */
+    taskSteps: function (state, view) {
+      if (!view) return [];
+      if (view.isOccurrence) {
+        var rec = state.occurrences[view.id];
+        if (rec && Array.isArray(rec.steps)) return Logic.cleanSteps(rec.steps);
+        var series = null;
+        if (view.seriesId) series = Logic.findTask(state, view.seriesId);
+        if (!series) {
+          var parts = String(view.id || '').split('|');
+          series = parts[0] ? Logic.findTask(state, parts[0]) : null;
+        }
+        return Logic.cleanSteps(series ? series.steps : (view.steps || []));
+      }
+      var t = Logic.findTask(state, view.id);
+      return Logic.cleanSteps(t ? t.steps : (view.steps || []));
+    },
+
+    /* 단계 완료 토글 — 상태에만 반영합니다(저장은 앱이 함). 원장·XP·별 포인트·업적은 건드리지 않습니다 */
+    toggleTaskStep: function (state, view, stepId) {
+      if (!view) return { ok: false, error: '할 일을 찾지 못했어요.' };
+      var now = new Date().toISOString();
+      var steps = Logic.taskSteps(state, view);
+      var idx = -1;
+      for (var i = 0; i < steps.length; i++) if (steps[i].id === stepId) { idx = i; break; }
+      if (idx < 0) return { ok: false, error: '단계를 찾지 못했어요.' };
+      steps[idx].done = !steps[idx].done;
+
+      if (view.isOccurrence) {
+        var rec = state.occurrences[view.id] || {
+          id: view.id, seriesId: view.seriesId, date: view.date, done: false, doneAt: null,
+          skipped: false, createdAt: now
+        };
+        rec.steps = steps;
+        state.occurrences[view.id] = rec;
+      } else {
+        var t = Logic.findTask(state, view.id);
+        if (!t) return { ok: false, error: '할 일을 찾지 못했어요.' };
+        t.steps = steps;
+        t.updatedAt = now;
+      }
+      return { ok: true, step: steps[idx], done: steps[idx].done, steps: steps, stats: Logic.stepStats(steps) };
+    },
+
     /* ── 할 일 저장/수정/삭제 ───────────────────────── */
     saveTask: function (state, data) {
       var now = new Date().toISOString();
@@ -321,6 +446,8 @@
       if (errors.length) return { ok: false, errors: errors };
 
       var repeat = ND.Storage.sanitizeRepeat(data.repeat);
+      /* steps: 넘기지 않으면 기존 단계를 그대로 둡니다(새 할 일은 빈 배열). 넘기면 정리해서 반영 */
+      var steps = data.steps === undefined ? null : Logic.cleanSteps(data.steps);
       var base = {
         title: title,
         date: data.date,
@@ -331,6 +458,7 @@
         notify: !!data.notify,
         updatedAt: now
       };
+      if (steps !== null) base.steps = steps;
 
       /* 1) 반복 회차 수정 */
       if (data.id && /^\w+\|\d{4}-\d{2}-\d{2}$/.test(String(data.id))) {
@@ -354,6 +482,7 @@
         rec.category = base.category;
         rec.memo = base.memo;
         rec.notify = base.notify;
+        if (steps !== null) rec.steps = steps;
         if (base.date !== rec.date) {
           // 회차 날짜 변경: 기존 회차는 건너뛰고 새 날짜에 별도 할 일로 옮김
           rec.skipped = true;
@@ -361,7 +490,8 @@
           var moved = {
             id: uid('t'), title: base.title, date: base.date, time: base.time, priority: base.priority,
             category: base.category, memo: base.memo, done: rec.done, doneAt: rec.doneAt,
-            notify: base.notify, createdAt: now, updatedAt: now, repeat: null, seriesId: null, isSeries: false
+            notify: base.notify, createdAt: now, updatedAt: now, repeat: null, seriesId: null, isSeries: false,
+            steps: steps !== null ? steps : Logic.cleanSteps(Array.isArray(rec.steps) ? rec.steps : series.steps)
           };
           state.tasks.push(moved);
           return { ok: true, mode: 'moved', id: moved.id, date: base.date };
@@ -396,7 +526,8 @@
         updatedAt: now,
         repeat: repeat,
         seriesId: null,
-        isSeries: !!repeat
+        isSeries: !!repeat,
+        steps: steps || []
       };
       state.tasks.push(task);
       return { ok: true, mode: repeat ? 'series' : 'task', id: task.id, task: task };
@@ -784,7 +915,8 @@
           id: uid('t'), title: view.title, date: to, time: view.time || null,
           priority: view.priority || 'normal', category: view.category || 'etc',
           memo: view.memo || '', done: false, doneAt: null, notify: !!(view.notify),
-          createdAt: now, updatedAt: now, repeat: null, seriesId: null, isSeries: false
+          createdAt: now, updatedAt: now, repeat: null, seriesId: null, isSeries: false,
+          steps: Logic.cleanSteps(view.steps)
         };
         state.tasks.push(moved);
         return { ok: true, mode: 'occurrence', from: from, to: to, id: moved.id, occurrenceId: occId, seriesId: series.id };
@@ -810,7 +942,8 @@
         var mrec = state.occurrences[res.occurrenceId];
         if (mrec) {
           mrec.skipped = false;
-          if (!mrec.done && !mrec.doneAt && !mrec.title && !mrec.memo && mrec.notify === null && !mrec.priority && !mrec.category) {
+          if (!mrec.done && !mrec.doneAt && !mrec.title && !mrec.memo && mrec.notify === null && !mrec.priority && !mrec.category
+              && !(mrec.steps && mrec.steps.length)) {
             delete state.occurrences[res.occurrenceId];
           }
         }
@@ -824,7 +957,8 @@
         var rec = state.occurrences[res.occurrenceId];
         if (rec) {
           rec.skipped = false;
-          if (!rec.done && !rec.doneAt && !rec.title && !rec.memo && rec.notify === null && !rec.priority && !rec.category) {
+          if (!rec.done && !rec.doneAt && !rec.title && !rec.memo && rec.notify === null && !rec.priority && !rec.category
+              && !(rec.steps && rec.steps.length)) {
             delete state.occurrences[res.occurrenceId];
           }
         }
@@ -2358,11 +2492,18 @@
       var tasks = Logic.tasksForDate(state, key);
       var habits = Logic.habitsForDate(state, key);
       var log = state.logs[key] || null;
+      var stepTotal = 0, stepDone = 0;
+      for (var i = 0; i < tasks.length; i++) {
+        var st = Logic.stepStats(tasks[i].steps);
+        stepTotal += st.total; stepDone += st.done;
+      }
       return {
         key: key,
         isToday: key === todayKey(),
         tasks: tasks,
         doneCount: tasks.filter(function (t) { return t.done; }).length,
+        stepTotal: stepTotal,
+        stepDone: stepDone,
         habits: habits,
         habitDone: habits.filter(function (h) { return h.done; }).length,
         log: log,

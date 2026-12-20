@@ -191,6 +191,37 @@
         state.progress.bestLevel = Math.max(1, Math.floor(asNum(pr.bestLevel, 1)));
       }
 
+      /* 1.15.0 할 일 단계 정리 — 최대 ND.TASK_STEPS_MAX개 · 빈 글자 버림 · 60자 자르기 · id 없음/중복 재발급 */
+      function sanitizeSteps(rawSteps) {
+        if (rawSteps === undefined || rawSteps === null) return [];
+        if (!Array.isArray(rawSteps)) {
+          warnings.push('형식이 맞지 않는 할 일 단계를 비웠어요.');
+          return [];
+        }
+        var out = [];
+        var used = {};
+        var valid = 0, blank = 0, newId = 0;
+        for (var si = 0; si < rawSteps.length; si++) {
+          var it = rawSteps[si];
+          if (!isObj(it)) { blank++; continue; }
+          var stext = asStr(it.text).replace(/\s+/g, ' ').trim().slice(0, ND.TASK_STEP_TEXT_MAX);
+          if (!stext) { blank++; continue; }
+          valid++;
+          if (out.length >= ND.TASK_STEPS_MAX) continue;
+          var sid = asStr(it.id);
+          if (!sid || used[sid]) {
+            do { sid = 'st_' + Math.random().toString(36).slice(2, 9); } while (used[sid]);
+            newId++;
+          }
+          used[sid] = true;
+          out.push({ id: sid, text: stext, done: asBool(it.done, false) });
+        }
+        if (valid > ND.TASK_STEPS_MAX) warnings.push('단계가 많은 할 일 1건은 ' + ND.TASK_STEPS_MAX + '개만 남겼어요.');
+        if (blank) warnings.push('빈 단계 ' + blank + '개를 정리했어요.');
+        if (newId) warnings.push('빠지거나 겹친 단계 id ' + newId + '개를 새로 붙였어요.');
+        return out;
+      }
+
       /* tasks */
       var taskIds = {};
       if (Array.isArray(raw.tasks)) {
@@ -214,7 +245,8 @@
             updatedAt: asStr(t.updatedAt) || now,
             repeat: ND.Storage.sanitizeRepeat(t.repeat),
             seriesId: asStr(t.seriesId) || null,
-            isSeries: asBool(t.isSeries, false)
+            isSeries: asBool(t.isSeries, false),
+            steps: sanitizeSteps(t.steps)
           });
         });
       } else if (raw.tasks !== undefined) {
@@ -243,8 +275,12 @@
               return null;
             })(),
             notify: typeof o.notify === 'boolean' ? o.notify : null,
-            createdAt: asStr(o.createdAt) || now
+            createdAt: asStr(o.createdAt) || now,
+            steps: Array.isArray(o.steps) ? sanitizeSteps(o.steps) : null
           };
+          if (o.steps !== undefined && o.steps !== null && !Array.isArray(o.steps)) {
+            warnings.push('형식이 맞지 않는 반복 회차 단계를 비웠어요.');
+          }
         });
       }
 

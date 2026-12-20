@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.14.0',
+    version: '1.15.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -664,6 +664,10 @@
   ND.ROUTINE_PACK_NAME_MAX = 20;
   ND.ROUTINE_PACK_TITLE_MAX = 60;
 
+  /* 할 일 하위 체크리스트 (1.15.0) — 할 일마다 steps: [{ id, text, done }] 0~10개 · 글자 최대 60자 */
+  ND.TASK_STEPS_MAX = 10;
+  ND.TASK_STEP_TEXT_MAX = 60;
+
   /* ── 업적 ───────────────────────────────────────────── */
   ND.ACHIEVEMENTS = [
     { id: 'first_task', name: '첫걸음', desc: '첫 번째 할 일을 완료했어요', icon: '🌱', points: 20, check: 'firstTask' },
@@ -732,8 +736,8 @@
         lifetimePoints: 0,
         bestLevel: 1
       },
-      tasks: [],
-      occurrences: {},
+      tasks: [],           // { ..., steps: [{ id, text, done }] } — 1.15.0 하위 체크리스트 (0~10개)
+      occurrences: {},     // 반복 회차별 덮어쓰기 — steps가 있으면 그 회차만의 단계 목록
       habits: [],
       habitLog: {},
       goals: [],           // 2027 목표 (최대 ND.GOAL_LIMIT개)

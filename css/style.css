@@ -3552,3 +3552,235 @@ html[data-mode="dark"] .focus__done { color: #A9E3C4; }
   .pack-edit__mode .seg__btn .ic { display: none; }
   .my-pack { gap: 4px; }
 }
+
+/* ── 1.15.0: 할 일 하위 체크리스트 (단계 나누기 · 진행 칩 · 단계 체크 시트) ── */
+/* 목록 행: 제목 줄(.task-main)을 div role="button"으로 바꿔 그 안 메타 줄에 진행 칩 버튼을 둡니다 */
+.task-main:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 12px; }
+
+/* 진행 칩: ☑ 2/5 — 메타 줄의 태그 옆에 붙고, 투명한 터치 영역(::after)을 44px 안팎으로 넓힘 */
+.task-steps-chip {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 24px;
+  padding: 2px 8px 2px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--brand-soft);
+  background: var(--brand-tint);
+  color: var(--brand-ink);
+  font-size: 11px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.task-steps-chip::after { content: ''; position: absolute; inset: -10px -6px; border-radius: 14px; }
+.task-steps-chip:active { transform: scale(0.96); }
+.task-steps-chip__box {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 5px;
+  border: 1.5px solid var(--brand-strong);
+  background: var(--surface);
+  color: var(--brand-strong);
+}
+.task-steps-chip__box .ic { width: 10px; height: 10px; stroke-width: 3.2; }
+.task-steps-chip.is-all { background: var(--good-soft); border-color: transparent; color: #33795A; }
+html[data-mode="dark"] .task-steps-chip.is-all { color: var(--good); }
+.task-steps-chip.is-all .task-steps-chip__box { background: #4E9C77; border-color: #4E9C77; color: #FFFFFF; }
+.task-row.is-done .task-steps-chip { opacity: 0.8; }
+
+/* 할 일 추가·수정 모달: 「단계 나누기(선택)」 */
+.task-steps__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.task-steps__opt { font-weight: 650; color: var(--text-mute); }
+.task-steps__count {
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.task-steps__count.is-full { color: var(--brand-strong); font-weight: 850; }
+.task-steps__empty {
+  padding: 10px 12px;
+  border: 1.5px dashed var(--line);
+  border-radius: 13px;
+  background: var(--surface-2);
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+.task-steps__list { display: grid; gap: 6px; }
+.task-step-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 5px 5px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.task-step-row__num {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: 11px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.task-step-row__num.is-done { background: var(--good-soft); color: #33795A; }
+html[data-mode="dark"] .task-step-row__num.is-done { color: var(--good); }
+.task-step-row__num .ic { width: 13px; height: 13px; stroke-width: 3; }
+.task-step-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 8px 10px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.task-step-row__text.is-done { color: var(--text-mute); text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.task-step-row__del {
+  flex: 0 0 auto;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 12px;
+  box-shadow: none;
+  color: var(--danger);
+}
+.task-step-add { display: flex; align-items: stretch; gap: 6px; margin-top: 2px; }
+.task-step-add__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 9px 11px;
+  font-size: 13.5px;
+}
+.task-step-add__btn {
+  flex: 0 0 auto;
+  min-height: var(--tap);
+  padding: 0 12px;
+  gap: 4px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.task-step-add__btn.is-off { opacity: 0.55; }
+
+/* 단계 체크 시트 */
+.steps-sheet { display: grid; gap: 10px; padding-top: 2px; }
+.steps-sheet__task { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.steps-sheet__cat,
+.steps-sheet__time,
+.steps-sheet__done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text-soft);
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.steps-sheet__time .ic,
+.steps-sheet__done .ic { width: 12px; height: 12px; }
+.steps-sheet__done { background: var(--good-soft); border-color: transparent; color: #33795A; }
+html[data-mode="dark"] .steps-sheet__done { color: var(--good); }
+.steps-sheet__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.steps-sheet__count {
+  font-size: 24px;
+  font-weight: 850;
+  color: var(--brand-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.steps-sheet__count small { font-size: 13px; font-weight: 750; color: var(--text-mute); margin-left: 2px; }
+.steps-sheet__state { font-size: 11.5px; font-weight: 750; color: var(--text-mute); text-align: right; }
+.steps-sheet__list { display: grid; gap: 8px; margin-top: 2px; }
+.step-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--tap);
+  padding: 9px 12px 9px 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+.step-row:active { transform: scale(0.99); }
+.step-row__box {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  color: transparent;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.step-row__box .ic { width: 14px; height: 14px; stroke-width: 3; }
+.step-row.is-done { background: var(--good-soft); border-color: transparent; }
+.step-row.is-done .step-row__box {
+  background: #4E9C77;
+  border-color: #4E9C77;
+  color: #FFFFFF;
+  animation: checkPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.step-row__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 750;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.step-row.is-done .step-row__text { color: #33795A; }
+html[data-mode="dark"] .step-row.is-done .step-row__text { color: var(--good); }
+.steps-sheet__note {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-mute);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.steps-sheet__note.is-ready { background: var(--good-soft); color: #33795A; font-weight: 750; }
+html[data-mode="dark"] .steps-sheet__note.is-ready { color: var(--good); }
+
+@media (max-width: 360px) {
+  /* 320: 시트 상단 상태 문구가 길어도 숫자와 겹치지 않게 */
+  .steps-sheet__state { font-size: 11px; }
+  .task-step-add__btn { padding: 0 10px; }
+  .task-step-add__btn .ic { display: none; }
+}
