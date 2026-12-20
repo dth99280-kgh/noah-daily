@@ -830,15 +830,16 @@
     room: { wallTop: '#FAEDE0', wallBottom: '#F1D8C2', floor: '#E4C6A8', accent: '#F4C9B4' },
     blossom: { wallTop: '#FDEDF1', wallBottom: '#F9D9E1', floor: '#E7D2C2', accent: '#F3B6C4' },
     night: { wallTop: '#3B3A5E', wallBottom: '#2C2B49', floor: '#3F3A50', accent: '#6E6B9E' },
-    forest: { wallTop: '#E9F1E2', wallBottom: '#D6E5CB', floor: '#C9D6B4', accent: '#9CBC9C' },
-    beach: { wallTop: '#FDE6CD', wallBottom: '#F9CDB0', floor: '#F0DCBE', accent: '#F5B98F' },
-    xmas: { wallTop: '#F8E6E7', wallBottom: '#F0D2D4', floor: '#E7CFC2', accent: '#C8485C' },
-    sea: { wallTop: '#FDF2DE', wallBottom: '#FBE3C9', floor: '#F0DCBE', accent: '#3C9EB0' },
-    autumn: { wallTop: '#FCEEDB', wallBottom: '#F6DEC4', floor: '#E2C9A8', accent: '#D08A4E' },
-    cafe: { wallTop: '#F8EFE3', wallBottom: '#F0E1CE', floor: '#DCC4A8', accent: '#A97C5B' }
+    /* 1.8.0: 계절 배경 6종도 실제 쿼터뷰 픽셀 방 이미지가 생겨 벽·바닥 톤을 배경 이미지에 맞춤 */
+    forest: { wallTop: '#EAF1E0', wallBottom: '#D5E3C8', floor: '#C9D6B4', accent: '#9CBC9C' },
+    beach: { wallTop: '#FCE4D0', wallBottom: '#F6C8AE', floor: '#EFD4B4', accent: '#F5A26F' },
+    xmas: { wallTop: '#F8E8E4', wallBottom: '#F0D3CC', floor: '#E7CFC2', accent: '#C8485C' },
+    sea: { wallTop: '#DDF1EE', wallBottom: '#BFE1DC', floor: '#EFD9BA', accent: '#3C9EB0' },
+    autumn: { wallTop: '#FBE9CE', wallBottom: '#F4D4AB', floor: '#E2C9A8', accent: '#D08A4E' },
+    cafe: { wallTop: '#F5E6D2', wallBottom: '#EBD3B4', floor: '#C79A6C', accent: '#A97C5B' }
   };
 
-  /* 쿼터뷰 방 3종의 기하(320×300 room unit) — 생성 배경을 1도트=1.25 unit(256×240 도트)로 정리할 때 측정 */
+  /* 쿼터뷰 방 9종의 기하(320×300 room unit) — 배경을 1도트=1.25 unit(256×240 도트)로 정리할 때 측정 */
   var ROOM_GEOM = {
     bg_room: {
       xmin: 4.4, xmax: 319.0, cx: 161.7, yTop: 12.3, yCornerTop: 90.9, yBack: 131.0, yCornerBottom: 209.5, yFront: 288.1,
@@ -857,16 +858,19 @@
       floorPoly: [[160.5, 131.0], [304.8, 209.5], [160.5, 288.1], [16.3, 209.5]]
     }
   };
+  /* 1.8.0: 계절 배경 6종(숲·바닷가 일몰·크리스마스·여름 바다·가을 단풍·카페)은 v1.7.0 기본 방을 편집해
+   * 구도·마름모·단차 돌출부·창문·러그가 기본 방과 같으므로 bg_room 기하를 그대로 공유합니다. */
+  var SEASON_ROOM_KEYS = ['bg_forest', 'bg_beach', 'bg_xmas', 'bg_sea', 'bg_autumn', 'bg_cafe'];
+  for (var _sk = 0; _sk < SEASON_ROOM_KEYS.length; _sk++) ROOM_GEOM[SEASON_ROOM_KEYS[_sk]] = ROOM_GEOM.bg_room;
 
-  /* 방 배경 3종 외의 계절 배경(숲·바다·크리스마스·여름바다·가을·카페)은 기본 쿼터뷰 방에 색 워시로 표현 */
-  var LEGACY_WASH = {
-    forest: { wash: '#7FA878', op: 0.17, floor: '#8DA87A', floorOp: 0.24 },
-    beach: { wash: '#F6B27E', op: 0.14, floor: '#E9C98E', floorOp: 0.24 },
-    xmas: { wash: '#E9EFF7', op: 0.17, floor: '#E6EEF5', floorOp: 0.26, snow: true },
-    sea: { wash: '#8FD0DE', op: 0.14, floor: '#E6D3A8', floorOp: 0.20 },
-    autumn: { wash: '#EFA969', op: 0.17, floor: '#D9A566', floorOp: 0.28, leaves: true },
-    cafe: { wash: '#C79A72', op: 0.17, floor: '#B98D68', floorOp: 0.26 }
+  /* 1.8.0: 벽지 컷아웃용 창문 모양(방 unit, 왼벽) — 창틀·커튼을 덮는 다각형. 벽지 패턴이 창문 위에 겹치지 않게 뚫습니다.
+   * 계절 배경 6종은 기본 방의 창문과 같은 위치·크기입니다. */
+  var ROOM_WINDOW = {
+    bg_room: [[38, 93], [98, 63], [98, 143], [82, 143], [80, 129], [52, 143], [52, 160], [38, 160]],
+    bg_blossom: [[31, 92.5], [135, 41], [135, 157], [121, 163], [119, 136], [53, 169], [53, 200], [31, 200]],
+    bg_night: [[40, 94], [128, 50], [128, 142], [118, 146], [116, 127], [58, 156], [56, 185], [40, 190]]
   };
+  for (var _wk = 0; _wk < SEASON_ROOM_KEYS.length; _wk++) ROOM_WINDOW[SEASON_ROOM_KEYS[_wk]] = ROOM_WINDOW.bg_room;
 
   /* 가구 6슬롯 스프라이트 판 (도트 격자: at=[x,y] 도트, size=[w,h] 도트) */
   var FURN_SPRITE = {
@@ -882,7 +886,26 @@
     light: [132, 12, 68, 72], decorA: [208, 60, 60, 62], bed: [36, 148, 76, 64],
     desk: [224, 146, 58, 56], chair: [202, 204, 44, 44], decorB: [44, 214, 54, 50]
   };
+  /* 1.7.0 공용 캐릭터 히트 박스(방 unit) — 1.8.0에서는 캐릭터별 실루엣 히트 박스의 바깥 여유 범위로 남깁니다 */
   var CHAR_HIT = [126, 158, 70, 80];
+  /* 1.8.0: 캐릭터별 쓰다듬기 히트 박스 — 800×800 픽셀 아트(알파 실루엣)의 실제 범위를 200 로컬 좌표로 옮긴 [x0, y0, x1, y1].
+   * 실루엣 경계 + 여유(좌우 2.5 · 위 4.5 · 아래 1.5 로컬 단위)라 5종이 서로 다른 폭을 가집니다. */
+  var CHAR_HITS = {
+    rabbit: [63.0, 29.5, 139.5, 189.5],
+    cat: [45.5, 29.5, 168.8, 189.5],
+    dog: [30.0, 29.5, 172.5, 189.5],
+    bear: [42.5, 29.5, 160.3, 189.5],
+    fox: [48.0, 29.5, 174.0, 189.5]
+  };
+
+  /* 캐릭터 로컬 히트 박스 → 방 unit 사각형 [x, y, w, h] (러그 중심·발끝 기준 배치와 같은 변환) */
+  function charHitRect(characterId, G) {
+    var b = CHAR_HITS[characterId] || CHAR_HITS.rabbit;
+    var sc = CHAR_SCALE;
+    var tx = G.rug.x - 100 * sc;
+    var ty = G.feetY - 188 * sc;
+    return [tx + b[0] * sc, ty + b[1] * sc, (b[2] - b[0]) * sc, (b[3] - b[1]) * sc];
+  }
 
   function roomArtSrc(id, embed) {
     var inline = ND.ROOM_IMAGES && ND.ROOM_IMAGES[id];
@@ -896,10 +919,10 @@
     return 'assets/furniture/' + art + '.webp';
   }
 
-  /* 배경 art → 쿼터뷰 방 배경 이미지 키 (계절 배경 6종은 기본 방 + 색 워시) */
+  /* 배경 art → 쿼터뷰 방 배경 이미지 키 (1.8.0: 계절 배경 6종도 각자의 쿼터뷰 픽셀 방 이미지) */
   var BG_ART_KEYS = {
     room: 'bg_room', blossom: 'bg_blossom', night: 'bg_night',
-    forest: 'bg_room', beach: 'bg_room', xmas: 'bg_room', sea: 'bg_room', autumn: 'bg_room', cafe: 'bg_room'
+    forest: 'bg_forest', beach: 'bg_beach', xmas: 'bg_xmas', sea: 'bg_sea', autumn: 'bg_autumn', cafe: 'bg_cafe'
   };
 
   function bgOf(state) {
@@ -909,9 +932,14 @@
     var key = BG_ART_KEYS[art] || 'bg_room';
     return {
       id: id, art: art, artId: key, def: BACKGROUNDS[art] || BACKGROUNDS.room,
-      wash: (art === 'room' || art === 'blossom' || art === 'night') ? null : (LEGACY_WASH[art] || null),
-      geom: ROOM_GEOM[key]
+      geom: ROOM_GEOM[key], win: ROOM_WINDOW[key] || null
     };
+  }
+
+  function polyD(pts) {
+    var out = 'M' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+    for (var i = 1; i < pts.length; i++) out += ' L' + pts[i][0].toFixed(2) + ' ' + pts[i][1].toFixed(2);
+    return out + ' Z';
   }
 
   function ptsStr(pts) {
@@ -929,25 +957,6 @@
       faceR: [[G.cx, G.yTop + 10], [G.xmax - 5, G.yCornerTop + 10], [G.xmax - 5, G.yCornerBottom - 3], [G.cx, G.yBack - 3]],
       floor: G.floorPoly
     };
-  }
-
-  /* 계절 배경(legacy) 색 워시 + 작은 도트 장식 */
-  function legacyWash(bg, u, polys) {
-    var wsh = bg.wash;
-    var s = '<g pointer-events="none">';
-    s += '<polygon points="' + ptsStr(polys.faceL) + '" fill="' + wsh.wash + '" opacity="' + wsh.op + '"/>';
-    s += '<polygon points="' + ptsStr(polys.faceR) + '" fill="' + wsh.wash + '" opacity="' + (wsh.op * 0.85).toFixed(2) + '"/>';
-    s += '<polygon points="' + ptsStr(polys.floor) + '" fill="' + wsh.floor + '" opacity="' + wsh.floorOp + '"/>';
-    if (wsh.snow) {
-      /* 벽 위쪽 몰딩을 따라 눈 + 창가 눈송이 도트 */
-      var pts = [[70, 64], [110, 44], [150, 24], [190, 44], [230, 64], [262, 80], [52, 76], [96, 60], [136, 40], [176, 36], [214, 54], [248, 74]];
-      for (var i = 0; i < pts.length; i++) s += '<rect x="' + pts[i][0] + '" y="' + pts[i][1] + '" width="5" height="2.5" fill="#FFFFFF" opacity="0.85"/>';
-    }
-    if (wsh.leaves) {
-      var lv = [[52, 236], [78, 250], [96, 236], [232, 222], [252, 234], [120, 258], [210, 244]];
-      for (var j = 0; j < lv.length; j++) s += '<rect x="' + lv[j][0] + '" y="' + lv[j][1] + '" width="3.75" height="2.5" fill="' + (j % 2 ? '#D08A4E' : '#E2A75F') + '" opacity="0.85"/>';
-    }
-    return s + '</g>';
   }
 
   /* 벽지: 쿼터뷰 벽면(왼벽·오른벽)에 맞춘 픽셀 도트 패턴/틴트 */
@@ -976,7 +985,10 @@
       wainsPolyR = '<polygon points="' + ptsStr(wr) + '" fill="url(#' + u + 'wains)" opacity="0.48"/>';
       railL = '<path d="M' + fL[3][0].toFixed(1) + ' ' + (fL[3][1] - bh).toFixed(1) + ' L' + fL[2][0].toFixed(1) + ' ' + (fL[2][1] - bh).toFixed(1) + '" fill="none" stroke="url(#' + u + 'woodPale)" stroke-width="2" opacity="0.75"/>';
       railR = '<path d="M' + fR[3][0].toFixed(1) + ' ' + (fR[3][1] - bh).toFixed(1) + ' L' + fR[2][0].toFixed(1) + ' ' + (fR[2][1] - bh).toFixed(1) + '" fill="none" stroke="url(#' + u + 'woodPale)" stroke-width="2" opacity="0.65"/>';
-      s += '<clipPath id="' + u + 'wpclip"><polygon points="' + ptsStr(fL) + '"/><polygon points="' + ptsStr(fR) + '"/></clipPath>';
+      /* 1.8.0: 벽지 패턴이 창문 위에 겹치지 않도록 창문 모양(opts.win)을 evenodd 구멍으로 뚫은 클립 */
+      var win = opts.win;
+      var clipD = polyD(fL) + ' ' + polyD(fR) + (win ? ' ' + polyD(win) : '');
+      s += '<clipPath id="' + u + 'wpclip"><path class="wpclip-path" d="' + clipD + '" clip-rule="evenodd"/></clipPath>';
       attr = ' clip-path="url(#' + u + 'wpclip)"';
     }
     s += '<linearGradient id="' + u + 'wains" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFF9F0" stop-opacity="0.95"/><stop offset="100%" stop-color="#F4E1CB" stop-opacity="0.8"/></linearGradient>';
@@ -1223,10 +1235,8 @@
       '<stop offset="60%" stop-color="' + def.accent + '" stop-opacity="0.08"/>' +
       '<stop offset="100%" stop-color="' + def.accent + '" stop-opacity="0"/></radialGradient>';
 
-    /* 1) 쿼터뷰 픽셀 방 배경 (image-rendering: pixelated) */
+    /* 1) 쿼터뷰 픽셀 방 배경 (image-rendering: pixelated) — 1.8.0: 계절 배경 6종도 각자의 픽셀 방 이미지 */
     s += '<image class="room-bg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="image-rendering:pixelated;pointer-events:none" href="' + esc(roomArtSrc(bg.artId)) + '"/>';
-    /* 계절 배경(legacy)은 색 워시로 테마 표현 */
-    if (bg.wash) s += legacyWash(bg, u, polys);
     /* 테마 벽·바닥 색을 은은하게 덧입혀 배경별 톤 통일 */
     s += '<g pointer-events="none">' +
       '<polygon points="' + ptsStr(polys.faceL) + '" fill="url(#' + u + 'wall)" opacity="' + (isNight ? '0.16' : '0.10') + '"/>' +
@@ -1234,8 +1244,8 @@
       '<polygon points="' + ptsStr(polys.floor) + '" fill="url(#' + u + 'floorTone)" opacity="0.08"/>' +
       '<ellipse cx="' + G.cx + '" cy="' + (G.rug.y - 10) + '" rx="120" ry="76" fill="url(#' + u + 'wash)" opacity="0.5"/>' +
       '</g>';
-    /* 2) 벽지 / 바닥재 틴트·패턴 (쿼터뷰 벽·바닥 다각형에 클립) */
-    s += wallpaperLayer(state, u, G);
+    /* 2) 벽지 / 바닥재 틴트·패턴 (쿼터뷰 벽·바닥 다각형에 클립 + 창문 모양 구멍) */
+    s += wallpaperLayer(state, u, G, { win: bg.win });
     s += floorLayer(state, u, G);
     /* 3) 몰딩·걸레받이 도트 강조 */
     s += moldingAccents(u, polys, G);
@@ -1281,10 +1291,11 @@
       }) +
       '</g>';
     if (opts.interactive) {
-      /* 1.7.0: 캐릭터 실루엣(가로 129~193, 세로 162~233)을 덮는 투명 히트 영역 — 가구 6슬롯 히트 박스와 겹치지 않음 */
-      var cb = CHAR_HIT;
-      charGroup = '<g class="char-hit" data-act="char-pat" role="button" tabindex="0" aria-label="' + esc(state.profile.characterName || ch.defaultName) + ' 쓰다듬기">' +
-        '<rect class="char-hit__area" x="' + cb[0] + '" y="' + cb[1] + '" width="' + cb[2] + '" height="' + cb[3] + '" fill="none" pointer-events="all"/>' +
+      /* 1.8.0: 캐릭터별 실루엣 히트 박스(CHAR_HITS) — 러그·발끝 기준 배치와 같은 변환으로 방 unit 사각형 계산.
+       * 가구 6슬롯 히트 박스와 겹치지 않습니다. */
+      var cb = charHitRect(ch.id, G);
+      charGroup = '<g class="char-hit" data-act="char-pat" data-char="' + esc(ch.id) + '" role="button" tabindex="0" aria-label="' + esc(state.profile.characterName || ch.defaultName) + ' 쓰다듬기">' +
+        '<rect class="char-hit__area" x="' + cb[0].toFixed(2) + '" y="' + cb[1].toFixed(2) + '" width="' + cb[2].toFixed(2) + '" height="' + cb[3].toFixed(2) + '" fill="none" pointer-events="all"/>' +
         charGroup + '</g>';
     }
     s += charGroup;
@@ -1378,7 +1389,6 @@
         '<stop offset="0%" stop-color="' + bgd.def.wallTop + '"/><stop offset="100%" stop-color="' + bgd.def.wallBottom + '"/></linearGradient>' +
         '<rect x="0" y="0" width="320" height="300" fill="url(#' + u + 'bgbg)"/>' +
         '<image class="room-bg" x="0" y="0" width="320" height="300" preserveAspectRatio="none" style="image-rendering:pixelated" href="' + esc(roomArtSrc(bgd.artId)) + '"/>' +
-        (bgd.wash ? legacyWash(bgd, u, roomPolys(bgd.geom)) : '') +
         wallpaperLayer(fake3, u, null, { preview: true }) + '</svg>';
     } else if (item.cat === 'theme') {
       var pal = ND.PALETTES[item.themeId];
@@ -1457,7 +1467,8 @@
     charArt: CHAR_ART,
     roomArtSrc: roomArtSrc,
     furnArtSrc: furnArtSrc,
-    roomLayout: { geom: ROOM_GEOM, hit: HIT_BOX, sprite: FURN_SPRITE, charHit: CHAR_HIT, charScale: CHAR_SCALE, dot: ROOM_DOT },
+    charHitRect: charHitRect,
+    roomLayout: { geom: ROOM_GEOM, hit: HIT_BOX, sprite: FURN_SPRITE, charHit: CHAR_HIT, charHits: CHAR_HITS, window: ROOM_WINDOW, charScale: CHAR_SCALE, dot: ROOM_DOT },
     shade: shade,
     starPath: starPath,
     escape: esc,

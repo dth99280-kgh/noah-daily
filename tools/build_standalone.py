@@ -43,7 +43,8 @@ print('캐릭터 이미지 내장:', len(CHAR_IDS), '종')
 
 
 # 1.7.0: 쿼터뷰 방 배경 3종 + 픽셀 가구 스프라이트 40종도 파일 하나에 넣습니다 (data URI)
-ROOM_IDS = ['bg_room', 'bg_blossom', 'bg_night']
+# 1.8.0: 계절 쿼터뷰 픽셀 방 배경 6종 추가 (총 9종)
+ROOM_IDS = ['bg_room', 'bg_blossom', 'bg_night', 'bg_forest', 'bg_beach', 'bg_xmas', 'bg_sea', 'bg_autumn', 'bg_cafe']
 room_parts = []
 for rid in ROOM_IDS:
     path = os.path.join(ROOT, 'assets', 'rooms', rid + '.webp')

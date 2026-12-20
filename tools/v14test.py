@@ -124,16 +124,16 @@ def main():
         ver = page.evaluate("() => ND.APP.version")
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_txt = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-        if ver in ('1.4.0','1.4.1','1.5.0','1.5.1','1.6.0','1.7.0'):
+        if ver in ('1.4.0','1.4.1','1.5.0','1.5.1','1.6.0','1.7.0','1.8.0'):
             ok('앱 버전 %s' % ver)
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) in ('noah-daily-v1.4.0-1','noah-daily-v1.4.1-1','noah-daily-v1.5.0-1','noah-daily-v1.5.1-1','noah-daily-v1.6.0-1','noah-daily-v1.7.0-1'):
+        if m and m.group(1) in ('noah-daily-v1.4.0-1','noah-daily-v1.4.1-1','noah-daily-v1.5.0-1','noah-daily-v1.5.1-1','noah-daily-v1.6.0-1','noah-daily-v1.8.0-1'):
             ok('서비스워커 캐시 %s' % (m.group(1) if m else ''))
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
-        need = ['HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'furni-hit', 'day-chip', "version: '1.7.0'"]
+        need = ['HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'furni-hit', 'day-chip', "version: '1.8.0'"]
         miss = [n for n in need if n not in dist_txt]
         if miss:
             bad('dist 단일 파일에 빠진 내용: %s' % ', '.join(miss))
@@ -409,9 +409,13 @@ def main():
         page.fill('#h-title', '출근 전 스트레칭')
         page.click('[data-act="habit-save"]')
         page.wait_for_timeout(500)
-        page.click('[data-act="habit-manage"]')
-        page.wait_for_timeout(400)
-        page.click('[data-act="habit-new"]')
+        # 주말에는 평일 습관만 있을 때 홈에 「습관 관리」 버튼이 없으므로(오늘의 습관 비어 있음) 빈 상태의 「습관 추가」로 연다
+        if page.locator('[data-act="habit-manage"]').count():
+            page.click('[data-act="habit-manage"]')
+            page.wait_for_timeout(400)
+            page.click('[data-act="habit-new"]')
+        else:
+            page.click('[data-act="habit-new"]')
         page.wait_for_timeout(300)
         page.click('[data-act="habit-preset"][data-preset="weekend"]')
         page.wait_for_timeout(200)

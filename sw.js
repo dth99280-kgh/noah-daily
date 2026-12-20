@@ -3,7 +3,7 @@
  */
 'use strict';
 
-const VERSION = 'noah-daily-v1.7.0-1';
+const VERSION = 'noah-daily-v1.8.0-1';
 const SHELL = [
   './',
   './index.html',
@@ -14,9 +14,15 @@ const SHELL = [
   './assets/characters/dog.webp',
   './assets/characters/bear.webp',
   './assets/characters/fox.webp',
+  './assets/rooms/bg_autumn.webp',
+  './assets/rooms/bg_beach.webp',
   './assets/rooms/bg_blossom.webp',
+  './assets/rooms/bg_cafe.webp',
+  './assets/rooms/bg_forest.webp',
   './assets/rooms/bg_night.webp',
   './assets/rooms/bg_room.webp',
+  './assets/rooms/bg_sea.webp',
+  './assets/rooms/bg_xmas.webp',
   './assets/furniture/bedBasic.webp',
   './assets/furniture/bedCloud.webp',
   './assets/furniture/bedOcean.webp',

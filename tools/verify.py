@@ -369,8 +369,8 @@ try:
     chjs = read(os.path.join(ROOT, 'js', 'characters.js'))
     datjs = read(os.path.join(ROOT, 'js', 'data.js'))
     arts = re.findall(r"art: '([a-zA-Z]+)'", datjs)
-    # 1.7.0: 가구 아트는 픽셀 도트 스프라이트(assets/furniture/*.webp), 방 배경 3종은 assets/rooms/*.webp,
-    # 나머지(벽지·바닥·계절 배경)는 characters.js 레이어로 구현되어 있습니다.
+    # 1.8.0: 가구 아트는 픽셀 도트 스프라이트(assets/furniture/*.webp), 방 배경 9종(기본 3 + 계절 6)은 assets/rooms/*.webp,
+    # 나머지(벽지·바닥)는 characters.js 레이어로 구현되어 있습니다.
     furn_arts = set(re.findall(r"cat: 'furniture'[^}]*art: '([a-zA-Z]+)'", datjs))
     missing_art = []
     for a in set(arts):
@@ -379,13 +379,14 @@ try:
                 missing_art.append(a)
         elif ("'" + a + "'") not in chjs and (a + ':') not in chjs:
             missing_art.append(a)
-    rooms_ok = all(os.path.exists(os.path.join(ROOT, 'assets', 'rooms', r + '.webp')) for r in ('bg_room', 'bg_blossom', 'bg_night'))
+    room_keys = ('bg_room', 'bg_blossom', 'bg_night', 'bg_forest', 'bg_beach', 'bg_xmas', 'bg_sea', 'bg_autumn', 'bg_cafe')
+    rooms_ok = all(os.path.exists(os.path.join(ROOT, 'assets', 'rooms', r + '.webp')) for r in room_keys)
     if not rooms_ok:
-        missing_art.append('rooms(bg_room/bg_blossom/bg_night)')
+        missing_art.append('rooms(%s)' % '/'.join(room_keys))
     if missing_art:
         err('아트 미구현: %s' % ', '.join(sorted(missing_art)))
     else:
-        ok('아트 구현 확인 (픽셀 가구 스프라이트 %d종 · 쿼터뷰 방 배경 3종 · 벽지/바닥 레이어)' % len(furn_arts))
+        ok('아트 구현 확인 (픽셀 가구 스프라이트 %d종 · 쿼터뷰 방 배경 9종 · 벽지/바닥 레이어)' % len(furn_arts))
     if d2['sets'] != 6 or d2['setBad']:
         err('방 테마 세트 오류: %d개 %s' % (d2['sets'], ','.join(d2['setBad'])))
     else:
@@ -485,7 +486,7 @@ try:
     else:
         dist = read(dist_path)
         need = ['YEAR IN REVIEW', 'ROOM_SETS', 'goalProgress', 'ND.ShareCard', 'ROUTINE_PACKS', 'STREAK_MILESTONES', 'weekReport',
-                'HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'FOCUS_PRESETS', 'moodMonthStats', 'CHAR_ART', 'PGRAD', 'pastelDefs', "version: '1.7.0'"]
+                'HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'FOCUS_PRESETS', 'moodMonthStats', 'CHAR_ART', 'PGRAD', 'pastelDefs', 'CHAR_HITS', 'ROOM_WINDOW', "version: '1.8.0'"]
         miss = [n for n in need if n not in dist]
         if miss:
             err('dist 빌드가 오래되었습니다: %s' % ', '.join(miss))
@@ -508,20 +509,20 @@ else:
 try:
     ver = re.search(r"version: '([0-9.]+)'", datjs).group(1)
     sw_ver = re.search(r"const VERSION = 'noah-daily-v([0-9.]+(?:-[0-9]+)?)'", sw).group(1)
-    if ver != '1.7.0':
-        err('앱 버전이 1.7.0이 아닙니다: %s' % ver)
-    elif not sw_ver.startswith('1.7.0-'):
-        err('서비스워커 캐시 버전이 1.7.0-* 형식이 아닙니다: %s' % sw_ver)
+    if ver != '1.8.0':
+        err('앱 버전이 1.8.0이 아닙니다: %s' % ver)
+    elif not sw_ver.startswith('1.8.0-'):
+        err('서비스워커 캐시 버전이 1.8.0-* 형식이 아닙니다: %s' % sw_ver)
     else:
-        ok('버전 1.7.0 · 서비스워커 캐시 noah-daily-v%s' % sw_ver)
+        ok('버전 1.8.0 · 서비스워커 캐시 noah-daily-v%s' % sw_ver)
     if 'js/sharecard.js' not in html:
         err('index.html이 js/sharecard.js를 불러오지 않습니다')
     elif './js/sharecard.js' not in sw:
         err('서비스워커 캐시에 sharecard.js가 없습니다')
     else:
         ok('공유 카드 스크립트 로드 · 오프라인 캐시 포함')
-    if "version: '1.7.0'" not in dist:
-        err('dist의 버전이 1.7.0이 아닙니다')
+    if "version: '1.8.0'" not in dist:
+        err('dist의 버전이 1.8.0이 아닙니다')
     if 'noah-daily-v1.1.0' in dist or 'noah-daily-v1.1.0' in sw:
         warn('1.1.0 캐시 이름이 남아 있습니다')
     if 'noah-daily-v1.2.0' in sw:
