@@ -278,7 +278,7 @@ def main():
                 and a['prevLabel'] in a['cmpSub'] and ('달성률 %d%%' % a['prevPct']) in a['cmpSub'] and ('완료 %d개' % a['prevDone']) in a['cmpSub']
                 and a['prog'] == '⏳ 오늘은 아직 진행 중이에요. 오늘 완료를 더하면 총평이 바뀔 수 있어요.'
                 and a['btn'] and '이번 주 리포트 공유 카드' in a['btn'] and a['btnH'] >= 44 and a['cols'] == 7):
-            ok('라이브 주간 리포트: 한 줄 총평 「🏆 이번 주 평균 달성률 93%!…」 · 지난주 비교 「📈 지난주보다 달성률 +64%p · 완료 +22개」+이전 7일 수치 · 진행 중 안내 · 공유 버튼 %dpx · 7일 막대 7개' % a['btnH'])
+            ok('라이브 주간 리포트: 한 줄 총평 「🏆 이번 주 평균 달성률 93%%!…」 · 지난주 비교 「📈 지난주보다 달성률 +64%%p · 완료 +22개」+이전 7일 수치 · 진행 중 안내 · 공유 버튼 %dpx · 7일 막대 7개' % a['btnH'])
         else:
             bad('라이브 주간 리포트 이상: %s' % a)
         page.evaluate("() => document.getElementById('weekly-report').scrollIntoView({block: 'start'})")
@@ -328,7 +328,7 @@ def main():
                 and sh['foot'] == ['닫기', 'PNG 저장'] and sh['file'] == sh['seedFile']
                 and re.match(r'^noah-daily-weekly-\d{8}\.png$', sh['file'])
                 and '1080×1440 PNG' in sh['hint'] and 'KB' in sh['hint']):
-            ok('라이브 공유 카드 시트: 「이번 주 리포트 공유 카드」 · 1080×1440 PNG · 칩 5개(평균 93%·완료 26개·최고 연속 7일·달성률 +64%p·나비 Lv.7) · 파일 %s' % sh['file'])
+            ok('라이브 공유 카드 시트: 「이번 주 리포트 공유 카드」 · 1080×1440 PNG · 칩 5개(평균 93%%·완료 26개·최고 연속 7일·달성률 +64%%p·나비 Lv.7) · 파일 %s' % sh['file'])
         else:
             bad('라이브 공유 카드 시트 이상: %s' % {k: v for k, v in sh.items() if k != 'dataUrl'})
         page.screenshot(path=os.path.join(OUT, 'noah-daily-v1190-live-sheet.png'))
