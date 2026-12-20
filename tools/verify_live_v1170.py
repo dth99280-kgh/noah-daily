@@ -55,8 +55,9 @@ SEED = r"""(opts) => {
   const ws = L.startOfWeek(T, 1);
   const prevSun = L.addDays(ws, -1);
   const tId = st.tasks[0].id, tId2 = st.tasks[1].id;
-  L.addFocusLog(st, {date: T, at: T + 'T01:10:00.000Z', taskId: tId, taskTitle: '보고서 초안 쓰기', minutes: 25, kind: 'focus'});
-  L.addFocusLog(st, {date: T, at: T + 'T02:10:00.000Z', taskId: null, taskTitle: '', minutes: 25, kind: 'focus'});
+  const nowMs = Date.now();
+  L.addFocusLog(st, {date: T, at: new Date(nowMs - 7200000).toISOString(), taskId: tId, taskTitle: '보고서 초안 쓰기', minutes: 25, kind: 'focus'});
+  L.addFocusLog(st, {date: T, at: new Date(nowMs - 3600000).toISOString(), taskId: null, taskTitle: '', minutes: 25, kind: 'focus'});
   L.addFocusLog(st, {date: prevSun, at: prevSun + 'T09:00:00.000Z', taskId: tId2, taskTitle: '책상 정리하기', minutes: 15, kind: 'focus'});
   for (let i = 1; i <= 8; i++) {
     const d = L.addDays(prevSun, -i);
@@ -287,7 +288,7 @@ def main():
                 ok('라이브 최근 기록 10개: 최신순 · 할 일 없이 집중 / 보고서 초안 쓰기 / 책상 정리하기 · 날짜·분 표시')
             else:
                 bad('라이브 최근 기록 이상: %s / %s' % (st['recentHead'], it[:3]))
-        page.evaluate("() => { const s = document.querySelector('#focus-log'); s.scrollIntoView({block: 'start'}); window.scrollBy(0, -14); }")
+        page.evaluate("() => { const s = document.querySelector('#focus-log'); const r = s.getBoundingClientRect(); window.scrollBy(0, r.top - 92); }")
         page.wait_for_timeout(300)
         page.screenshot(path=os.path.join(OUT, 'noah-daily-v1170-live-stats.png'))
         page.evaluate("() => window.scrollTo(0, 0)")
@@ -328,15 +329,15 @@ def main():
             toasts: Array.from(document.querySelectorAll('.toast__text')).map(x => x.textContent),
             sheet: e ? e.innerText.replace(/\\s+/g, ' ').trim() : null, T: T}; }""")
         lg = done['last']
-        if (done['n'] == 3 and lg['kind'] == 'focus' and lg['minutes'] == 25 and lg['date'] == done['T']
+        if (done['n'] == 12 and lg['kind'] == 'focus' and lg['minutes'] == 25 and lg['date'] == done['T']
                 and lg['taskId'] == before['tId'] and lg['taskTitle'] == '보고서 초안 쓰기' and re.match(r'^fl_', lg['id'])
-                and done['savedN'] == 3):
-            ok('라이브 25분 집중 완료 → focusLog 3건째 {fl_·오늘·보고서 초안 쓰기·25분·focus} · localStorage 3건')
+                and done['savedN'] == 12):
+            ok('라이브 25분 집중 완료 → focusLog 12건째(시드 11 + 새 기록) {fl_·오늘·보고서 초안 쓰기·25분·focus} · localStorage 12건')
         else:
             bad('라이브 완료 기록 이상: %s' % done)
         joined = ' | '.join(done['toasts'])
-        if ('이미 받았어요' in joined and '오늘 3회 · 75분' in joined) and done['xp'] == before['xp'] and done['pt'] == before['pt'] and done['rec'] and done['rec']['xp'] == 5:
-            ok('라이브 완료 토스트 「오늘 첫 집중 보너스는 이미 받았어요 · 오늘 3회 · 75분」 · 보너스는 기존 1회분(+5 XP)만')
+        if ('첫 집중 완료' in joined and '집중 25분을 기록했어요 · 오늘 3회' in joined) and done['xp'] == before['xp'] + 5 and done['pt'] == before['pt'] and done['rec'] and done['rec']['xp'] == 5:
+            ok('라이브 완료 토스트 「첫 집중 완료! +5 XP · 집중 25분을 기록했어요 · 오늘 3회」 · 첫 집중 보너스 +5 XP 한 번(기록 추가 보상 0)')
         else:
             bad('라이브 완료 토스트/보상 이상: %s / xp %s→%s' % (done['toasts'], before['xp'], done['xp']))
         if done['sheet'] == '오늘 기록 3회 · 75분':
@@ -358,8 +359,9 @@ def main():
             today: sec.querySelector('.fl-col.is-today .fl-col__min').textContent,
             recentHead: sec.querySelector('.fl-recent__head').innerText.replace(/\\s+/g, ' ').trim()}; }""")
         if (st2['sums'] == ['3회 · 75분', '3회 · 75분', '12회 · 290분'] and st2['recentHead'] == '최근 기록 최근 10개'
-                and len(st2['items']) == 10 and st2['items'][0] == '보고서 초안 쓰기=25분' and st2['today'] == '75분'):
-            ok('라이브 완료 뒤 통계 「집중 기록」: 이번 주·오늘 3회·75분 · 누적 12회·290분 · 최근 맨 앞 보고서 초안 쓰기 · 오늘 막대 75분')
+                and len(st2['items']) == 10 and st2['items'][0] == '보고서 초안 쓰기=25분' and st2['items'][1] == '할 일 없이 집중=25분'
+                and st2['today'] == '75분'):
+            ok('라이브 완료 뒤 통계 「집중 기록」: 이번 주·오늘 3회·75분 · 누적 12회·290분 · 최근 맨 앞 새 기록(보고서 초안 쓰기) · 오늘 막대 75분')
         else:
             bad('라이브 완료 뒤 통계 이상: %s' % st2)
 
