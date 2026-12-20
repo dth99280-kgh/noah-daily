@@ -283,6 +283,7 @@ def main():
             ok('라이브 시트 추가/빼기: Enter → 창문 열기(1/4) · 「책 쌓기」 빼기 → 1/3 · 즉시 localStorage 저장 · 뒤 칩 1/3 · XP/별/원장 변화 0')
         else:
             bad('라이브 시트 추가/빼기 이상: %s / %s (before %s)' % (add1, rm1, before))
+        page.wait_for_timeout(2500)   # 토스트가 사라진 뒤 대표 스크린샷
         page.screenshot(path=os.path.join(OUT, 'noah-daily-v1160-live-sheet.png'))
         page.click('.modal__head [data-act="modal-close"]')
         page.wait_for_timeout(260)
