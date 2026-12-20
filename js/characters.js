@@ -271,17 +271,24 @@
       '<path d="M189 116 Q200 130 190 146 Q180 148 184 134 Q186 122 189 116 Z" fill="' + c.belly + '"/>';
   }
 
-  /* ── 착용 아이템 (1.9.0 픽셀 도트 스프라이트) ──────────────────
+  /* ── 착용 아이템 (1.9.0 픽셀 도트 스프라이트 · 1.9.1 캐릭터별 perchar) ─────────
    * 모자 12·안경 7·상의 10·액세서리 10 = 39종을 tools/make_wearable_art_pixel.py 로 구운
-   * 800×800 무손실 WebP(assets/wearables/<art>.webp)로 그립니다.
-   * 예전 벡터 드로잉과 같은 200×200 로컬 좌표(1도트 = 11px = 2.75 로컬 단위, 잉크 외곽선 #4A2A1D)라
-   * 캐릭터별 anchorTransform(머리·눈·몸)을 그대로 적용해 같은 자리에 얹힙니다.
+   * 800×800 무손실 WebP(1도트 = 11px = 2.75 로컬 단위, 잉크 외곽선 #4A2A1D)로 그립니다.
+   * 1.9.1부터는 5종 캐릭터 × 39종 = 195종(assets/wearables/<cid>/<art>.webp)을 anchorTransform(머리·눈·몸)을
+   * 적용해 미리 구워, 5종 모두 캐릭터 도트(11px)와 같은 굵기(1.00배)로 그려집니다.
+   * 구울 때 위로 솟는 모자(곰 산타 모자 등)가 잘리지 않게 +5.5 로컬(22px = 도트 2개) 아래로 옮겼으므로
+   * 이미지는 y=-5.5 로컬에 놓고, 런타임 anchorTransform 은 적용하지 않습니다(이미 스프라이트에 반영).
+   * 구형 39종 공용 스프라이트(assets/wearables/<art>.webp)는 perchar 가 없는 캐릭터의 폴백으로 남겨 둡니다.
    * 뒤 레이어(날개·백팩·후광)는 캐릭터 몸 뒤(acc-back), 나머지는 앞(acc-front)에 그립니다. */
   var ACC_BACK_ARTS = { wings: 1, backpack: 1, halo: 1 };
+  var WEAR_PERCHAR = { rabbit: 1, cat: 1, dog: 1, bear: 1, fox: 1 };
+  var WEAR_PERCHAR_Y = -5.5;
 
-  function wearImage(it, cls, embed) {
-    var src = wearArtSrc(it.art, embed);
-    return '<image class="wear-art' + (cls ? ' ' + cls : '') + '" x="0" y="0" width="200" height="200" preserveAspectRatio="none" ' +
+  function wearImage(it, cls, cid, embed) {
+    var src = wearArtSrc(it.art, cid, embed);
+    var pk = !!(cid && WEAR_PERCHAR[cid]);
+    return '<image class="wear-art' + (cls ? ' ' + cls : '') + '" x="0" y="' + (pk ? WEAR_PERCHAR_Y : 0) +
+      '" width="200" height="200" preserveAspectRatio="none" ' +
       'style="image-rendering:pixelated;pointer-events:none" href="' + esc(src) + '"/>';
   }
 
@@ -289,7 +296,7 @@
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
-    return '<g class="outfit">' + wearImage(it, 'wear-art--top', embed) + '</g>';
+    return '<g class="outfit">' + wearImage(it, 'wear-art--top', ch.id, embed) + '</g>';
   }
 
   function accessoryMarkup(ch, itemId, layer, embed) {
@@ -297,21 +304,21 @@
     var it = ND.itemById(itemId);
     if (!it) return '';
     if ((layer === 'back') !== !!ACC_BACK_ARTS[it.art]) return '';
-    return '<g class="acc acc--' + layer + '">' + wearImage(it, 'wear-art--accessory', embed) + '</g>';
+    return '<g class="acc acc--' + layer + '">' + wearImage(it, 'wear-art--accessory', ch.id, embed) + '</g>';
   }
 
   function hatMarkup(ch, itemId, embed) {
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
-    return '<g class="hat">' + wearImage(it, 'wear-art--hat', embed) + '</g>';
+    return '<g class="hat">' + wearImage(it, 'wear-art--hat', ch.id, embed) + '</g>';
   }
 
   function glassesMarkup(ch, itemId, embed) {
     if (!itemId) return '';
     var it = ND.itemById(itemId);
     if (!it) return '';
-    return '<g class="glasses">' + wearImage(it, 'wear-art--glasses', embed) + '</g>';
+    return '<g class="glasses">' + wearImage(it, 'wear-art--glasses', ch.id, embed) + '</g>';
   }
 
   /* ── 파스텔 일러스트 에셋 (1.5.0) ─────────────────────
@@ -444,16 +451,19 @@
     s += '<g class="char-breathe">';
     var accItem = equipped.accessory ? ND.itemById(equipped.accessory) : null;
     var backAnchor = (accItem && accItem.art === 'halo') ? 'head' : 'body';
-    s += '<g class="acc-back" transform="' + anchorTransform(backAnchor, art) + '">' + accessoryMarkup(ch, equipped.accessory, 'back', opts.embed) + '</g>';
+    /* 1.9.1: perchar 스프라이트에는 anchorTransform 이 이미 구워져 있어 런타임 transform 을 걸지 않는다 */
+    var pk = !!WEAR_PERCHAR[ch.id];
+    var tf = function (kind) { return pk ? '' : ' transform="' + anchorTransform(kind, art) + '"'; };
+    s += '<g class="acc-back"' + tf(backAnchor) + '>' + accessoryMarkup(ch, equipped.accessory, 'back', opts.embed) + '</g>';
     s += '<g class="char-body-group">';
     s += artImage(ch, opts.embed);
-    s += '<g class="outfit" transform="' + anchorTransform('body', art) + '">' + topMarkup(ch, equipped.top, opts.embed) + '</g>';
-    s += '<g class="acc-front" transform="' + anchorTransform('body', art) + '">' + accessoryMarkup(ch, equipped.accessory, 'front', opts.embed) + '</g>';
+    s += '<g class="outfit"' + tf('body') + '>' + topMarkup(ch, equipped.top, opts.embed) + '</g>';
+    s += '<g class="acc-front"' + tf('body') + '>' + accessoryMarkup(ch, equipped.accessory, 'front', opts.embed) + '</g>';
 
     s += '<g class="head-group">';
     s += eyelidMarkup(ch, expression, art);
-    s += '<g class="face" transform="' + anchorTransform('glasses', art) + '">' + glassesMarkup(ch, equipped.glasses, opts.embed) + '</g>';
-    s += '<g class="headwear" transform="' + anchorTransform('head', art) + '">' + hatMarkup(ch, equipped.hat, opts.embed) + '</g>';
+    s += '<g class="face"' + tf('glasses') + '>' + glassesMarkup(ch, equipped.glasses, opts.embed) + '</g>';
+    s += '<g class="headwear"' + tf('head') + '>' + hatMarkup(ch, equipped.hat, opts.embed) + '</g>';
     if (opts.motif !== false) s += expressionMotif(ch, expression, art);
     s += '</g>';
 
@@ -676,10 +686,18 @@
     return 'assets/furniture/' + art + '.webp';
   }
 
-  /* 1.9.0: 착용 아이템(모자·안경·상의·액세서리 39종) 픽셀 스프라이트 주소 — 단일 파일(dist)·공유 카드는 data URI */
-  function wearArtSrc(art, embed) {
-    var inline = ND.WEAR_IMAGES && ND.WEAR_IMAGES[art];
-    if (inline && (embed || ND.WEAR_EMBED_ONLY)) return inline;
+  /* 1.9.0/1.9.1: 착용 아이템 픽셀 스프라이트 주소 — 단일 파일(dist)·공유 카드는 data URI
+   * 1.9.1: 캐릭터별 perchar(assets/wearables/<cid>/<art>.webp, WEAR_IMAGES 키 '<cid>/<art>') 우선,
+   *       perchar 가 없는 캐릭터만 공용(assets/wearables/<art>.webp, 키 '<art>') 폴백. */
+  function wearArtSrc(art, cid, embed) {
+    if (cid && WEAR_PERCHAR[cid]) {
+      var key = cid + '/' + art;
+      var inline = ND.WEAR_IMAGES && ND.WEAR_IMAGES[key];
+      if (inline && (embed || ND.WEAR_EMBED_ONLY)) return inline;
+      return 'assets/wearables/' + key + '.webp';
+    }
+    var inline2 = ND.WEAR_IMAGES && ND.WEAR_IMAGES[art];
+    if (inline2 && (embed || ND.WEAR_EMBED_ONLY)) return inline2;
     return 'assets/wearables/' + art + '.webp';
   }
 
@@ -1208,7 +1226,7 @@
       });
     }).catch(function () { return null; });
   }
-  function ensureCharImages(equipped) {
+  function ensureCharImages(equipped, cid) {
     var tasks = [];
     for (var i = 0; i < ND.CHARACTERS.length; i++) {
       (function (id) {
@@ -1227,11 +1245,13 @@
         if (it && it.art && arts.indexOf(it.art) < 0) arts.push(it.art);
       });
     }
+    var pk = !!(cid && WEAR_PERCHAR[cid]);
     for (var k = 0; k < arts.length; k++) {
       (function (art) {
-        if (ND.WEAR_IMAGES && ND.WEAR_IMAGES[art]) return;
-        tasks.push(fetchDataUri('assets/wearables/' + art + '.webp').then(function (d) {
-          if (d) { ND.WEAR_IMAGES = ND.WEAR_IMAGES || {}; ND.WEAR_IMAGES[art] = d; }
+        var key = pk ? cid + '/' + art : art;
+        if (ND.WEAR_IMAGES && ND.WEAR_IMAGES[key]) return;
+        tasks.push(fetchDataUri('assets/wearables/' + key + '.webp').then(function (d) {
+          if (d) { ND.WEAR_IMAGES = ND.WEAR_IMAGES || {}; ND.WEAR_IMAGES[key] = d; }
         }));
       })(arts[k]);
     }
@@ -1254,6 +1274,8 @@
     roomArtSrc: roomArtSrc,
     furnArtSrc: furnArtSrc,
     wearArtSrc: wearArtSrc,
+    wearPerChar: WEAR_PERCHAR,
+    wearPerCharY: WEAR_PERCHAR_Y,
     charHitRect: charHitRect,
     roomLayout: { geom: ROOM_GEOM, hit: HIT_BOX, sprite: FURN_SPRITE, charHit: CHAR_HIT, charHits: CHAR_HITS, window: ROOM_WINDOW, charScale: CHAR_SCALE, dot: ROOM_DOT },
     shade: shade,

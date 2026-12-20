@@ -136,13 +136,13 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
         dist = open(dist_path, encoding='utf-8').read()
-        if ver == '1.9.0':
-            ok('앱 버전 1.9.0 (1.5.0 기능 기준 검증)')
+        if ver == '1.9.1':
+            ok('앱 버전 1.9.1 (1.5.0 기능 기준 검증)')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.9.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.9.0-1')
+        if m and m.group(1) == 'noah-daily-v1.9.1-1':
+            ok('서비스워커 캐시 noah-daily-v1.9.1-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         miss = [cid for cid in IDS if ('./assets/characters/%s.webp' % cid) not in sw]
@@ -150,7 +150,7 @@ def main():
             bad('서비스워커 캐시 목록에 빠진 캐릭터: %s' % ', '.join(miss))
         else:
             ok('서비스워커 캐시에 캐릭터 5종 포함 (오프라인)')
-        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.9.0'"]
+        need = ['CHAR_ART', 'ensureCharImages', 'ND.CHAR_IMAGES', "version: '1.9.1'"]
         miss2 = [n for n in need if n not in dist]
         if miss2:
             bad('dist에 빠진 내용: %s' % ', '.join(miss2))
@@ -336,39 +336,43 @@ def main():
         else:
             bad('기쁨 하트 위치 이상: %s' % heart_box)
 
-        # ── 7. 의상·소품 앵커 (캐릭터별 변환 적용)
+        # ── 7. 의상·소품 앵커 (1.9.1: 캐릭터별 perchar 스프라이트에 앵커를 구워 런타임 변환 없음)
         mark('7. 의상 앵커')
         anchors = page.evaluate("""() => {
           const out = {};
           ['rabbit','cat','dog','bear','fox'].forEach(id => {
             const svg = ND.Art.portraitSvg(id, {equipped: {top:'tp_knit', hat:'ht_beanie', glasses:'gl_round', accessory:'ac_scarf'}});
+            const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+            const imgs = Array.from(doc.querySelectorAll('image.wear-art'));
+            const grp = sel => { const g = doc.querySelector(sel); return g ? (g.getAttribute('transform') || '') : 'missing'; };
             out[id] = {
-              head: /class="headwear"[^>]*transform="translate\\(([-0-9.]+) ([-0-9.]+)\\) scale\\(([0-9.]+)\\)/.exec(svg),
-              face: /class="face"[^>]*transform="translate\\(([-0-9.]+) ([-0-9.]+)\\) scale\\(([0-9.]+)\\)/.exec(svg),
-              body: /class="outfit"[^>]*transform="translate\\(([-0-9.]+) ([-0-9.]+)\\) scale\\(([0-9.]+) ([0-9.]+)\\)/.exec(svg)
+              hrefs: imgs.map(i => i.getAttribute('href') || ''),
+              ys: imgs.map(i => i.getAttribute('y')),
+              perchar: imgs.length === 4 && imgs.every(i => (i.getAttribute('href') || '').indexOf('assets/wearables/' + id + '/') >= 0),
+              noTf: grp('.headwear') === '' && grp('.face') === '' && grp('.outfit') === '' && grp('.acc-front') === '',
+              yShift: imgs.every(i => i.getAttribute('y') === '-5.5')
             };
           });
           return out;
         }""")
         for cid in IDS:
             a = anchors.get(cid) or {}
-            if a.get('head') and a.get('face') and a.get('body'):
-                ok('%s 의상 앵커 변환 적용' % cid)
+            if a.get('perchar') and a.get('noTf') and a.get('yShift'):
+                ok('%s 의상 앵커: perchar 스프라이트(%s/…) 경로 · 앵커 내장(런타임 변환 없음) · y=-5.5' % (cid, cid))
             else:
-                bad('%s 의상 앵커 없음: %s' % (cid, a))
+                bad('%s 의상 앵커 이상: %s' % (cid, a))
         distinct = page.evaluate("""() => {
-          const t = id => {
+          const set = new Set(['rabbit','cat','dog','bear','fox'].map(id => {
             const svg = ND.Art.portraitSvg(id, {equipped: {hat:'ht_beanie'}});
-            const m = /class="headwear"[^>]*transform="([^"]+)"/.exec(svg);
+            const m = /class="hat"[^>]*>[^<]*<image[^>]*href="([^"]+)"/.exec(svg) || /wearables\/([a-z]+)\/beanie\.webp/.exec(svg);
             return m ? m[1] : '';
-          };
-          const set = new Set(['rabbit','cat','dog','bear','fox'].map(t));
+          }));
           return set.size;
         }""")
-        if distinct >= 4:
-            ok('캐릭터마다 머리 앵커가 다름 (%d종)' % distinct)
+        if distinct >= 5:
+            ok('캐릭터마다 착용 스프라이트가 다름 — perchar 5종 경로 (%d종)' % distinct)
         else:
-            bad('머리 앵커가 캐릭터별로 다르지 않습니다 (%d종)' % distinct)
+            bad('캐릭터별 착용 스프라이트가 다르지 않습니다 (%d종)' % distinct)
 
         # ── 8. 공유 카드에 캐릭터 포함
         mark('8. 공유 카드')

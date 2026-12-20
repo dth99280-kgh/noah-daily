@@ -196,13 +196,13 @@ def static_checks():
     sw = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
     dist = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-    if "version: '1.9.0'" in data:
-        ok('앱 버전 1.9.0')
+    if "version: '1.9.1'" in data:
+        ok('앱 버전 1.9.1')
     else:
-        bad('data.js 버전이 1.9.0이 아님')
+        bad('data.js 버전이 1.9.1이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.9.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.9.0-1')
+    if m and m.group(1) == 'noah-daily-v1.9.1-1':
+        ok('서비스워커 캐시 noah-daily-v1.9.1-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     for cid in IDS:
@@ -210,10 +210,10 @@ def static_checks():
             ok('sw.js 캐시 목록에 %s.webp' % cid)
         else:
             bad('sw.js 캐시 목록에 %s.webp 없음' % cid)
-    if "version: '1.9.0'" in dist:
-        ok('dist 단일 파일 1.9.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.9.1'" in dist:
+        ok('dist 단일 파일 1.9.1 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.9.0이 아님')
+        bad('dist 버전이 1.9.1이 아님')
     embeds = dist.count('data:image/webp;base64,')
     if embeds >= 5:
         ok('dist에 픽셀 캐릭터 data URI %d개 내장' % embeds)
@@ -269,8 +269,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.9.0':
-            ok('실행 중 앱 버전 1.9.0')
+        if ver == '1.9.1':
+            ok('실행 중 앱 버전 1.9.1')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -383,7 +383,7 @@ def browser_checks():
         page.click('.modal [data-act="modal-close"]')
         page.wait_for_timeout(240)
 
-        # 착용 아이템이 픽셀 캐릭터 위에 붙는지 (transform 존재)
+        # 착용 아이템이 픽셀 캐릭터 위에 붙는지 (1.9.1: 앵커를 구운 perchar 스프라이트 · 런타임 transform 없음 · y=-5.5)
         page.evaluate(SEED, {'cid': 'bear', 'room': ROOM,
                              'eq': {'hat': 'ht_straw', 'glasses': 'gl_round', 'top': 'tp_knit', 'accessory': 'ac_scarf'}})
         page.wait_for_timeout(260)
@@ -392,13 +392,18 @@ def browser_checks():
         eq = page.evaluate("""() => {
           const svg = document.querySelector('.room-svg');
           const g = (sel) => svg.querySelector(sel);
-          const tf = (el) => el ? el.getAttribute('transform') || '' : '';
+          const tf = (el) => el ? el.getAttribute('transform') || '' : 'missing';
+          const imgs = Array.from(svg.querySelectorAll('image.wear-art'));
           return {hat: tf(g('.headwear')), glasses: tf(g('.face')), outfit: tf(g('.outfit')),
+                  hrefs: imgs.map(i => i.getAttribute('href') || ''),
+                  ys: imgs.map(i => i.getAttribute('y')),
+                  perchar: imgs.length === 4 && imgs.every(i => (i.getAttribute('href') || '').indexOf('assets/wearables/bear/') >= 0),
                   hits: svg.querySelectorAll('.furni-hit').length,
                   areas: svg.querySelectorAll('.furni-hit__area').length};
         }""")
-        if 'translate' in eq['hat'] and 'translate' in eq['glasses'] and 'translate' in eq['outfit']:
-            ok('모자·안경·옷이 캐릭터 앵커에 맞춰 배치됨')
+        if (eq['hat'] == '' and eq['glasses'] == '' and eq['outfit'] == '' and eq.get('perchar')
+                and all(y == '-5.5' for y in eq.get('ys', []))):
+            ok('모자·안경·옷이 캐릭터 앵커에 맞춰 배치됨 (perchar 스프라이트 경로 · 앵커 내장 · y=-5.5)')
         else:
             bad('착용 아이템 배치 이상: %s' % eq)
         if eq['hits'] == 6 and eq['areas'] == 6:
@@ -529,7 +534,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.9.0 환경 기준 1.6.0 신규 검증 통과 (%d개)' % len(checks))
+    print('1.9.1 환경 기준 1.6.0 신규 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':

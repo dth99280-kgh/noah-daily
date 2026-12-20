@@ -305,13 +305,13 @@ def static_checks():
     items = read_wear_items()
     arts = [it['art'] for it in items]
 
-    if "version: '1.9.0'" in data:
-        ok('앱 버전 1.9.0')
+    if "version: '1.9.1'" in data:
+        ok('앱 버전 1.9.1 (1.9.0 착용 픽셀 검증은 1.9.1 환경 기준)')
     else:
-        bad('data.js 버전이 1.9.0이 아님')
+        bad('data.js 버전이 1.9.1이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.9.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.9.0-1')
+    if m and m.group(1) == 'noah-daily-v1.9.1-1':
+        ok('서비스워커 캐시 noah-daily-v1.9.1-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss = [a for a in arts if ('./assets/wearables/%s.webp' % a) not in sw]
@@ -320,7 +320,7 @@ def static_checks():
     else:
         bad('sw.js 캐시 목록 누락: %s' % ', '.join(miss[:8]))
     if 'ND.WEAR_IMAGES' in bs and 'ND.WEAR_EMBED_ONLY' in bs and "'wearables'" in bs:
-        ok('build_standalone.py: 착용 스프라이트 39종 data URI 내장 코드')
+        ok('build_standalone.py: 착용 스프라이트 data URI 내장 코드 (1.9.1은 캐릭터별 195종 내장)')
     else:
         bad('build_standalone.py 에 착용 스프라이트 내장 코드 누락')
 
@@ -334,8 +334,8 @@ def static_checks():
         ok('예전 착용 벡터 드로잉(switch 도형·acc-wings 등) 제거됨')
     else:
         bad('예전 착용 벡터 드로잉 코드가 남아 있음')
-    if 'wearables/' in js and 'ensureCharImages(equipped)' in js and 'state.inventory.equipped' in sc and 'ensureCharImages(state' in sc:
-        ok('공유 카드: ensureCharImages가 장착 중인 착용 스프라이트도 data URI로 미리 받음')
+    if 'wearables/' in js and 'function ensureCharImages(equipped' in js and 'state.inventory.equipped' in sc and 'ensureCharImages(state' in sc:
+        ok('공유 카드: ensureCharImages가 장착 중인 착용 스프라이트를 캐릭터별 perchar로 data URI 미리 받음')
     else:
         bad('공유 카드 착용 스프라이트 미리 받기 코드 누락')
     if '.wear-art' in css and 'image-rendering: pixelated' in css and re.search(r'\.wear-art\s*\{[^}]*image-rendering:\s*pixelated', css, re.S):
@@ -343,20 +343,21 @@ def static_checks():
     else:
         bad('CSS .wear-art 픽셀 렌더링 규칙 누락')
 
-    if "version: '1.9.0'" in dist:
-        ok('dist 단일 파일 1.9.0 (%.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.9.1'" in dist:
+        ok('dist 단일 파일 1.9.1 (%.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.9.0이 아님')
+        bad('dist 버전이 1.9.1이 아님')
     embeds = dist.count('data:image/webp;base64,')
-    if embeds >= 5 + 9 + 40 + 39:
-        ok('dist에 data URI 이미지 %d개 내장 (캐릭터 5 + 방 9 + 가구 40 + 착용 39 = 93)' % embeds)
+    if embeds >= 5 + 9 + 40 + 195:
+        ok('dist에 data URI 이미지 %d개 내장 (캐릭터 5 + 방 9 + 가구 40 + 캐릭터별 착용 195 = 249)' % embeds)
     else:
-        bad('dist 내장 이미지 부족: %d < 93' % embeds)
-    miss_d = [a for a in arts if ("%s: 'data:image/webp;base64," % a) not in dist]
+        bad('dist 내장 이미지 부족: %d < 249' % embeds)
+    miss_d = [(c, a) for c in ('rabbit', 'cat', 'dog', 'bear', 'fox') for a in arts
+              if ("'%s/%s': 'data:image/webp;base64," % (c, a)) not in dist]
     if not miss_d and 'ND.WEAR_EMBED_ONLY' in dist and 'wearArtSrc' in dist:
-        ok('dist에 착용 스프라이트 39종 data URI · WEAR 코드 내장')
+        ok('dist에 캐릭터별 착용 스프라이트 195종 data URI · WEAR 코드 내장')
     else:
-        bad('dist에 착용 스프라이트 누락: %s' % miss_d[:6])
+        bad('dist에 캐릭터별 착용 스프라이트 누락: %s' % miss_d[:6])
     if os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) < 900 * 1024:
         ok('dist 900KB 미만 유지 (착용 39종 추가 부담 소폭)')
     else:
@@ -444,8 +445,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.9.0':
-            ok('실행 중 앱 버전 1.9.0')
+        if ver == '1.9.1':
+            ok('실행 중 앱 버전 1.9.1')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -466,8 +467,10 @@ def browser_checks():
             const cls = svg ? Array.from(svg.querySelectorAll('image.char-art')) : [];
             if (imgs.length !== 1 || cls.length !== 1) { out.bad.push(it.id + ':imgs=' + imgs.length + ',char=' + cls.length); continue; }
             const href = imgs[0].getAttribute('href') || '';
-            const want = 'assets/wearables/' + it.art + '.webp';
+            const cid = st.profile.characterId;
+            const want = 'assets/wearables/' + cid + '/' + it.art + '.webp';
             if (href.indexOf(want) < 0) out.bad.push(it.id + ':href=' + href);
+            if (imgs[0].getAttribute('y') !== '-5.5') out.bad.push(it.id + ':y=' + imgs[0].getAttribute('y'));
             if ((imgs[0].getAttribute('class') || '').indexOf(it.cat === 'accessory' ? 'wear-art--accessory' : 'wear-art--' + it.cat) < 0) out.bad.push(it.id + ':class');
             if ((imgs[0].getAttribute('style') || '').indexOf('image-rendering:pixelated') < 0) out.bad.push(it.id + ':style');
             const im = new Image(); im.src = href;
@@ -477,7 +480,7 @@ def browser_checks():
           return out;
         }""")
         if prev['n'] == 39 and not prev['bad'] and not prev['decode'] and not prev['parse']:
-            ok('착용 39종 미리보기: 각각 픽셀 스프라이트 wear-art 1장 + 캐릭터 · href=assets/wearables/<art>.webp · 디코드 800×800 · SVG 파싱 오류 0')
+            ok('착용 39종 미리보기: 각각 픽셀 스프라이트 wear-art 1장 + 캐릭터 · href=assets/wearables/<cid>/<art>.webp · y=-5.5 · 디코드 800×800 · SVG 파싱 오류 0')
         else:
             bad('미리보기 이상 n=%s bad=%s decode=%s parse=%s' % (prev['n'], prev['bad'][:4], prev['decode'][:4], prev['parse'][:4]))
         vb = page.evaluate("""() => {
@@ -515,9 +518,10 @@ def browser_checks():
               const bb = el => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
               return {
                 n: wear.length, hrefs: hrefs, loaded: loaded, rend: rend,
-                tf: {hat: g('.headwear') ? g('.headwear').getAttribute('transform') : '',
-                     glasses: g('.face') ? g('.face').getAttribute('transform') : '',
-                     outfit: g('.outfit') ? g('.outfit').getAttribute('transform') : ''},
+                ys: wear.map(i => i.getAttribute('y')),
+                tf: {hat: g('.headwear') ? (g('.headwear').getAttribute('transform') || '') : '',
+                     glasses: g('.face') ? (g('.face').getAttribute('transform') || '') : '',
+                     outfit: g('.outfit') ? (g('.outfit').getAttribute('transform') || '') : ''},
                 classes: wear.map(i => i.getAttribute('class')),
                 cr: bb(ch),
                 hat: g('.headwear image.wear-art') ? bb(g('.headwear image.wear-art')) : null,
@@ -528,14 +532,16 @@ def browser_checks():
               };
             }""")
             exp = page.evaluate(EXPECTED_TF_JS, cid)
-            want = ['assets/wearables/%s.webp' % a for a in ('straw', 'round', 'knit', 'scarf')]
+            want = ['assets/wearables/%s/%s.webp' % (cid, a) for a in ('straw', 'round', 'knit', 'scarf')]
             if info['n'] != 4 or info['accFront'] != 1 or info['accBack'] != 0:
                 anchor_bad.append('%s wear=%d front=%d back=%d' % (cid, info['n'], info['accFront'], info['accBack']))
             for w in want:
                 if not any(h.endswith(w) for h in info['hrefs']):
                     anchor_bad.append('%s href missing=%s in %s' % (cid, w, info['hrefs']))
-            if not (info['tf']['hat'] == exp['head'] and info['tf']['glasses'] == exp['glasses'] and info['tf']['outfit'] == exp['body']):
-                anchor_bad.append('%s tf %s vs %s' % (cid, info['tf'], exp))
+            if not (info['tf']['hat'] in (None, '') and info['tf']['glasses'] in (None, '') and info['tf']['outfit'] in (None, '')):
+                anchor_bad.append('%s runtime tf should be absent in perchar: %s' % (cid, info['tf']))
+            if not all(y == '-5.5' for y in info.get('ys', [])):
+                anchor_bad.append('%s ys=%s' % (cid, info.get('ys')))
             if not (all(info['loaded']) and all(r == 'pixelated' for r in info['rend'])):
                 load_bad.append('%s loaded=%s rend=%s' % (cid, info['loaded'], info['rend']))
             # 부위 겹침은 placement_checks() 에서 스프라이트 실루엣으로 검증
@@ -543,7 +549,7 @@ def browser_checks():
                 page.screenshot(path=os.path.join(OUT, 'equip-cat.png'))
                 page.query_selector('.room-stage').screenshot(path=os.path.join(OUT, 'stage-cat.png'))
         if not anchor_bad:
-            ok('캐릭터 5종: 모자·안경·상의·액세서리(목도리) 4장 착용 · 머리/눈/몸 앵커 변환 일치 · 부위 적중(1b와 함께)')
+            ok('캐릭터 5종: 모자·안경·상의·액세서리(목도리) 4장 착용 · 캐릭터별 perchar 경로 · 앵커 내장(런타임 변환 없음) · y=-5.5')
         else:
             bad('5종 앵커 이상: %s' % anchor_bad[:6])
         if not load_bad:
@@ -571,17 +577,15 @@ def browser_checks():
                       backTf: svg.querySelector('.acc-back') ? svg.querySelector('.acc-back').getAttribute('transform') : ''};
             }""")
             if layer == 'back':
-                if not (r['back'].endswith('assets/wearables/%s.webp' % art) and not r['front'] and r['backBeforeChar']):
+                if not (r['back'].endswith('assets/wearables/cat/%s.webp' % art) and not r['front'] and r['backBeforeChar']):
                     layer_bad.append('%s: %s' % (aid, r))
-                if art == 'halo':
-                    exp = page.evaluate(EXPECTED_TF_JS, 'cat')
-                    if r['backTf'] != exp['head']:
-                        layer_bad.append('halo tf %s' % r['backTf'])
+                if r['backTf'] not in (None, ''):
+                    layer_bad.append('%s runtime tf %s' % (aid, r['backTf']))
             else:
-                if not (r['front'].endswith('assets/wearables/%s.webp' % art) and not r['back'] and r['charBeforeFront']):
+                if not (r['front'].endswith('assets/wearables/cat/%s.webp' % art) and not r['back'] and r['charBeforeFront']):
                     layer_bad.append('%s: %s' % (aid, r))
         if not layer_bad:
-            ok('뒤 레이어(천사 날개·미니 백팩·천사 후광)는 캐릭터 몸 뒤(acc-back, 후광은 머리 앵커) · 앞 레이어(목도리·나비넥타이·지팡이)는 앞(acc-front)')
+            ok('뒤 레이어(천사 날개·미니 백팩·천사 후광)는 캐릭터 몸 뒤(acc-back, 후광은 머리 앵커로 구움) · 앞 레이어(목도리·나비넥타이·지팡이)는 앞(acc-front)')
         else:
             bad('액세서리 레이어 이상: %s' % layer_bad[:5])
 
@@ -601,7 +605,7 @@ def browser_checks():
             const img = host.querySelector('image.wear-art');
             if (!img) { out.bad.push(it.id + ':no-wear'); continue; }
             const href = img.getAttribute('href') || '';
-            if (href.indexOf('assets/wearables/' + it.art + '.webp') < 0) out.bad.push(it.id + ':href');
+            if (href.indexOf('assets/wearables/dog/' + it.art + '.webp') < 0) out.bad.push(it.id + ':href');
             const im = new Image(); im.src = href;
             try { await im.decode(); } catch (e) { out.bad.push(it.id + ':decode'); }
             const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
@@ -610,7 +614,7 @@ def browser_checks():
           return out;
         }""")
         if allwear['n'] == 39 and not allwear['bad']:
-            ok('39종을 한 종씩 강아지 방에 장착: 모두 wear-art 로드 · SVG 파싱 정상')
+            ok('39종을 한 종씩 강아지 방에 장착: 모두 캐릭터별(perchar) wear-art 로드 · SVG 파싱 정상')
         else:
             bad('39종 장착 이상: %s' % allwear['bad'][:5])
 
@@ -641,7 +645,7 @@ def browser_checks():
                       chars: cards.filter(c => c.querySelector('image.char-art')).length};
             }""")
             if not (s['cards'] == n_exp and s['arts'] == n_exp and s['chars'] == n_exp and s['px']
-                    and all('assets/wearables/' in h for h in s['hrefs'])):
+                    and all('assets/wearables/fox/' in h for h in s['hrefs'])):
                 shop_bad.append('%s cards=%d arts=%d chars=%d px=%s' % (cat, s['cards'], s['arts'], s['chars'], s['px']))
             if cat == 'hat':
                 page.screenshot(path=os.path.join(OUT, 'shop-hat.png'))
@@ -670,7 +674,7 @@ def browser_checks():
                       href: img ? (img.getAttribute('href') || '') : '',
                       clearBtn: !!document.querySelector('.modal [data-act="wear-clear"]')};
             }""", rid)
-            if eq['equipped'] == rid and ('assets/wearables/%s.webp' % eq['art']) in eq['href'] and eq['clearBtn']:
+            if eq['equipped'] == rid and ('assets/wearables/fox/%s.webp' % eq['art']) in eq['href'] and eq['clearBtn']:
                 ok('상점에서 「%s」 입기 → 캐릭터 방에 픽셀 스프라이트 반영 · 카드가 「해제」로 바뀜' % by_art.get(eq['art'], {}).get('name', eq['art']))
             else:
                 bad('상점 입기 이상: %s' % eq)
@@ -704,8 +708,8 @@ def browser_checks():
                   dataUri: hrefs.length === 4 && hrefs.every(h => h.indexOf('data:image/webp;base64,') === 0),
                   cached: Object.keys(ND.WEAR_IMAGES || {}).sort()};
         }""")
-        if card['bytes'] > 200000 and card['n'] == 4 and card['dataUri'] and card['cached'] == ['crown', 'heart', 'hoodie', 'wings']:
-            ok('공유 카드 PNG(%.0fKB): 장착 4종(crown·heart·hoodie·wings) data URI 내장 · ND.WEAR_IMAGES 캐시' % (card['bytes'] / 1024))
+        if card['bytes'] > 200000 and card['n'] == 4 and card['dataUri'] and card['cached'] == ['fox/crown', 'fox/heart', 'fox/hoodie', 'fox/wings']:
+            ok('공유 카드 PNG(%.0fKB): 장착 4종(fox/crown·heart·hoodie·wings) data URI 내장 · ND.WEAR_IMAGES 캐시' % (card['bytes'] / 1024))
         else:
             bad('공유 카드 착용 스프라이트 이상: %s' % card)
 
@@ -765,7 +769,7 @@ def browser_checks():
                   prevData: prev.indexOf('data:image/webp;base64,') > 0 && prev.indexOf('wear-art--hat') > 0,
                   rend: wear.every(i => getComputedStyle(i).imageRendering === 'pixelated')};
         }""")
-        if d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.9.0' and d['prevData'] and d['rend'] and not derr and not dfail:
+        if d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.9.1' and d['prevData'] and d['rend'] and not derr and not dfail:
             ok('dist 단일 파일(assets 없이): 착용 4종 스프라이트 data URI 로드(800×800·pixelated) · 미리보기도 data URI · 오류 0')
         else:
             bad('dist 이상: %s err=%s fail=%s' % (d, derr[:2], dfail[:2]))
@@ -801,7 +805,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.9.0 신규 검증 통과 (%d개)' % len(checks))
+    print('1.9.0 착용 픽셀 검증 통과 (%d개, 1.9.1 환경 기준)' % len(checks))
 
 
 if __name__ == '__main__':

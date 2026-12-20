@@ -369,10 +369,12 @@ try:
     chjs = read(os.path.join(ROOT, 'js', 'characters.js'))
     datjs = read(os.path.join(ROOT, 'js', 'data.js'))
     arts = re.findall(r"art: '([a-zA-Z]+)'", datjs)
-    # 1.9.0: 가구(40)는 assets/furniture/*.webp, 착용 아이템(모자·안경·상의·액세서리 39)은 assets/wearables/*.webp,
+    # 1.9.0/1.9.1: 가구(40)는 assets/furniture/*.webp, 착용 아이템(모자·안경·상의·액세서리 39)은 1.9.1부터
+    # 캐릭터별 perchar 5종×39종 assets/wearables/<cid>/<art>.webp (공용 폴백 assets/wearables/<art>.webp 도 유지),
     # 방 배경 9종(기본 3 + 계절 6)은 assets/rooms/*.webp, 나머지(벽지·바닥)는 characters.js 레이어로 구현되어 있습니다.
     furn_arts = set(re.findall(r"cat: 'furniture'[^}]*art: '([a-zA-Z]+)'", datjs))
     wear_arts = set(re.findall(r"cat: '(?:hat|glasses|top|accessory)'[^}]*art: '([a-zA-Z]+)'", datjs))
+    wear_cids = ('rabbit', 'cat', 'dog', 'bear', 'fox')
     missing_art = []
     for a in set(arts):
         if a in furn_arts:
@@ -381,6 +383,9 @@ try:
         elif a in wear_arts:
             if not os.path.exists(os.path.join(ROOT, 'assets', 'wearables', a + '.webp')):
                 missing_art.append(a)
+            for cid in wear_cids:
+                if not os.path.exists(os.path.join(ROOT, 'assets', 'wearables', cid, a + '.webp')):
+                    missing_art.append(cid + '/' + a)
         elif ("'" + a + "'") not in chjs and (a + ':') not in chjs:
             missing_art.append(a)
     room_keys = ('bg_room', 'bg_blossom', 'bg_night', 'bg_forest', 'bg_beach', 'bg_xmas', 'bg_sea', 'bg_autumn', 'bg_cafe')
@@ -490,7 +495,7 @@ try:
     else:
         dist = read(dist_path)
         need = ['YEAR IN REVIEW', 'ROOM_SETS', 'goalProgress', 'ND.ShareCard', 'ROUTINE_PACKS', 'STREAK_MILESTONES', 'weekReport',
-                'HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'FOCUS_PRESETS', 'moodMonthStats', 'CHAR_ART', 'PGRAD', 'pastelDefs', 'CHAR_HITS', 'ROOM_WINDOW', "version: '1.9.0'"]
+                'HABIT_PRESETS', 'PAT_LINES', 'postponeTask', 'dayHeat', 'FOCUS_PRESETS', 'moodMonthStats', 'CHAR_ART', 'PGRAD', 'pastelDefs', 'CHAR_HITS', 'ROOM_WINDOW', "version: '1.9.1'"]
         miss = [n for n in need if n not in dist]
         if miss:
             err('dist 빌드가 오래되었습니다: %s' % ', '.join(miss))
@@ -513,20 +518,20 @@ else:
 try:
     ver = re.search(r"version: '([0-9.]+)'", datjs).group(1)
     sw_ver = re.search(r"const VERSION = 'noah-daily-v([0-9.]+(?:-[0-9]+)?)'", sw).group(1)
-    if ver != '1.9.0':
-        err('앱 버전이 1.9.0이 아닙니다: %s' % ver)
-    elif not sw_ver.startswith('1.9.0-'):
-        err('서비스워커 캐시 버전이 1.9.0-* 형식이 아닙니다: %s' % sw_ver)
+    if ver != '1.9.1':
+        err('앱 버전이 1.9.1이 아닙니다: %s' % ver)
+    elif not sw_ver.startswith('1.9.1-'):
+        err('서비스워커 캐시 버전이 1.9.1-* 형식이 아닙니다: %s' % sw_ver)
     else:
-        ok('버전 1.9.0 · 서비스워커 캐시 noah-daily-v%s' % sw_ver)
+        ok('버전 1.9.1 · 서비스워커 캐시 noah-daily-v%s' % sw_ver)
     if 'js/sharecard.js' not in html:
         err('index.html이 js/sharecard.js를 불러오지 않습니다')
     elif './js/sharecard.js' not in sw:
         err('서비스워커 캐시에 sharecard.js가 없습니다')
     else:
         ok('공유 카드 스크립트 로드 · 오프라인 캐시 포함')
-    if "version: '1.9.0'" not in dist:
-        err('dist의 버전이 1.9.0이 아닙니다')
+    if "version: '1.9.1'" not in dist:
+        err('dist의 버전이 1.9.1이 아닙니다')
     if 'noah-daily-v1.1.0' in dist or 'noah-daily-v1.1.0' in sw:
         warn('1.1.0 캐시 이름이 남아 있습니다')
     if 'noah-daily-v1.2.0' in sw:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.9.0 — 착용 아이템(모자 12·안경 7·상의 10·액세서리 10 = 39종) 픽셀 도트 스프라이트 굽기.
+"""NOAH Daily 1.9.0/1.9.1 — 착용 아이템(모자 12·안경 7·상의 10·액세서리 10 = 39종) 픽셀 도트 스프라이트 굽기.
 
 v1.8.0 착용 아이템 벡터 드로잉(tools/wearable_vector_v180.js — js/characters.js 커밋 b3ba6fc에서
 의상 드로잉 함수와 앵커만 추출한 스냅샷)을 Chromium에서 800×800(200 로컬 좌표 × 4px)으로 렌더한 뒤,
@@ -9,15 +9,20 @@ v1.8.0 착용 아이템 벡터 드로잉(tools/wearable_vector_v180.js — js/ch
   4) 800×800 무손실 RGBA WebP 저장 (도트 = 11px 정사각 블록, 오른쪽·아래 끝 8px는 투명 여백)
 
 앵커 방식(--mode):
-  shared  (기본): 39종을 200 로컬 표준 프레임에서 굽습니다 (assets/wearables/<art>.webp).
-                  런타임에 캐릭터별 anchorTransform(머리·눈·몸)으로 변환해 얹습니다.
-  perchar        : 5종 캐릭터의 anchorTransform을 렌더 전에 적용해 굽습니다
+  perchar (1.9.1 기본): 5종 캐릭터의 anchorTransform(머리·눈·몸)을 렌더 전에 적용해 굽습니다
                   (assets/wearables/<cid>/<art>.webp, 5×39=195종). 런타임 변환 없이 그대로 얹습니다.
+                  캐릭터 도트(11px)와 같은 굵기로 5종 모두 1.00배 — 1.9.0 shared 의 0.71(토끼)~1.08(곰) 문제 해소.
+  shared         : 39종을 200 로컬 표준 프레임에서 굽습니다 (assets/wearables/<art>.webp) — 1.9.0 방식·폴백.
+                  런타임에 캐릭터별 anchorTransform(머리·눈·몸)으로 변환해 얹습니다.
+
+perchar 위쪽 여유(1.9.1): anchorTransform 이 위로 올리는 모자(곰 산타 모자 등)가 800×800 캔버스 위로
+12px 솟아 잘리지 않도록, 굽는 동안 내용을 아래로 22px(도트 2개 = 5.5 로컬 = PERCHAR_DY_LOCAL) 옮겨 굽습니다.
+런타임은 perchar 이미지를 y=-5.5 로컬에 놓아 정확히 같은 자리로 되돌립니다(문서 §3, js/characters.js WEAR_PERCHAR_Y).
 
 실행(이 환경):
   PLAYWRIGHT_BROWSERS_PATH=/workspace/.pw-browsers \\
   LD_LIBRARY_PATH=/workspace/.libs/usr/lib/x86_64-linux-gnu \\
-  python3 tools/make_wearable_art_pixel.py [--mode shared|perchar] [--out assets/wearables] [--only art1,art2]
+  python3 tools/make_wearable_art_pixel.py [--mode perchar|shared] [--out assets/wearables] [--only art1,art2]
 """
 import argparse
 import base64
@@ -39,6 +44,9 @@ NDOTS = CANVAS // DOT          # 72
 COVER = NDOTS * DOT            # 792
 INK = (74, 42, 29)             # #4A2A1D
 ALPHA_THR = 0.34
+# 1.9.1 perchar: 위로 솟는 모자(곰 산타 -3.0 로컬 = -12px)가 캔버스 위로 잘리지 않게 +2도트(22px = 5.5 로컬) 아래로 굽는다
+PERCHAR_DY_DOTS = 2
+PERCHAR_DY_LOCAL = PERCHAR_DY_DOTS * DOT / UNIT   # 5.5
 
 CHARS = ['rabbit', 'cat', 'dog', 'bear', 'fox']
 SLOTS = ['hat', 'glasses', 'top', 'accessory']
@@ -76,15 +84,16 @@ def read_items():
 
 JS_HARNESS = r"""async (opts) => {
   const items = opts.items;
-  function wearSvg(it, cid) {
+  function wearSvg(it, cid, dyLocal) {
     let inner = ND.WearVector.markup(it.slot, it.id, it.layer);
     if (cid) {
       const info = ND.WearVector.slotInfo(it.slot, ND.itemById(it.id));
       const art = ND.WearVector.CHAR_ART[cid];
       inner = '<g transform="' + ND.WearVector.anchorTransform(info.anchor, art) + '">' + inner + '</g>';
     }
+    const shift = dyLocal ? ' translate(0 ' + dyLocal + ')' : '';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">' +
-      '<g transform="scale(4)">' + inner + '</g></svg>';
+      '<g transform="scale(4)' + shift + '">' + inner + '</g></svg>';
   }
   if (opts.action === 'colors') {
     const set = new Set();
@@ -94,7 +103,7 @@ JS_HARNESS = r"""async (opts) => {
     });
     return Array.from(set);
   }
-  const svg = wearSvg(opts.item, opts.cid || null);
+  const svg = wearSvg(opts.item, opts.cid || null, opts.dyLocal || 0);
   const img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   await img.decode();
@@ -172,7 +181,8 @@ def build(page, items, args, colors, out_root):
         if args.only and it['art'] not in args.only:
             continue
         for cid in cids:
-            png_b64 = page.evaluate(JS_HARNESS, {'action': 'render', 'item': it, 'cid': cid})
+            png_b64 = page.evaluate(JS_HARNESS, {'action': 'render', 'item': it, 'cid': cid,
+                                                 'dyLocal': PERCHAR_DY_LOCAL if cid else 0})
             png_bytes = base64.b64decode(png_b64.split(',', 1)[1])
             raw_dir = os.path.join(RAW_DIR, args.mode)
             os.makedirs(raw_dir, exist_ok=True)
@@ -201,7 +211,7 @@ def build(page, items, args, colors, out_root):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--mode', choices=['shared', 'perchar'], default='shared')
+    ap.add_argument('--mode', choices=['shared', 'perchar'], default='perchar')
     ap.add_argument('--out', default='')
     ap.add_argument('--only', default='')
     args = ap.parse_args()
@@ -227,6 +237,9 @@ def main():
             pal.append(h)
     print('%s 모드 · 스프라이트 %d종 → %s (팔레트 %d색 = 캐릭터 23 + PGRAD 59 + 아이템 원본 %d, 합계 %.1fKB)' % (
         args.mode, len(meta), out_root, len(pal), len(set(c.upper() for c in colors)), total_kb))
+    if args.mode == 'perchar':
+        print('perchar 위쪽 여유: +%d도트(%dpx = %.1f 로컬) 아래로 굽음 → 런타임 y=-%.1f 로컬' % (
+            PERCHAR_DY_DOTS, PERCHAR_DY_DOTS * DOT, PERCHAR_DY_LOCAL, PERCHAR_DY_LOCAL))
     for k, v in list(meta.items())[:8]:
         print(' ', k, v)
 

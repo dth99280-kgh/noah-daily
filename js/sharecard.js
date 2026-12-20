@@ -279,7 +279,8 @@
   /* Promise 또는 콜백으로 PNG 데이터를 돌려줍니다. */
   function png(state, cb) {
     var ready = (ND.Art && ND.Art.ensureCharImages)
-      ? ND.Art.ensureCharImages(state && state.inventory ? state.inventory.equipped : null)
+      ? ND.Art.ensureCharImages(state && state.inventory ? state.inventory.equipped : null,
+          state && state.profile ? state.profile.characterId : null)
       : Promise.resolve(true);
     var promise = ready.then(function () {
       return new Promise(function (resolve, reject) {
