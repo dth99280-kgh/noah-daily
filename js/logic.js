@@ -1400,11 +1400,12 @@
       };
     },
 
-    /* 최근 7일 날짜별 루틴 달성률 + 이번 주 요약 */
-    weekReport: function (state, endKey) {
+    /* 최근 7일 날짜별 루틴 달성률 + 이번 주 요약 (1.3.0 · 1.19.0 총평·지난주 비교용 확장) */
+    weekPeriod: function (state, endKey) {
       var end = endKey || todayKey();
       var days = [];
       var totalDone = 0, totalAll = 0;
+      var tasksDone = 0, tasksTotal = 0, habitsDone = 0, habitsTotal = 0;
       for (var i = 6; i >= 0; i--) {
         var k = addDays(end, -i);
         var s = Logic.routineStats(state, k);
@@ -1420,6 +1421,8 @@
         });
         totalDone += s.done;
         totalAll += s.total;
+        tasksDone += s.tasksDone; tasksTotal += s.tasksTotal;
+        habitsDone += s.habitsDone; habitsTotal += s.habitsTotal;
       }
 
       var active = days.filter(function (d) { return d.total > 0; });
@@ -1435,24 +1438,148 @@
         else run = 0;
       });
 
-      var bestDay = null;
+      var bestDay = null, perfectDays = 0, zeroDays = 0;
       days.forEach(function (d) {
-        if (!d.total || d.done === 0) return;
+        if (!d.total) return;
+        if (d.done === 0) zeroDays++;
+        if (d.done === d.total) perfectDays++;
+        if (d.done === 0) return;
         if (!bestDay || d.rate > bestDay.rate || (d.rate === bestDay.rate && d.key > bestDay.key)) bestDay = d;
       });
+
+      /* 가장 활발한 요일 — 완료 수가 가장 많은 날(같으면 달성률 → 날짜) */
+      var bestWeekday = null;
+      days.forEach(function (d) {
+        if (!d.done) return;
+        if (!bestWeekday || d.done > bestWeekday.done ||
+            (d.done === bestWeekday.done && (d.rate > bestWeekday.rate || (d.rate === bestWeekday.rate && d.key > bestWeekday.key)))) {
+          bestWeekday = { key: d.key, wd: weekdayOf(d.key), weekday: d.weekday, done: d.done, rate: d.rate };
+        }
+      });
+
+      /* 가장 잘 지킨 카테고리 — 이번 주 할 일의 카테고리별 완료율 1위 (완료 0이면 없음) */
+      var cats = Logic.categoryRangeStats(state, days[0].key, end);
+      var topCategory = (cats.rows.length && cats.rows[0].rate > 0) ? cats.rows[0] : null;
 
       return {
         from: days[0].key, to: end,
         days: days,
         totalDone: totalDone,
         totalAll: totalAll,
+        tasksDone: tasksDone, tasksTotal: tasksTotal,
+        habitsDone: habitsDone, habitsTotal: habitsTotal,
         rate: totalAll ? totalDone / totalAll : 0,
         avgRate: avgRate,
         activeDays: active.length,
+        perfectDays: perfectDays,
+        zeroDays: zeroDays,
         bestStreak: bestStreak,
         currentStreak: Logic.dayStreak(state),
-        bestDay: bestDay
+        bestDay: bestDay,
+        bestWeekday: bestWeekday,
+        topCategory: topCategory,
+        hasData: totalAll > 0
       };
+    },
+
+    /* 최근 7일 리포트 + 지난주(7일 전 같은 요일까지 7일) 비교 */
+    weekReport: function (state, endKey) {
+      var end = endKey || todayKey();
+      var cur = Logic.weekPeriod(state, end);
+      var prev = Logic.weekPeriod(state, addDays(end, -7));
+      cur.compare = Logic.weekCompare(cur, prev);
+      cur.prevFrom = prev.from;
+      cur.prevTo = prev.to;
+      return cur;
+    },
+
+    /* 지난주와 한 줄 비교: 「지난주보다 달성률 +12%p · 완료 +8개」 */
+    weekCompare: function (cur, prev) {
+      var f = parseKey(prev.from), t = parseKey(prev.to);
+      var prevLabel = (f.getMonth() + 1) + '월 ' + f.getDate() + '일~' + (t.getMonth() + 1) + '월 ' + t.getDate() + '일';
+      var base = {
+        prevLabel: prevLabel, prevFrom: prev.from, prevTo: prev.to,
+        prevAvgPct: Math.round(prev.avgRate * 100), prevDone: prev.totalDone,
+        prevTotal: prev.totalAll, prevActiveDays: prev.activeDays
+      };
+      if (!prev.totalAll) {
+        base.hasPrev = false;
+        base.text = '지난주에는 기록이 없어 비교할 수 없어요.';
+        base.rateDiff = 0; base.doneDiff = 0;
+        base.short = '지난주 기록 없음';
+        return base;
+      }
+      var rateDiff = Math.round((cur.avgRate - prev.avgRate) * 100);
+      var doneDiff = cur.totalDone - prev.totalDone;
+      var ratePart = rateDiff > 0 ? '+' + rateDiff + '%p' : (rateDiff < 0 ? rateDiff + '%p' : '그대로');
+      var donePart = doneDiff > 0 ? '+' + doneDiff + '개' : (doneDiff < 0 ? doneDiff + '개' : '그대로');
+      base.hasPrev = true;
+      base.rateDiff = rateDiff;
+      base.doneDiff = doneDiff;
+      base.text = '지난주보다 달성률 ' + ratePart + ' · 완료 ' + donePart;
+      base.short = '달성률 ' + ratePart + ' · 완료 ' + donePart;
+      return base;
+    },
+
+    /* 이번 주 한 줄 총평 — 조건별 문구 16종 (결정적: 같은 데이터면 같은 문장)
+     * 위에서부터 먼저 맞는 조건 하나를 고르고, 문장에는 그 주의 숫자를 담습니다. */
+    weekReportLine: function (report) {
+      var r = report || {};
+      var p = Math.round((r.avgRate || 0) * 100);
+      var cmp = r.compare || {};
+      var done = r.totalDone || 0;
+      var active = r.activeDays || 0;
+      var perfect = r.perfectDays || 0;
+      var streak = r.bestStreak || 0;
+      var bw = r.bestWeekday || null;
+      var tc = r.topCategory || null;
+
+      if (!r.totalAll) {
+        return { key: 'empty', emoji: '🌱', text: '이번 주는 아직 기록이 없어요. 작은 실천 하나로 시작해 볼까요?' };
+      }
+      if (active >= 5 && (r.avgRate || 0) >= 0.9) {
+        return { key: 'perfect-week', emoji: '🏆', text: '이번 주 평균 달성률 ' + p + '%! 완벽에 가까운 한 주였어요.' };
+      }
+      if (active >= 5 && (r.avgRate || 0) >= 0.75) {
+        return { key: 'steady-high', emoji: '🌟', text: '평균 달성률 ' + p + '%로 꾸준함이 빛난 한 주였어요.' };
+      }
+      if (streak >= 7) {
+        return { key: 'full-streak', emoji: '🔥', text: '7일 연속 달성! 완료 ' + done + '개로 하루도 빠짐없이 흐름을 이어 갔어요.' };
+      }
+      if (streak >= 5) {
+        return { key: 'streak', emoji: '💫', text: '최고 ' + streak + '일 연속 달성! 흐름을 길게 이어 갔어요.' };
+      }
+      if (perfect >= 3) {
+        return { key: 'perfect-days', emoji: '✨', text: '루틴을 100% 해낸 날이 ' + perfect + '일! 완벽한 날이 많았어요.' };
+      }
+      if (perfect >= 1) {
+        return { key: 'perfect-day', emoji: '🌈', text: '루틴을 100% 해낸 날이 ' + perfect + '일 있었어요. 그날의 집중력이 멋졌어요.' };
+      }
+      if (tc && tc.rate >= 0.8 && tc.done >= 3) {
+        return { key: 'category', emoji: '💪', text: '가장 잘 지킨 건 ' + tc.icon + ' ' + tc.label + '. ' + Math.round(tc.rate * 100) + '% 달성했어요.' };
+      }
+      if (bw && bw.done >= 4) {
+        return { key: 'weekday', emoji: '📅', text: bw.weekday + '요일이 가장 활발했어요. 완료 ' + bw.done + '개를 해냈어요.' };
+      }
+      if (cmp.hasPrev && cmp.rateDiff >= 5) {
+        return { key: 'up-rate', emoji: '📈', text: '지난주보다 달성률 +' + cmp.rateDiff + '%p 올랐어요. 성장하는 한 주였어요.' };
+      }
+      if (cmp.hasPrev && cmp.doneDiff >= 3) {
+        return { key: 'up-done', emoji: '🚀', text: '지난주보다 완료가 +' + cmp.doneDiff + '개 늘었어요. 쌓이는 성과가 보여요.' };
+      }
+      if (done >= 15) {
+        return { key: 'many-done', emoji: '🎯', text: '이번 주 완료 ' + done + '개! 알찬 한 주를 보냈어요.' };
+      }
+      if (cmp.hasPrev && cmp.rateDiff <= -5) {
+        return { key: 'down-rate', emoji: '🌤️', text: '지난주보다 달성률 ' + cmp.rateDiff + '%p. 잠시 쉬어 간 한 주였어요. 다음 주에 다시 이어 가요.' };
+      }
+      if (cmp.hasPrev && cmp.rateDiff === 0 && cmp.doneDiff === 0) {
+        return { key: 'same-pace', emoji: '➖', text: '지난주와 같은 흐름이에요. 평균 달성률 ' + p + '%. 꾸준함도 실력이죠.' };
+      }
+      if (done > 0) {
+        return { key: 'done', emoji: '🌿', text: '완료 ' + done + '개. 작은 실천이 이번 주를 채웠어요.' };
+      }
+      return { key: 'start', emoji: '🪴', text: '이번 주는 시작 단계예요. 할 일·습관 ' + (r.totalAll || 0) + '개 중 하나만 완료해도 달라지기 시작해요.' };
     },
 
     /* ── 이번 달 리포트 (1.12.0) ──────────────────────────

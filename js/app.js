@@ -39,6 +39,8 @@
     monthReport: null,
     monthShare: null,
     monthToken: 0,
+    weekShare: null,
+    weekToken: 0,
     roomShare: null,
     roomToken: 0,
     reviewYear: ND.SEASON.reviewYear,
@@ -1321,11 +1323,23 @@
       '</svg>';
   }
 
-  /* ── 주간 리포트 (최근 7일 날짜별 루틴 달성률 + 연속 배지) ── */
+  /* ── 주간 리포트 (최근 7일 날짜별 루틴 달성률 + 연속 배지) ──
+   * 1.19.0: 한 줄 총평 · 지난주 비교 한 줄 · 진행 중 안내 · 공유 카드 버튼 */
+  function weekRangeLabel(r) {
+    var f = L.parseKey(r.from), t = L.parseKey(r.to);
+    return (f.getMonth() + 1) + '월 ' + f.getDate() + '일 ~ ' + (t.getMonth() + 1) + '월 ' + t.getDate() + '일';
+  }
+
   function weeklyReportHtml() {
     var r = L.weekReport(state);
+    var line = L.weekReportLine(r);
     var badges = L.streakBadges(state);
     var today = L.todayKey();
+    var cmp = r.compare;
+    var trend = !cmp.hasPrev ? '🕰️'
+      : (cmp.rateDiff > 0 || (cmp.rateDiff === 0 && cmp.doneDiff > 0) ? '📈'
+        : (cmp.rateDiff < 0 || (cmp.rateDiff === 0 && cmp.doneDiff < 0) ? '📉' : '➖'));
+    var inProgress = r.to === today;
     return '<section class="section" id="weekly-report">' +
       '<div class="section-head"><h2>이번 주 리포트</h2><span class="muted">최근 7일 · 루틴 달성률</span></div>' +
       '<div class="card weekly-report">' +
@@ -1347,6 +1361,17 @@
       '</div>' +
       '<p class="wr-note">날마다의 루틴 달성률 · 7일 합계 ' + r.totalDone + '/' + r.totalAll + ' 완료' +
       (r.bestDay ? ' · 최고 ' + r.bestDay.weekday + '요일 ' + pct(r.bestDay.rate) + '%' : '') + '</p>' +
+      '<div class="wr-line" id="weekly-line">' +
+      '<span class="wr-line__label">이번 주 한 줄 총평</span>' +
+      '<div class="wr-line__body"><span class="wr-line__emoji" aria-hidden="true">' + line.emoji + '</span>' +
+      '<span class="wr-line__text">' + esc(line.text) + '</span></div></div>' +
+      '<div class="wr-cmp' + (cmp.hasPrev ? '' : ' is-none') + '" id="weekly-compare">' +
+      '<span class="wr-cmp__icon" aria-hidden="true">' + trend + '</span>' +
+      '<span class="wr-cmp__body"><span class="wr-cmp__text">' + esc(cmp.text) + '</span>' +
+      '<span class="wr-cmp__sub">지난주 ' + esc(cmp.prevLabel) +
+      (cmp.hasPrev ? ' · 달성률 ' + cmp.prevAvgPct + '% · 완료 ' + cmp.prevDone + '개' : '') + '</span></span></div>' +
+      (inProgress ? '<p class="wr-progress" id="weekly-progress">⏳ 오늘은 아직 진행 중이에요. 오늘 완료를 더하면 총평이 바뀔 수 있어요.</p>' : '') +
+      '<button class="btn btn--soft btn--sm wr-share-btn" type="button" data-act="week-share-open" id="weekly-share-btn">' + icon('share', 'ic--sm') + '이번 주 리포트 공유 카드</button>' +
       '</div>' +
       '<div class="wr-badges">' + badges.map(function (b) {
         return '<div class="wr-badge' + (b.unlocked ? ' is-on' : '') + '" title="' + esc(b.desc) + '">' +
@@ -1763,6 +1788,71 @@
     });
   }
 
+  /* 1.19.0: 이번 주 리포트 공유 카드 미리보기 시트 (PNG 저장 · 지원 기기면 공유) */
+  function openWeekShare() {
+    if (!ND.ShareCard || !ND.ShareCard.weekPng) {
+      toast('공유 카드를 불러오지 못했어요.', { tone: 'danger', icon: '⚠️' });
+      return;
+    }
+    Sound.play('open');
+    ui.weekShare = { status: 'loading', dataUrl: '', bytes: 0, blob: null };
+    ui.weekToken = (ui.weekToken || 0) + 1;
+    var token = ui.weekToken;
+    openModal('weekshare', {});
+    ND.ShareCard.weekPng(state).then(function (info) {
+      if (token !== ui.weekToken || !ui.modal || ui.modal.type !== 'weekshare') return;
+      ui.weekShare = { status: 'ready', dataUrl: info.dataUrl, bytes: info.bytes, blob: info.blob, w: info.width, h: info.height };
+      renderModal();
+    }).catch(function (err) {
+      if (token !== ui.weekToken || !ui.modal || ui.modal.type !== 'weekshare') return;
+      ui.weekShare = { status: 'error', error: (err && err.message) || '카드를 만들지 못했어요.', dataUrl: '', bytes: 0 };
+      renderModal();
+    });
+  }
+
+  function modalWeekShare() {
+    var sh = ui.weekShare || { status: 'loading' };
+    var r = L.weekReport(state);
+    var cmp = r.compare;
+    var lv = ND.levelInfo(state.progress.xp);
+    var name = state.profile.characterName || ND.characterById(state.profile.characterId).defaultName;
+    var range = weekRangeLabel(r);
+    var body = '';
+
+    if (sh.status === 'ready' && sh.dataUrl) {
+      body += '<div class="share-preview"><img src="' + sh.dataUrl + '" alt="이번 주 리포트 공유 카드 미리보기" width="1080" height="1440"></div>';
+      body += '<div class="share-chips">' + [
+        '📊 평균 달성률 ' + pct(r.avgRate) + '%',
+        icon('check', 'ic--sm') + ' 완료 ' + r.totalDone + '개',
+        '🔥 최고 연속 ' + r.bestStreak + '일',
+        cmp.hasPrev ? '📈 ' + esc(cmp.short) : '🕰️ 지난주 기록 없음',
+        '🐾 ' + esc(name) + ' Lv.' + lv.level
+      ].map(function (x) { return '<span class="share-chip">' + x + '</span>'; }).join('') + '</div>';
+      body += '<p class="field__hint mt-8">1080×1440 PNG · ' + Math.round((sh.bytes || 0) / 1024) + 'KB · ' + esc(range) + ' 기록으로 만든 카드예요. 저장한 뒤 사진처럼 올리거나 보낼 수 있어요.</p>' +
+        '<p class="field__hint">폰에서는 저장 버튼이 안 보이면 이미지를 길게 눌러 이미지 저장을 골라 주세요.</p>';
+    } else if (sh.status === 'error') {
+      body += '<div class="empty"><span class="empty__icon">🖼️</span><span class="empty__title">카드를 만들지 못했어요</span>' +
+        '<span class="empty__desc">' + esc(sh.error) + '</span>' +
+        '<button class="btn btn--soft btn--sm" type="button" data-act="week-share-open">다시 만들기</button></div>';
+    } else {
+      body += '<div class="share-loading" role="status"><span class="share-loading__ring" aria-hidden="true"></span>' +
+        '<span class="strong">이번 주 리포트 카드를 만드는 중…</span><span class="muted text-sm">잠시만 기다려 주세요.</span></div>';
+    }
+
+    var foot = sh.status === 'ready'
+      ? '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
+        (ND.ShareCard && ND.ShareCard.canSystemShare() ? '<button class="btn btn--soft" type="button" data-act="week-share-system">공유</button>' : '') +
+        '<button class="btn btn--primary" type="button" data-act="week-share-save">PNG 저장</button>'
+      : '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>';
+
+    return modalShell({
+      title: '이번 주 리포트 공유 카드',
+      sub: range + ' 기록을 한 장으로 모았어요',
+      body: body,
+      foot: foot
+    });
+  }
+
   /* 1.13.0: 내 방 자랑 카드 미리보기 시트 (1080×1440 PNG 저장 · 지원 기기면 공유) */
   function openRoomShare() {
     if (!ND.ShareCard || !ND.ShareCard.roomPng) {
@@ -1934,6 +2024,7 @@
     else if (m.type === 'focus') html = modalFocus();
     else if (m.type === 'month') html = modalMonthReport();
     else if (m.type === 'monthshare') html = modalMonthShare();
+    else if (m.type === 'weekshare') html = modalWeekShare();
     else if (m.type === 'roomshare') html = modalRoomShare();
     else if (m.type === 'packedit') html = modalPackEdit();
     else if (m.type === 'steps') html = modalSteps();
@@ -4185,6 +4276,35 @@
     /* 이번 달 리포트 (1.12.0) */
     'month-report-open': function () { openMonthReport(); },
     'month-share-open': function () { openMonthShare(); },
+    'week-share-open': function () { openWeekShare(); },
+    'week-share-save': function () {
+      var sh = ui.weekShare;
+      if (!sh || sh.status !== 'ready' || !sh.dataUrl) {
+        toast('카드가 아직 준비되지 않았어요.', { tone: 'warn', icon: '🖼️' });
+        return;
+      }
+      try {
+        var a = document.createElement('a');
+        a.href = sh.dataUrl;
+        a.download = ND.ShareCard.weekFileName(state);
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 1200);
+        Sound.play('complete');
+        toast('PNG 카드를 저장했어요 · ' + ND.ShareCard.weekFileName(state), { tone: 'good', icon: '📸', duration: 3600 });
+      } catch (e) {
+        toast('저장이 막혔어요. 이미지를 길게 눌러 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      }
+    },
+    'week-share-system': function () {
+      ND.ShareCard.weekSystemShare(state).then(function () {
+        toast('공유 화면을 열었어요', { icon: '📤' });
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('이 브라우저에서는 바로 공유할 수 없어요. PNG로 저장해 주세요.', { tone: 'warn', icon: '📌' });
+      });
+    },
     /* 내 방 자랑 카드 (1.13.0) */
     'room-card-open': function () { openRoomShare(); },
     'room-share-save': function () {
