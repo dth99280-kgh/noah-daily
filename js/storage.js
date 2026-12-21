@@ -71,7 +71,7 @@
     get memoryOnly() { return memOnly; },
     get lastError() { return lastError; },
 
-    /* ── 저장 ─────────────────────────────────────────── */
+    /* ── 저장 */
     save: function (state) {
       state.updatedAt = new Date().toISOString();
       var text;
@@ -94,7 +94,7 @@
       return { ok: true, memory: !!done.memory };
     },
 
-    /* ── 불러오기 ─────────────────────────────────────── */
+    /* ── 불러오기 */
     load: function () {
       var primary = rawGet(ND.APP.storageKey);
       if (primary) {
@@ -133,7 +133,7 @@
       return { ok: false, error: '저장된 데이터를 읽지 못했어요. 기존 저장분은 그대로 두었습니다.', state: ND.createState() };
     },
 
-    /* ── 검증 + 복원용 상태 정리 ──────────────────────── */
+    /* ── 검증 + 복원용 상태 정리 */
     validate: function (raw, opts) {
       opts = opts || {};
       var errors = [];
@@ -654,7 +654,7 @@
       } catch (e) { return null; }
     },
 
-    /* ── 백업 내보내기 ────────────────────────────────── */
+    /* ── 백업 내보내기 */
     exportJSON: function (state) {
       var exportedAt = new Date().toISOString();
       var payload = {

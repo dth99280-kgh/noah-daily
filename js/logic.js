@@ -7,7 +7,7 @@
 
   var ND = window.ND = window.ND || {};
 
-  /* ── 날짜 유틸 ──────────────────────────────────────── */
+  /* ── 날짜 유틸 */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
 
   function keyOf(d) {
@@ -105,7 +105,7 @@
     return (prefix || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   }
 
-  /* ── 기록 검색 도우미 (1.18.0) ─────────────────────────
+  /* ── 기록 검색 도우미 (1.18.0) ─
      검색어와 글자 모두 공백을 하나로 접고 앞뒤를 다듬은 뒤 소문자로 비교합니다.
      대소문자·앞뒤 공백·여러 칸 공백을 무시하기 위해서입니다. */
   function searchNorm(s) {
@@ -144,7 +144,7 @@
     relativeDay: relativeDay,
     formatTime: formatTime,
 
-    /* ── 보상 원장: 같은 키는 최초 1회만 지급 ─────────── */
+    /* ── 보상 원장: 같은 키는 최초 1회만 지급 */
     hasAward: function (state, key) {
       return Object.prototype.hasOwnProperty.call(state.ledger, key);
     },
@@ -189,7 +189,7 @@
       };
     },
 
-    /* ── 반복 일정 판정 ─────────────────────────────── */
+    /* ── 반복 일정 판정 */
     seriesStart: function (task) { return task.date; },
 
     matchesRepeat: function (task, key) {
@@ -333,7 +333,7 @@
       return null;
     },
 
-    /* ── 1.15.0 할 일 하위 체크리스트(단계) ───────────────
+    /* ── 1.15.0 할 일 하위 체크리스트(단계) ─
        steps: [{ id, text, done }] — 0~ND.TASK_STEPS_MAX개 · text 최대 ND.TASK_STEP_TEXT_MAX자
        단계 체크는 진행 기록만 저장하고 XP·별 포인트를 지급하지 않습니다(원장을 건드리지 않음). */
     stepText: function (text) {
@@ -507,7 +507,7 @@
       return { ok: true, steps: steps, removed: res.removed, stats: Logic.stepStats(steps) };
     },
 
-    /* ── 할 일 저장/수정/삭제 ───────────────────────── */
+    /* ── 할 일 저장/수정/삭제 */
     saveTask: function (state, data) {
       var now = new Date().toISOString();
       var errors = [];
@@ -642,7 +642,7 @@
       return { ok: true };
     },
 
-    /* ── 완료 토글 + 보상 ───────────────────────────── */
+    /* ── 완료 토글 + 보상 */
     toggleTask: function (state, view) {
       if (!view) return { ok: false };
       var now = new Date().toISOString();
@@ -754,7 +754,7 @@
       };
     },
 
-    /* ── 습관 ───────────────────────────────────────── */
+    /* ── 습관 */
     habitKey: function (habitId, key) { return habitId + '|' + key; },
 
     habitScheduled: function (habit, key) {
@@ -886,7 +886,7 @@
       return Logic.habitRangeStats(state, habit, startOfMonth(key), endOfMonth(key));
     },
 
-    /* ── 1.20.0 습관 상세 — 12주 잔디밭 · 요일별 달성률 · 최근 기록 ─────
+    /* ── 1.20.0 습관 상세 — 12주 잔디밭 · 요일별 달성률 · 최근 기록 ─
      * 기존 저장 구조(state.habits · state.habitLog · state.settings.weekStart)만 읽어 계산합니다.
      * state를 바꾸지 않는 읽기 전용이고, 새 저장 필드는 없습니다.
      * grid: 이번 주를 마지막 열로 하는 12열 × 7행 = 84칸(주 시작 요일 설정 반영).
@@ -1028,7 +1028,7 @@
       return 'custom';
     },
 
-    /* ── 월간 달성 히트맵 ──────────────────────────── */
+    /* ── 월간 달성 히트맵 */
     /* 그날 루틴(할 일+습관) 달성 정도를 0~4 단계로 */
     dayHeat: function (state, key) {
       var s = Logic.routineStats(state, key);
@@ -1062,7 +1062,7 @@
       };
     },
 
-    /* ── 할 일 내일로 미루기 ────────────────────────── */
+    /* ── 할 일 내일로 미루기 */
     canPostpone: function (task, key) {
       if (!task || task.done) return false;
       return (task.date || '') <= (key || todayKey());
@@ -1150,7 +1150,7 @@
       return { ok: false };
     },
 
-    /* ── 쓰다듬기·가구 터치 (하루 1회 보너스) ──────── */
+    /* ── 쓰다듬기·가구 터치 (하루 1회 보너스) */
     patBonus: function (state, key) {
       var k = key || todayKey();
       var award = Logic.awardOnce(state, 'pat:' + k, ND.REWARDS.pat.xp, ND.REWARDS.pat.points, 'pat', '쓰다듬기 보너스', k);
@@ -1161,7 +1161,7 @@
       return Logic.hasAward(state, 'pat:' + (key || todayKey()));
     },
 
-    /* ── 집중 타이머 (하루 첫 집중 완료 +5 XP) ────────── */
+    /* ── 집중 타이머 (하루 첫 집중 완료 +5 XP) */
     focusBonus: function (state, key) {
       var k = key || todayKey();
       return Logic.awardOnce(state, 'focus:' + k, ND.REWARDS.focus.xp, ND.REWARDS.focus.points, 'focus', '첫 집중 완료 보너스', k);
@@ -1495,7 +1495,7 @@
       };
     },
 
-    /* ── 전달 대비 기분 변화 (1.27.0) ──────────────────────────────────────
+    /* ── 전달 대비 기분 변화 (1.27.0) ─
      * 이번 달은 「지난달 같은 기간」(1일~오늘 날짜, 말일 보정)과, 지난 달은 그 전달 전체와 비교합니다.
      * 1.12.0 이번 달 리포트(monthCompare)와 같은 비교 창이며, 기존 moodMonthStats만으로 계산합니다. */
     moodMonthCompare: function (state, year, month) {
@@ -1519,7 +1519,8 @@
         topSame: !!(cur.top && prev.top && cur.top.value === prev.top.value),
         prevHasData: prev.total > 0, hasData: cur.total > 0,
         uptoDay: isThisMonth ? Math.min(tp.getDate(), cur.days) : cur.days, prevUptoDay: prevUpto,
-        curAverage: cur.average, prevAverage: prev.average
+        curAverage: cur.average, prevAverage: prev.average,
+        avgDiff: (cur.total > 0 && prev.total > 0) ? (cur.average - prev.average) : null
       };
     },
 
@@ -1551,7 +1552,7 @@
       return { from: from, to: to, rows: rows, total: total, done: done, rate: total ? done / total : 0 };
     },
 
-    /* ── 이번 달 할 일 카테고리별 완료율 ──────────────── */
+    /* ── 이번 달 할 일 카테고리별 완료율 */
     categoryMonthStats: function (state, year, month) {
       var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
       var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
@@ -1573,7 +1574,7 @@
       return pool[Math.abs(seed) % pool.length];
     },
 
-    /* ── 기분 & 한 줄 일기 ─────────────────────────── */
+    /* ── 기분 & 한 줄 일기 */
     getLog: function (state, key) {
       return state.logs[key] || null;
     },
@@ -1613,7 +1614,7 @@
       return out;
     },
 
-    /* ── 통계 ───────────────────────────────────────── */
+    /* ── 통계 */
     rangeStats: function (state, fromKey, toKey) {
       var list = Logic.tasksInRange(state, fromKey, toKey);
       var done = list.filter(function (t) { return t.done; }).length;
@@ -1709,7 +1710,7 @@
       return out;
     },
 
-    /* ── 주간 리포트 (할 일 + 습관 = 루틴) ──────────── */
+    /* ── 주간 리포트 (할 일 + 습관 = 루틴) */
     routineStats: function (state, key) {
       var tasks = Logic.tasksForDate(state, key);
       var tasksDone = tasks.filter(function (t) { return t.done; }).length;
@@ -1906,7 +1907,7 @@
       return { key: 'start', emoji: '🪴', text: '이번 주는 시작 단계예요. 할 일·습관 ' + (r.totalAll || 0) + '개 중 하나만 완료해도 달라지기 시작해요.' };
     },
 
-    /* ── 이번 달 리포트 (1.12.0) ──────────────────────────
+    /* ── 이번 달 리포트 (1.12.0) ─
      * 새 저장 필드 없이 기존 기록(할 일·습관·기분·일기)만 계산합니다.
      * asOfKey는 기준 날짜(기본 오늘) — 1일·말일 경계를 확인할 때 씁니다. */
     monthPeriod: function (state, year, month, uptoDay) {
@@ -2073,7 +2074,7 @@
       return { emoji: '🌱', text: '이번 달은 시작 단계예요. 하나만 완료해도 달라지기 시작해요.' };
     },
 
-    /* ── 연속 달성 배지 (중복 없이 1회씩) ────────────── */
+    /* ── 연속 달성 배지 (중복 없이 1회씩) */
     grantStreakMilestones: function (state) {
       var streak = Logic.dayStreak(state);
       var out = [];
@@ -2097,7 +2098,7 @@
       return Logic.hasAward(state, 'streak:' + days);
     },
 
-    /* ── 추천 루틴 팩 ───────────────────────────────── */
+    /* ── 추천 루틴 팩 */
     normalizeTitle: function (title) {
       return String(title || '').replace(/\s+/g, '').toLowerCase();
     },
@@ -2132,7 +2133,7 @@
       return { ok: true, pack: pack, date: dateKey, added: added, skipped: skipped };
     },
 
-    /* ── 내 루틴 팩 (1.14.0 · 최대 ND.ROUTINE_PACK_LIMIT개) ──────── */
+    /* ── 내 루틴 팩 (1.14.0 · 최대 ND.ROUTINE_PACK_LIMIT개) */
     routinePackCleanName: function (name) {
       return String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, ND.ROUTINE_PACK_NAME_MAX);
     },
@@ -2241,7 +2242,7 @@
       return { ok: true, pack: pack, date: dateKey, added: added, skipped: skipped };
     },
 
-    /* ── 업적 ───────────────────────────────────────── */
+    /* ── 업적 */
     evaluateAchievements: function (state) {
       var newly = [];
       var ctx = Logic._achvContext(state);
@@ -2342,7 +2343,7 @@
       Object.keys(state.achievements).forEach(function (k) { state.achievements[k].seen = true; });
     },
 
-    /* ── 상점 ───────────────────────────────────────── */
+    /* ── 상점 */
     owns: function (state, itemId) {
       return state.inventory.owned.indexOf(itemId) >= 0;
     },
@@ -2434,7 +2435,7 @@
       return null;
     },
 
-    /* ── 연말 시즌 · 결산 ─────────────────────────────── */
+    /* ── 연말 시즌 · 결산 */
     seasonState: function (key) {
       var k = key || todayKey();
       var d = parseKey(k);
@@ -2694,7 +2695,7 @@
       return true;
     },
 
-    /* ── 2027 목표 ───────────────────────────────────── */
+    /* ── 2027 목표 */
     habitById: function (state, id) {
       for (var i = 0; i < state.habits.length; i++) if (state.habits[i].id === id) return state.habits[i];
       return null;
@@ -2839,7 +2840,7 @@
       return parts.length ? parts.join(' · ') + ' 자동 계산' : '연결된 기록이 아직 없어요';
     },
 
-    /* ── 1.22.0 목표 상세 — 진행률 · 연결한 습관 · 할 일 · 이유 ─────
+    /* ── 1.22.0 목표 상세 — 진행률 · 연결한 습관 · 할 일 · 이유 ─
      * 기존 state.goals · state.habits · state.habitLog · state.tasks만 읽어 계산합니다.
      * 새 저장 필드 없음 · state를 바꾸지 않는 읽기 전용입니다.
      * 진행률은 기존 goalProgress를 그대로 쓰고, 연결한 습관의 이번 주·이번 달·최근 30일 달성률과
@@ -2953,7 +2954,7 @@
       return { ok: true, id: res.id, title: tpl.title, template: tpl };
     },
 
-    /* ── 방 테마 세트 ─────────────────────────────────── */
+    /* ── 방 테마 세트 */
     roomSetStatus: function (state, setId) {
       var set = ND.roomSetById(setId);
       if (!set) return null;
@@ -3171,7 +3172,7 @@
       return out;
     },
 
-    /* ── 캐릭터 감정/대사 ──────────────────────────── */
+    /* ── 캐릭터 감정/대사 */
     characterLine: function (state, kind) {
       var ch = ND.characterById(state.profile.characterId);
       var pool = (ch.lines && ch.lines[kind]) || ch.lines.idle;
@@ -3194,7 +3195,7 @@
       return 'idle';
     },
 
-    /* ── 캘린더 ─────────────────────────────────────── */
+    /* ── 캘린더 */
     monthMatrix: function (state, year, month) {
       var ws = state.settings.weekStart === 0 ? 0 : 1;
       var first = new Date(year, month, 1);
@@ -3253,7 +3254,7 @@
       };
     },
 
-    /* ── 홈: 중요 일정 / 다음 알림 ──────────────────── */
+    /* ── 홈: 중요 일정 / 다음 알림 */
     importantToday: function (state, key) {
       var list = Logic.tasksForDate(state, key || todayKey());
       return list.filter(function (t) {
@@ -3298,7 +3299,7 @@
       }
     },
 
-    /* ── 초기화 ─────────────────────────────────────── */
+    /* ── 초기화 */
     resetProgress: function (state) {
       state.progress.xp = 0;
       state.progress.points = 0;
@@ -3330,7 +3331,7 @@
       return fresh;
     },
 
-    /* ── 기록 검색 (1.18.0) ───────────────────────────────
+    /* ── 기록 검색 (1.18.0) ─
        일기(state.logs[date].note) · 할 일(제목 · 단계 글자 · 메모) · 습관 이름을
        날짜와 완료 여부에 관계없이 찾습니다. 상태를 바꾸지 않는 읽기 전용 조회라
        XP·별 포인트·원장·업적은 건드리지 않습니다. */

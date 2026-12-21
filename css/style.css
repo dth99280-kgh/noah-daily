@@ -1,4 +1,4 @@
-/* =====================================================================
+/* ====================
    NOAH Daily — style.css
    따뜻한 파스텔 · 둥근 모서리 · 부드러운 그림자 · 라이트/다크 · 컬러 테마
    ===================================================================== */
@@ -2029,7 +2029,7 @@ html[data-font="large"] .tool-btn { font-size: 12.375px; }
 .task-check::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
 .task-grip::after { content: ''; position: absolute; inset: -7px; }
 
-/* =====================================================================
+/* ====================
    1.1.0 — 연말 결산 · 2027 목표 · 꾸미기 확장
    ===================================================================== */
 
@@ -5338,3 +5338,23 @@ html[data-font="large"] .month-mood__cmp { font-size: 12.9375px; }
 html[data-font="large"] .record-scope__label { font-size: 13.5px; }
 .record-scope__month, .record-scope__count { font-weight: 850; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .record-scope__btn { flex: 0 0 auto; min-height: var(--tap); background: var(--surface); border-color: transparent; color: var(--brand-ink); box-shadow: var(--shadow-sm); }
+
+/* ── 1.28.0: 그 달의 기분 미니 달력 · 평균 기분 변화 한 줄 ── */
+.mood-cal { display: grid; gap: 4px; padding: 10px 8px 8px; border-radius: 12px; background: var(--surface-2); }
+.mood-cal__dows, .mood-cal__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.mood-cal__dow { text-align: center; font-size: 10px; font-weight: 800; line-height: 1.2; color: var(--text-soft); }
+html[data-font="large"] .mood-cal__dow { font-size: 11.25px; }
+.mood-cal__dow.is-sun { color: #A85058; }
+.mood-cal__dow.is-sat { color: #3F6688; }
+html[data-mode="dark"] .mood-cal__dow.is-sun { color: #E5A3A3; }
+html[data-mode="dark"] .mood-cal__dow.is-sat { color: #9CC0E0; }
+.mood-cal__cell { display: grid; align-content: center; justify-items: center; gap: 1px; aspect-ratio: 1 / 1; min-width: 0; border-radius: 10px; font-variant-numeric: tabular-nums; }
+.mood-cal__num { font-size: 11px; font-weight: 800; line-height: 1; color: var(--text-soft); }
+html[data-font="large"] .mood-cal__num { font-size: 12.375px; }
+.mood-cal__emoji { font-size: 12px; line-height: 1; }
+html[data-font="large"] .mood-cal__emoji { font-size: 13.5px; }
+.mood-cal__cell.is-empty { background: var(--surface-3); }
+.mood-cal__cell.is-blank { background: transparent; }
+.mood-cal__cell.is-filled .mood-cal__num { color: #2B2320; font-weight: 850; }
+.mood-cal__cell.is-today { box-shadow: 0 0 0 2px var(--brand-ink); }
+.month-mood__cmp-avg-line { display: block; text-wrap: balance; }

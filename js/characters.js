@@ -28,7 +28,7 @@
     return d + 'Z';
   }
 
-  /* ── 표정 ───────────────────────────────────────────── */
+  /* ── 표정 */
   function eyesMarkup(expression, c) {
     var line = c.line;
     var lx = 82, rx = 118, ey = 92;
@@ -121,7 +121,7 @@
     return '<path d="M96 101.5 Q100 98 104 101.5 Q100 105 96 101.5 Z" fill="' + c.nose + '"/>';
   }
 
-  /* ── 캐릭터 본체 (200x200 로컬 좌표, 발끝 y≈188) ───────────────── */
+  /* ── 캐릭터 본체 (200x200 로컬 좌표, 발끝 y≈188) */
   function bodyShape(ch) {
     var c = ch.colors;
     var ol = shade(c.furShade, -6);
@@ -271,7 +271,7 @@
       '<path d="M189 116 Q200 130 190 146 Q180 148 184 134 Q186 122 189 116 Z" fill="' + c.belly + '"/>';
   }
 
-  /* ── 착용 아이템 (1.11.0 치비 셀 애니 스프라이트 · 5종 공용 39종) ─────────
+  /* ── 착용 아이템 (1.11.0 치비 셀 애니 스프라이트 · 5종 공용 39종) ─
    * 모자 12·안경 7·상의 10·액세서리 10 = 39종을 tools/make_wearable_art_chibi.py 로 구운
    * 800×800 RGBA WebP(매끄러운 벡터 렌더 + 부드러운 갈색 외곽선 #93655E)로 그립니다.
    * 1.11.0: 5종 캐릭터가 눈 반간격 25·눈높이 98.6·머리 폭 110·몸통 144~188 로 같은 비율로
@@ -320,7 +320,7 @@
     return '<g class="glasses">' + wearImage(it, 'wear-art--glasses', ch.id, embed) + '</g>';
   }
 
-  /* ── 파스텔 일러스트 에셋 (1.5.0) ─────────────────────
+  /* ── 파스텔 일러스트 에셋 (1.5.0) ─
    * 200×200 로컬 좌표계에 맞춰 정규화된 512px WebP. 좌표계는 기존 도형 캐릭터와
    * 같으므로(발끝 y=188, 머리 꼭대기 y≈36, 몸 중심 x=100) 의상·소품 SVG를
    * 캐릭터별 앵커로 변환해 그대로 얹습니다.
@@ -441,7 +441,7 @@
     return s;
   }
 
-  /* ── 캐릭터 조립 ────────────────────────────────────── */
+  /* ── 캐릭터 조립 */
   var EXPR_BY_STATE = {
     idle: 'open', greet: 'happy', done: 'happy', celebrate: 'joy',
     comfort: 'comfort', rest: 'sleep', levelup: 'levelup', calm: 'calm'
@@ -523,7 +523,7 @@
     return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
 
-  /* ── 방: 쿼터뷰(아이소메트릭) 코지 픽셀 도트 방 (1.7.0) ─────────── */
+  /* ── 방: 쿼터뷰(아이소메트릭) 코지 픽셀 도트 방 (1.7.0) */
   var W = 320, H = 300;
   var INK = '#7A5540';        /* 코지 레트로 잉크 — 픽셀 캐릭터 외곽선과 같은 계열 */
   var INK_SOFT = '#A17F63';
@@ -986,7 +986,7 @@
     return s;
   }
 
-  /* ── 방 전체 장면 ──────────────────────────────────── */
+  /* ── 방 전체 장면 */
   function roomSvg(state, opts) {
     opts = opts || {};
     var u = uid('nd') + '_';
@@ -1085,7 +1085,7 @@
     return s;
   }
 
-  /* ── 인물 단독 (선택 카드, 아바타) ──────────────────── */
+  /* ── 인물 단독 (선택 카드, 아바타) */
   function portraitSvg(characterId, opts) {
     opts = opts || {};
     var ch = ND.characterById(characterId);
@@ -1120,7 +1120,7 @@
     return s;
   }
 
-  /* ── 상점 미리보기 ─────────────────────────────────── */
+  /* ── 상점 미리보기 */
   function itemPreview(item, state) {
     if (!item) return '';
     var u = uid('pv') + '_';
@@ -1303,7 +1303,7 @@
     return base.then(function () { return imgPromise; });
   }
 
-  /* ── 화면용 헬퍼 ───────────────────────────────────── */
+  /* ── 화면용 헬퍼 */
   ND.Art = {
     figure: figure,
     roomSvg: roomSvg,

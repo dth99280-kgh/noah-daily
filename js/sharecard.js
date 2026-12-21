@@ -89,7 +89,7 @@
     };
   }
 
-  /* ── 카드 SVG ─────────────────────────────────────── */
+  /* ── 카드 SVG */
   function build(state, opts) {
     opts = opts || {};
     var s = stats(state);
@@ -251,7 +251,7 @@
     return out.join('');
   }
 
-  /* ── 1.12.0 이번 달 리포트 카드 (1080×1440) ────────────── */
+  /* ── 1.12.0 이번 달 리포트 카드 (1080×1440) */
   function monthStats(state) {
     var L = ND.Logic;
     var r = L.monthReport(state);
@@ -440,7 +440,7 @@
     return out.join('');
   }
 
-  /* ── SVG → PNG ─────────────────────────────────────── */
+  /* ── SVG → PNG */
   function rasterize(svg, cb) {
     var img = new Image();
     var done = false;
@@ -556,7 +556,7 @@
     return 'noah-daily-month-' + r.year + '-' + ('0' + (r.month + 1)).slice(-2) + '.png';
   }
 
-  /* ── 1.19.0 이번 주 리포트 카드 (1080×1440) ───────────── */
+  /* ── 1.19.0 이번 주 리포트 카드 (1080×1440) */
   function weekStats(state) {
     var L = ND.Logic;
     var r = L.weekReport(state);
@@ -777,7 +777,7 @@
     });
   }
 
-  /* ── 1.21.0 습관 리포트 카드 (1080×1440) ───────────── */
+  /* ── 1.21.0 습관 리포트 카드 (1080×1440) */
   /* 습관 하나의 상세(Logic.habitDetail)를 그대로 읽어 카드 수치로 정리합니다. state를 바꾸지 않습니다. */
   function habitStats(state, habitId) {
     var L = ND.Logic;
@@ -1086,7 +1086,7 @@
     return 'noah-daily-room-' + String(ND.Logic.todayKey()).replace(/-/g, '') + '.png';
   }
 
-  /* ── 1.13.0 내 방 자랑 카드 (1080×1440) ────────────────── */
+  /* ── 1.13.0 내 방 자랑 카드 (1080×1440) */
   var ROOM_FURN_SLOTS = ['light', 'decorA', 'bed', 'desk', 'chair', 'decorB'];
 
   /* 방 테마 세트가 지금 방에 그대로 적용돼 있으면 그 세트(없으면 null) */

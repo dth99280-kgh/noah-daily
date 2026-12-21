@@ -11,7 +11,7 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.27.0',
+    version: '1.28.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
@@ -22,7 +22,7 @@
     backupFormat: 1
   };
 
-  /* ── 컬러 팔레트 (앱 테마) ───────────────────────────── */
+  /* ── 컬러 팔레트 (앱 테마) */
   ND.PALETTES = {
     peach: {
       id: 'peach', name: '웜 피치', desc: '따뜻하고 포근한 기본 테마',
@@ -76,7 +76,7 @@
     }
   };
 
-  /* ── 연말 시즌 상수 ─────────────────────────────────── */
+  /* ── 연말 시즌 상수 */
   /* 12월~1월에만 결산 카드가 보입니다. 해가 바뀌면 이 두 값만 고치면 돼요. */
   ND.SEASON = {
     reviewYear: 2026,
@@ -85,18 +85,18 @@
     toMonth: 1
   };
 
-  /* ── 2027 목표 ─────────────────────────────────────── */
+  /* ── 2027 목표 */
   ND.GOAL_LIMIT = 3;
   ND.GOAL_DEFAULT_DUE = '2027-12-31';
 
-  /* ── 습관 반복 요일 프리셋 ─────────────────────────── */
+  /* ── 습관 반복 요일 프리셋 */
   ND.HABIT_PRESETS = [
     { id: 'daily', label: '매일', days: [0, 1, 2, 3, 4, 5, 6], desc: '매일 챙겨요' },
     { id: 'weekday', label: '평일', days: [1, 2, 3, 4, 5], desc: '월~금만' },
     { id: 'weekend', label: '주말', days: [0, 6], desc: '토·일만' }
   ];
 
-  /* ── 쓰다듬기·가구 터치 반응 대사 ──────────────────── */
+  /* ── 쓰다듬기·가구 터치 반응 대사 */
   ND.PAT_LINES = {
     hint: '저를 쓰다듬거나 방의 가구를 눌러 보세요.',
     char: [
@@ -132,7 +132,7 @@
     { id: 'noscreen', title: '자기 전 화면 줄이기', category: 'health', days: [0, 1, 2, 3, 4, 5, 6], emoji: '📵', desc: '잠들기 30분은 쉬어가요' }
   ];
 
-  /* ── 5종 캐릭터 ─────────────────────────────────────── */
+  /* ── 5종 캐릭터 */
   ND.CHARACTERS = [
     {
       id: 'rabbit',
@@ -253,7 +253,7 @@
     return ND.CHARACTERS[0];
   };
 
-  /* ── 기분 5단계 ─────────────────────────────────────── */
+  /* ── 기분 5단계 */
   ND.MOODS = [
     { value: 5, label: '매우 좋음', short: '최고', emoji: '😄', color: '#F2B45F', face: 'joy' },
     { value: 4, label: '좋음', short: '좋음', emoji: '🙂', color: '#8FC7A4', face: 'happy' },
@@ -267,7 +267,7 @@
     return null;
   };
 
-  /* ── 중요도 ─────────────────────────────────────────── */
+  /* ── 중요도 */
   ND.PRIORITIES = [
     { id: 'normal', label: '보통', xp: 10, points: 5, color: '#9FB6C9' },
     { id: 'important', label: '중요', xp: 20, points: 8, color: '#F2B45F' },
@@ -279,7 +279,7 @@
     return ND.PRIORITIES[0];
   };
 
-  /* ── 카테고리 ───────────────────────────────────────── */
+  /* ── 카테고리 */
   ND.CATEGORIES = [
     { id: 'work', label: '일·공부', icon: '📚' },
     { id: 'health', label: '건강', icon: '🌿' },
@@ -294,7 +294,7 @@
     return ND.CATEGORIES[ND.CATEGORIES.length - 1];
   };
 
-  /* ── 집중 타이머 프리셋 ──────────────────────────────── */
+  /* ── 집중 타이머 프리셋 */
   ND.FOCUS_PRESETS = [
     { id: 'focus25', min: 25, kind: 'focus', label: '25분 집중', short: '25분' },
     { id: 'focus15', min: 15, kind: 'focus', label: '15분 집중', short: '15분' },
@@ -319,7 +319,7 @@
   ND.SEARCH_LIMIT = 100;       // 한 번에 보여 주는 최대 결과 수 (개수는 전체를 셈)
   ND.SEARCH_SNIPPET = 72;      // 일기·메모에서 일치 부분이 드러나게 잘라 보여 줄 글자 수
 
-  /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) ─────── */
+  /* ── 추천 루틴 팩 (한 번 탭하면 3종을 한꺼번에) */
   ND.ROUTINE_PACKS = [
     {
       id: 'morning', icon: '☀️', name: '모닝 루틴', desc: '하루를 여는 3가지',
@@ -352,7 +352,7 @@
     return null;
   };
 
-  /* ── 연속 달성 마일스톤 (배지 + 보너스 별, 1회씩) ──── */
+  /* ── 연속 달성 마일스톤 (배지 + 보너스 별, 1회씩) */
   ND.STREAK_MILESTONES = [
     { days: 3, points: 15, icon: '🌱', name: '사흘의 시작', desc: '3일 연속으로 루틴을 지켰어요' },
     { days: 7, points: 30, icon: '🔥', name: '일주일의 힘', desc: '7일 연속으로 루틴을 지켰어요' },
@@ -360,7 +360,7 @@
     { days: 30, points: 120, icon: '👑', name: '한 달의 왕관', desc: '30일 연속으로 루틴을 지켰어요' }
   ];
 
-  /* ── 반복 유형 ──────────────────────────────────────── */
+  /* ── 반복 유형 */
   ND.REPEAT_TYPES = [
     { id: 'daily', label: '매일' },
     { id: 'weekly', label: '매주' },
@@ -375,7 +375,7 @@
   ND.WEEKDAYS_FULL = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
   ND.WEEKDAYS_MON_FIRST = [1, 2, 3, 4, 5, 6, 0];
 
-  /* ── 보상 설정값 ────────────────────────────────────── */
+  /* ── 보상 설정값 */
   ND.REWARDS = {
     taskNormal: { xp: 10, points: 5 },
     taskImportant: { xp: 20, points: 8 },
@@ -392,7 +392,7 @@
     weeklyGoalMinTasks: 3
   };
 
-  /* ── 레벨 테이블 ────────────────────────────────────── */
+  /* ── 레벨 테이블 */
   ND.LEVEL = { max: 50, baseNeed: 60, step: 45, cap: 600 };
 
   ND.levelNeed = function (level) {
@@ -430,7 +430,7 @@
     return sum;
   };
 
-  /* ── 상점 아이템 ────────────────────────────────────── */
+  /* ── 상점 아이템 */
   /* cat: hat | glasses | top | accessory | furniture | wallpaper | floor | background | theme */
   ND.SHOP = [
     /* 모자 */
@@ -514,7 +514,7 @@
     { id: 'theme_sky', cat: 'theme', slot: 'theme', themeId: 'sky', name: '스카이 블루', price: 90, unlockLevel: 2, desc: '맑은 하늘 컬러', tint: '#6BA3DA' },
     { id: 'theme_rose', cat: 'theme', slot: 'theme', themeId: 'rose', name: '로즈 티', price: 80, unlockLevel: 1, desc: '사랑스러운 로즈 컬러', tint: '#E2839A' },
 
-    /* ── 1.1.0 새 아이템: 모자 ───────────────────────── */
+    /* ── 1.1.0 새 아이템: 모자 */
     { id: 'ht_santa', cat: 'hat', slot: 'hat', name: '산타 모자', price: 90, unlockLevel: 1, desc: '방울이 달린 빨간 모자', art: 'santa', tint: '#C8485C', isNew: true },
     { id: 'ht_reindeer', cat: 'hat', slot: 'hat', name: '루돌프 뿔', price: 110, unlockLevel: 2, desc: '반짝이는 코가 달린 뿔', art: 'reindeer', tint: '#8B5A3C', isNew: true },
     { id: 'ht_earmuff', cat: 'hat', slot: 'hat', name: '겨울 귀마개', price: 70, unlockLevel: 1, desc: '귀를 포근하게 감싸는 귀마개', art: 'earmuff', tint: '#9EBBD6', isNew: true },
@@ -596,7 +596,7 @@
     { id: 'theme_starnight', cat: 'theme', slot: 'theme', themeId: 'starnight', name: '별밤', price: 120, unlockLevel: 3, desc: '밤하늘 남색 컬러', tint: '#5B5AA6', isNew: true }
   ];
 
-  /* ── 방 테마 세트 ──────────────────────────────────── */
+  /* ── 방 테마 세트 */
   /* 벽지·바닥·배경(+대표 소품)이 조화롭게 묶인 구성입니다. */
   ND.ROOM_SETS = [
     { id: 'spring', name: '봄 벚꽃', desc: '꽃잎이 흩날리는 포근한 봄방', items: { background: 'bg_blossom', wallpaper: 'wp_petal', floor: 'fl_grass', decorA: 'fd_decor_petal' } },
@@ -678,7 +678,7 @@
   ND.TASK_STEPS_MAX = 10;
   ND.TASK_STEP_TEXT_MAX = 60;
 
-  /* ── 업적 ───────────────────────────────────────────── */
+  /* ── 업적 */
   ND.ACHIEVEMENTS = [
     { id: 'first_task', name: '첫걸음', desc: '첫 번째 할 일을 완료했어요', icon: '🌱', points: 20, check: 'firstTask' },
     { id: 'tasks_10', name: '좋은 습관', desc: '할 일을 10개 완료했어요', icon: '🍀', points: 30, check: 'tasks10' },
@@ -702,7 +702,7 @@
     return null;
   };
 
-  /* ── 기본 설정 ──────────────────────────────────────── */
+  /* ── 기본 설정 */
   ND.DEFAULT_SETTINGS = {
     mode: 'system',          // light | dark | system
     accent: 'peach',
@@ -713,7 +713,7 @@
     showCompleted: true
   };
 
-  /* ── 온보딩 문구 ────────────────────────────────────── */
+  /* ── 온보딩 문구 */
   ND.ONBOARDING = {
     welcomeTitle: 'NOAH Daily',
     welcomeSub: '오늘의 작은 실천이\n나와 캐릭터를 함께 성장시킨다',
@@ -724,7 +724,7 @@
     ]
   };
 
-  /* ── 기본 상태 생성 ─────────────────────────────────── */
+  /* ── 기본 상태 생성 */
   ND.createState = function (nowISO) {
     var now = nowISO || new Date().toISOString();
     var starterIds = ND.SHOP.filter(function (it) { return it.starter; }).map(function (it) { return it.id; });
