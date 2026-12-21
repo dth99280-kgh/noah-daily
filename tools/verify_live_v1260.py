@@ -101,9 +101,9 @@ def http_checks():
         bad('logic.js 라이브 내용 이상')
 
     _, aj = get('js/app.js?v=1260')
-    if all(x in aj for x in ('data-act=\\"mood-month-prev\\"', 'data-act=\\"mood-month-next\\"', 'data-act=\\"mood-month-current\\"',
-                             'id=\\"month-mood-month\\"', 'function moodMonthInfo', 'function focusCatFilter',
-                             'data-act=\\"focus-cat\\"', 'id=\\"focus-cat-bar\\"', 'id=\\"focus-cat-result\\"', 'id=\\"focus-cat-empty\\"',
+    if all(x in aj for x in ('data-act="mood-month-prev"', 'data-act="mood-month-next"', 'data-act="mood-month-current"',
+                             'id="month-mood-month"', 'function moodMonthInfo', 'function focusCatFilter',
+                             'data-act="focus-cat"', 'id="focus-cat-bar"', 'id="focus-cat-result"', 'id="focus-cat-empty"',
                              'fc-row fc-row--btn')):
         ok('app.js 라이브: 월 이동(‹ ›·월 이름·이번 달 보기) · 집중 카테고리 필터(버튼·선택 칩·결과·빈 상태)')
     else:
