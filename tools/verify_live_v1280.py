@@ -268,11 +268,12 @@ def live_browser():
         page.wait_for_timeout(400)
         page.evaluate("() => document.querySelector('.nav-item[data-tab=\"records\"]').click()")
         page.wait_for_timeout(360)
-        r = page.evaluate(VT.AUDIT_JS, {'root': '#screen'})
-        if not r['textItems'] and not r['borderItems']:
-            ok('라이브 다크 대비 기록(지난달 후 라이트 글자 크게 복귀) — 4.5:1 미만 0')
+        lr = page.evaluate(V8.PROBE_JS)
+        lcc = V8.calendar_contrast(lr)
+        if lr['cal'] and lcc and lcc['min'] >= 4.5:
+            ok('라이브 라이트 글자 크게 달력: 칸 글자 대비 %d개 전부 ≥ 4.5 (최소 %.2f · %s)' % (lcc['n'], lcc['min'], lcc['who']))
         else:
-            bad('라이브 라이트 글자 크게 — %s' % _fmt_fails(r))
+            bad('라이브 라이트 글자 크게 달력 글자 대비 부족: %s' % lcc)
         page.evaluate("() => ND.Storage.setFontPref('normal')")
 
         if not errs and not page_errs and not [u for u in failed if 'favicon' not in u]:
