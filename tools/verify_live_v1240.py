@@ -109,12 +109,13 @@ def http_checks():
         bad('app.js 라이브 내용 이상')
 
     _, cj = get('css/style.css?v=1240')
+    n_large = sum(1 for ln in cj.split('\n') if ln.strip().startswith('html[data-font="large"]'))
     if ('1.24.0: 글자 크기 선택' in cj and 'html[data-font="large"] body { font-size: 16.875px; }' in cj
-            and '.seg--font .seg__btn { min-height: var(--tap); }' in cj and cj.count('html[data-font="large"]') >= 365
+            and '.seg--font .seg__btn { min-height: var(--tap); }' in cj and n_large == 365
             and '--text-mute: #B2A097;' in cj and '--text-mute: #9E8D82;' in cj):
-        ok('style.css 라이브: 1.24.0 글자 크게 짝 %d개 · 44px 버튼 · 1.23.0 다크 토큰·라이트 토큰 유지' % cj.count('html[data-font="large"]'))
+        ok('style.css 라이브: 1.24.0 글자 크게 짝 %d줄 · 44px 버튼 · 1.23.0 다크 토큰·라이트 토큰 유지' % n_large)
     else:
-        bad('style.css 라이브 내용 이상')
+        bad('style.css 라이브 내용 이상 (짝 %d줄)' % n_large)
 
     _, dd = get('docs/v1.24.0.md?v=1240')
     if all(x in dd for x in ('글자 크기', '보통', '크게', 'data-font', 'noah-daily.font.v1', '직전 기록으로 되돌리기',
