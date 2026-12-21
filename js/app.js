@@ -50,6 +50,8 @@
     forceSeason: false,
     recordsFilter: 'all',
     moodFilter: 'all',
+    moodMonth: null,
+    focusCat: null,
     searchQuery: '',
     searchScope: 'all',
     sortMode: 'time',
@@ -1073,13 +1075,38 @@
     return 'all';
   }
 
-  /* 1.25.0: 이번 달 기분 요약 미니 카드 — 이번 달 기록 수 · 가장 많은 기분 · 색 분포 막대 */
+  /* 1.26.0: 보고 있는 달(YYYY-MM) — null이면 이번 달. 이번 달을 넘거나 기분 기록이 있는 첫 달보다 이전으로는 가지 않습니다. */
+  function moodMonthInfo() {
+    var b = L.moodMonthBounds(state);
+    var cur = b.current, sel = ui.moodMonth;
+    if (typeof sel !== 'string' || !/^\d{4}-\d{2}$/.test(sel) || sel > cur) sel = cur;
+    if (!b.earliest || sel < b.earliest) sel = b.earliest || cur;
+    ui.moodMonth = (sel === cur) ? null : sel;
+    return { sel: sel, cur: cur, earliest: b.earliest, canPrev: !!(b.earliest && sel > b.earliest), canNext: sel < cur };
+  }
+
+  /* 1.25.0 + 1.26.0: 월별 기분 요약 미니 카드 — ‹ › 달 이동 · 지난달 요약 · 빈 달 안내 */
   function monthMoodMiniHtml() {
-    var d = L.moodMonthStats(state);
+    var info = moodMonthInfo();
+    var d = L.moodMonthStats(state, Number(info.sel.slice(0, 4)), Number(info.sel.slice(5, 7)) - 1);
+    var isCur = info.sel === info.cur;
     var monthLbl = d.year + '년 ' + (d.month + 1) + '월';
-    var html = '<section class="section" id="month-mood-mini"><div class="section-head"><h2>이번 달 기분 요약</h2>' +
-      '<span class="muted">' + esc(monthLbl) + '</span></div>';
+    var html = '<section class="section" id="month-mood-mini"><div class="section-head month-mood__head"><h2>' + (isCur ? '이번 달 기분 요약' : '월별 기분 요약') + '</h2>' +
+      '<div class="month-mood__nav" role="group" aria-label="월 이동">' +
+      '<button class="icon-btn month-mood__arrow" type="button" data-act="mood-month-prev" aria-label="이전 달"' + (info.canPrev ? '' : ' disabled') + '>' + icon('left') + '</button>' +
+      '<span class="muted month-mood__month" id="month-mood-month" aria-live="polite">' + esc(monthLbl) + '</span>' +
+      '<button class="icon-btn month-mood__arrow" type="button" data-act="mood-month-next" aria-label="다음 달"' + (info.canNext ? '' : ' disabled') + '>' + icon('right') + '</button>' +
+      '</div></div>';
     if (!d.total) {
+      if (!isCur) {
+        return html + '<div class="card card--pad month-mood is-empty month-mood--past" id="month-mood-empty">' +
+          '<div class="month-mood__empty">' +
+          '<span class="month-mood__empty-icon" aria-hidden="true">🗓️</span>' +
+          '<span class="month-mood__empty-body"><b class="month-mood__empty-title">' + esc(monthLbl) + '에는 기분 기록이 없어요</b>' +
+          '<span class="month-mood__empty-desc">다른 달을 골라 보거나 이번 달로 돌아와 보세요.</span></span></div>' +
+          '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="mood-month-current">이번 달 보기</button>' +
+          '</div></section>';
+      }
       return html + '<div class="card card--pad month-mood is-empty">' +
         '<div class="month-mood__empty">' +
         '<span class="month-mood__empty-icon" aria-hidden="true">🙂</span>' +
@@ -1092,7 +1119,7 @@
     var segs = present.map(function (r) {
       return '<i class="month-mood__seg" data-mood="' + r.value + '" style="width:' + (r.ratio * 100).toFixed(2) + '%;background:' + r.color + '"></i>';
     }).join('');
-    var aria = '이번 달 기분 분포: ' + present.map(function (r) { return r.short + ' ' + r.count + '일'; }).join(', ');
+    var aria = (isCur ? '이번 달' : monthLbl) + ' 기분 분포: ' + present.map(function (r) { return r.short + ' ' + r.count + '일'; }).join(', ');
     var legend = present.map(function (r) {
       return '<span class="month-mood__legend-item" data-mood="' + r.value + '"><i class="month-mood__dot" style="background:' + r.color + '"></i>' + esc(r.short) + ' ' + r.count + '</span>';
     }).join('');
@@ -1103,6 +1130,7 @@
       '</div>' +
       '<div class="month-mood__stack" id="month-mood-stack" role="img" aria-label="' + esc(aria) + '">' + segs + '</div>' +
       '<div class="month-mood__legend" id="month-mood-legend">' + legend + '</div>' +
+      (isCur ? '' : '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="mood-month-current">이번 달 보기</button>') +
       '</div></section>';
   }
 
@@ -1234,12 +1262,18 @@
     return html;
   }
 
-  /* 1.25.0: 기록 탭 필터(기록 종류 · 기분)를 바꾸면 검색 결과와 아래 기록 영역을 함께 최신으로 맞춥니다. */
-  function refreshRecordsViews() {
-    if (!L.searchKey(ui.searchQuery)) { render(); return; }
+  /* 1.25.0 + 1.26.0: 기록 탭 필터(기록 종류 · 기분 · 월)를 바꾸면 검색 결과와 아래 기록 영역을 함께 최신으로 맞춥니다. */
+  function refreshRecordsViews(keepScroll) {
+    if (!L.searchKey(ui.searchQuery)) { render(keepScroll ? { scroll: 'keep' } : undefined); return; }
     var rest = $('#records-rest');
     if (rest) rest.innerHTML = recordsRestHtml();
     updateSearchView();
+  }
+
+  /* 1.26.0: 다시 그린 뒤 같은 버튼으로 초점을 돌려줍니다(스크롤 유지). */
+  function refocusAfter(sel, fallback) {
+    var el = $(sel) || (fallback ? $(fallback) : null);
+    if (el && !el.disabled && el.focus) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
   }
 
   /* ── 기록 검색 (1.18.0) ─────────────────────────────────
@@ -1539,11 +1573,11 @@
     return L.humanDate(key);
   }
 
-  function focusLogItemHtml(it) {
+  function focusLogItemHtml(it, catId) {
     var title = String(it.taskTitle || '').trim();
     var label = title || (it.taskId ? '고른 할 일' : '할 일 없이 집중');
     var isFree = !title;
-    return '<li class="fl-item">' +
+    return '<li class="fl-item"' + (catId ? ' data-cat="' + esc(catId) + '"' : '') + '>' +
       '<span class="fl-item__main">' +
       '<span class="fl-item__task' + (isFree ? ' is-free' : '') + '">' + esc(label) + '</span>' +
       '<span class="fl-item__date">' + esc(focusLogDateLabel(it.date)) + '</span>' +
@@ -1565,9 +1599,36 @@
     return (d.getMonth() + 1) + '.' + d.getDate();
   }
 
-  /* 1.25.0: 최근 30일 집중 합계 · 연결된 할 일 카테고리별 분포 · 가장 집중한 요일 한 줄 */
-  function focusRange30Html() {
-    var s = L.focusRangeStats(state, 30);
+  /* 1.26.0: 집중 카테고리 필터 — 30일 분포에 없는 유효 카테고리도 빈 상태로 보여 줍니다. */
+  function focusCatFilter(s30) {
+    if (!s30.hasData || !ui.focusCat) return null;
+    if (String(ui.focusCat) === 'general') return { id: 'general', label: '일반 집중', icon: '🎯' };
+    var c = ND.categoryById(String(ui.focusCat));
+    return { id: c.id, label: c.label, icon: c.icon };
+  }
+
+  function focusCatBarHtml(cat, sess) {
+    return '<div class="focus-cat-bar" id="focus-cat-bar" role="group" aria-label="집중 카테고리 필터">' +
+      '<button class="opt focus-cat-chip is-active" type="button" data-act="focus-cat-clear" aria-label="카테고리 필터 ' + esc(cat.label) + ' 해제">' + cat.icon + ' ' + esc(cat.label) + ' <span aria-hidden="true">✕</span></button>' +
+      '<button class="opt focus-cat-chip" type="button" data-act="focus-cat-reset">전체</button>' +
+      '<span class="focus-cat-result" id="focus-cat-result" aria-live="polite">' + (sess.hasData
+        ? '최근 30일 · ' + esc(cat.label) + ' ' + num(sess.totalCount) + '개 세션 · ' + focusDurationText(sess.totalMinutes)
+        : '최근 30일 · ' + esc(cat.label) + ' 기록 없음') + '</span>' +
+      '</div>';
+  }
+
+  function focusCatEmptyHtml(cat) {
+    return '<div class="empty focus-cat-empty" id="focus-cat-empty">' +
+      '<span class="empty__icon">🔎</span>' +
+      '<span class="empty__title">최근 30일 ' + esc(cat.label) + ' 집중 기록이 없어요</span>' +
+      '<span class="empty__desc">다른 카테고리를 골라 보거나 전체 기록으로 돌아와 보세요.</span>' +
+      '<button class="btn btn--soft" type="button" data-act="focus-cat-reset">전체 기록 보기</button>' +
+      '</div>';
+  }
+
+  /* 1.25.0 + 1.26.0: 최근 30일 집중 합계 · 카테고리별 분포(눌러서 최근 기록 거르기) · 가장 집중한 요일 한 줄 */
+  function focusRange30Html(s) {
+    s = s || L.focusRangeStats(state, 30);
     var range = shortMonthDay(s.from) + ' ~ ' + shortMonthDay(s.to);
     var html = '<div class="focus-30" id="focus-30">' +
       '<div class="focus-30__head"><span class="focus-30__title">최근 30일 집중</span><span class="focus-30__range">' + esc(range) + '</span></div>';
@@ -1579,11 +1640,12 @@
       '<span class="focus-30__sub" id="focus-30-sub">' + num(s.totalMinutes) + '분 · ' + num(s.totalCount) + '회 · ' + s.activeDays + '일 집중</span></div>';
     html += '<div class="fc-list" id="focus-30-cats">' + s.categories.map(function (c) {
       var p = Math.round(c.ratio * 100);
-      return '<div class="fc-row" data-cat="' + c.id + '" data-min="' + c.minutes + '">' +
-        '<div class="fc-row__top"><span class="fc-row__name">' + c.icon + ' ' + esc(c.label) + '</span>' +
-        '<span class="fc-row__val">' + focusDurationText(c.minutes) + '<small>' + p + '% · ' + c.count + '회</small></span></div>' +
-        '<div class="bar fc-row__bar"><i style="width:' + Math.max(4, p) + '%"></i></div>' +
-        '</div>';
+      var on = ui.focusCat === c.id;
+      return '<button class="fc-row fc-row--btn' + (on ? ' is-active' : '') + '" type="button" data-act="focus-cat" data-cat="' + c.id + '" data-min="' + c.minutes + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc(c.label + ' ' + focusDurationText(c.minutes) + ' · ' + c.count + '회, 기록 거르기') + '">' +
+        '<span class="fc-row__top"><span class="fc-row__name">' + c.icon + ' ' + esc(c.label) + '</span>' +
+        '<span class="fc-row__val">' + focusDurationText(c.minutes) + '<small>' + p + '% · ' + c.count + '회</small></span></span>' +
+        '<span class="bar fc-row__bar"><i style="width:' + Math.max(4, p) + '%"></i></span>' +
+        '</button>';
     }).join('') + '</div>';
     if (s.bestWeekday) {
       html += '<p class="focus-30__best" id="focus-30-best">가장 집중한 요일은 <b>' + esc(s.bestWeekday.full) + '</b> · ' + focusDurationText(s.bestWeekday.minutes) + ' (' + Math.round(s.bestWeekday.ratio * 100) + '%)</p>';
@@ -1605,12 +1667,18 @@
     }
     var w = L.focusLogWeek(state);
     var totals = L.focusLogTotals(state);
-    var recent = L.focusLogRecent(state, 10);
+    var s30 = L.focusRangeStats(state, 30);
+    var fcat = focusCatFilter(s30);
+    if (fcat && ui.focusCat !== fcat.id) ui.focusCat = fcat.id;
+    var fSess = fcat ? L.focusCatSessions(state, fcat.id, 30) : null;
+    var recent = fcat ? fSess.items.slice(0, 10) : L.focusLogRecent(state, 10);
     var today = w.today;
     var weekRange = state.settings.weekStart === 0 ? '일~토' : '월~일';
     var todayValue = today.count ? num(today.count) + '회 · ' + num(today.minutes) + '분' : '아직 없어요';
     var bestTxt = w.bestDay ? ' · 이번 주 최고 ' + w.bestDay.weekday + '요일 ' + num(w.bestDay.minutes) + '분' : '';
-    var recentLabel = list.length > 10 ? '최근 10개' : '최근 ' + list.length + '개';
+    var recentLabel = fcat
+      ? esc(fcat.label) + ' ' + num(fSess.totalCount) + '개' + (fSess.totalCount > 10 ? ' · 최신 10개' : '')
+      : (list.length > 10 ? '최근 10개' : '최근 ' + list.length + '개');
     var chart = w.days.map(function (d) {
       var h = w.maxMinutes && d.minutes ? Math.max(8, Math.round(d.minutes / w.maxMinutes * 100)) : 0;
       return '<div class="fl-col' + (d.isToday ? ' is-today' : '') + (d.minutes ? '' : ' is-empty') + '" data-date="' + d.key + '">' +
@@ -1629,10 +1697,13 @@
       '</div>' +
       '<div class="fl-chart" role="img" aria-label="이번 주 요일별 집중 시간 · 합계 ' + w.totalCount + '회 ' + w.totalMinutes + '분">' + chart + '</div>' +
       '<p class="fl-note">끝까지 마친 집중만 기록해요 · 휴식·초기화는 세지 않아요' + bestTxt + '</p>' +
-      focusRange30Html() +
+      focusRange30Html(s30) +
       '<div class="fl-recent">' +
       '<div class="fl-recent__head"><span class="fl-recent__title">최근 기록</span><span class="muted">' + recentLabel + '</span></div>' +
-      '<ul class="fl-list">' + recent.map(focusLogItemHtml).join('') + '</ul>' +
+      (fcat ? focusCatBarHtml(fcat, fSess) : '') +
+      (fcat && !fSess.hasData
+        ? focusCatEmptyHtml(fcat)
+        : '<ul class="fl-list">' + recent.map(function (it) { return focusLogItemHtml(it, fcat ? fcat.id : null); }).join('') + '</ul>') +
       '</div>' +
       '</div></section>';
   }
@@ -4965,6 +5036,53 @@
       ui.moodFilter = 'all';
       Sound.play('tap');
       refreshRecordsViews();
+    },
+    /* 1.26.0: 기록 탭 월별 기분 요약 — ‹ › 한 달씩 이동 · 이번 달로 복귀 */
+    'mood-month-prev': function () {
+      var info = moodMonthInfo();
+      if (!info.canPrev) return;
+      var next = L.shiftMonthKey(info.sel, -1);
+      ui.moodMonth = (next === info.cur) ? null : next;
+      Sound.play('tap');
+      refreshRecordsViews(true);
+      refocusAfter('#month-mood-mini [data-act="mood-month-prev"]:not([disabled])', '#month-mood-mini [data-act="mood-month-next"]:not([disabled])');
+    },
+    'mood-month-next': function () {
+      var info = moodMonthInfo();
+      if (!info.canNext) return;
+      var next = L.shiftMonthKey(info.sel, 1);
+      ui.moodMonth = (next === info.cur) ? null : next;
+      Sound.play('tap');
+      refreshRecordsViews(true);
+      refocusAfter('#month-mood-mini [data-act="mood-month-next"]:not([disabled])', '#month-mood-mini [data-act="mood-month-prev"]:not([disabled])');
+    },
+    'mood-month-current': function () {
+      ui.moodMonth = null;
+      Sound.play('tap');
+      refreshRecordsViews(true);
+      refocusAfter('#month-mood-mini [data-act="mood-month-prev"]:not([disabled])');
+    },
+    /* 1.26.0: 최근 30일 집중 카테고리 분포 줄 → 최근 기록 거르기(다시 누르면 해제) */
+    'focus-cat': function (el) {
+      var id = el.getAttribute('data-cat');
+      ui.focusCat = (ui.focusCat === id) ? null : id;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+      if (ui.focusCat) refocusAfter('#focus-30-cats [data-cat="' + ui.focusCat + '"]', '#focus-cat-bar [data-act="focus-cat-reset"]');
+      else refocusAfter('#focus-30-cats [data-cat="' + id + '"]');
+    },
+    'focus-cat-clear': function () {
+      var prev = ui.focusCat;
+      ui.focusCat = null;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+      if (prev) refocusAfter('#focus-30-cats [data-cat="' + prev + '"]');
+    },
+    'focus-cat-reset': function () {
+      ui.focusCat = null;
+      Sound.play('tap');
+      render({ scroll: 'keep' });
+      refocusAfter('#focus-30-cats .fc-row');
     },
     /* 기록 검색 (1.18.0) — 결과 상자만 바꾸고 입력칸은 유지 */
     'search-scope': function (el) {

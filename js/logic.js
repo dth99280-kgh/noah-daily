@@ -115,6 +115,17 @@
   function searchHas(text, q) { return searchKeyOf(text).indexOf(q) >= 0; }
   function searchDateOk(k) { return /^\d{4}-\d{2}-\d{2}$/.test(String(k || '')); }
 
+  /* 1.26.0: 집중 세션의 카테고리 — 연결된 할 일의 현재 카테고리, 없거나 지워졌으면 「일반 집중」 */
+  function focusCatOf(it, taskById) {
+    var catId = 'general', catLabel = '일반 집중', catIcon = '🎯';
+    var linked = (it && it.taskId) ? taskById[it.taskId] : null;
+    if (linked) {
+      var c = ND.categoryById(linked.category || 'etc');
+      catId = c.id; catLabel = c.label; catIcon = c.icon;
+    }
+    return { id: catId, label: catLabel, icon: catIcon };
+  }
+
   var Logic = {
     uid: uid,
     pad2: pad2,
@@ -1302,13 +1313,9 @@
         totalMinutes += m;
         totalCount++;
         activeDays[it.date] = true;
-        var catId = 'general', catLabel = '일반 집중', catIcon = '🎯';
-        var linked = it.taskId ? taskById[it.taskId] : null;
-        if (linked) {
-          var c = ND.categoryById(linked.category || 'etc');
-          catId = c.id; catLabel = c.label; catIcon = c.icon;
-        }
-        if (!catAgg[catId]) catAgg[catId] = { id: catId, label: catLabel, icon: catIcon, minutes: 0, count: 0 };
+        var fc = focusCatOf(it, taskById);
+        var catId = fc.id;
+        if (!catAgg[catId]) catAgg[catId] = { id: catId, label: fc.label, icon: fc.icon, minutes: 0, count: 0 };
         catAgg[catId].minutes += m;
         catAgg[catId].count++;
         var wd = parseKey(it.date).getDay();
@@ -1348,6 +1355,76 @@
       };
     },
 
+    /* ── 카테고리별 최근 N일 집중 세션 (1.26.0) — focusRangeStats와 같은 기준 ──
+     * catId는 focusRangeStats.categories의 id('general'은 할 일 없음·지워진 할 일).
+     * 최근 N일(from~to)의 같은 카테고리 세션만 최신순(완료 시각 내림차순)으로 돌려줍니다. state는 변경하지 않습니다. */
+    focusCatSessions: function (state, catId, days, refKey) {
+      var n = Math.floor(Number(days));
+      if (!(n > 0)) n = 30;
+      if (n > 366) n = 366;
+      var to = (typeof refKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(refKey)) ? refKey : todayKey();
+      var from = addDays(to, -(n - 1));
+      var cat;
+      if (String(catId || 'general') === 'general') {
+        cat = { id: 'general', label: '일반 집중', icon: '🎯' };
+      } else {
+        var cc = ND.categoryById(String(catId));
+        cat = { id: cc.id, label: cc.label, icon: cc.icon };
+      }
+      var want = cat.id;
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var tasks = (state && Array.isArray(state.tasks)) ? state.tasks : [];
+      var taskById = {};
+      for (var ti = 0; ti < tasks.length; ti++) if (tasks[ti] && tasks[ti].id) taskById[tasks[ti].id] = tasks[ti];
+      var rows = [], totalMinutes = 0;
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || typeof it.date !== 'string') continue;
+        if (it.kind && it.kind !== 'focus') continue;
+        if (it.date < from || it.date > to) continue;
+        var m = Math.max(0, Math.floor(Number(it.minutes) || 0));
+        if (m <= 0) continue;
+        if (focusCatOf(it, taskById).id !== want) continue;
+        totalMinutes += m;
+        rows.push({ it: it, i: i });
+      }
+      rows.sort(function (a, b) {
+        var aa = String((a.it && a.it.at) || ''), bb = String((b.it && b.it.at) || '');
+        if (aa !== bb) return aa < bb ? 1 : -1;
+        return b.i - a.i;
+      });
+      return {
+        catId: cat.id, label: cat.label, icon: cat.icon, days: n, from: from, to: to,
+        totalMinutes: totalMinutes, totalCount: rows.length,
+        items: rows.map(function (r) { return r.it; }),
+        hasData: rows.length > 0
+      };
+    },
+
+    /* ── 월별 기분 기록 범위 (1.26.0) — 이번 달(current)과 기분 기록이 있는 첫 달(earliest, 없으면 null) ── */
+    moodMonthBounds: function (state) {
+      var logs = (state && state.logs) || {};
+      var cur = todayKey().slice(0, 7);
+      var earliest = null;
+      Object.keys(logs).forEach(function (k) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k.slice(0, 7) > cur) return;
+        var rec = logs[k];
+        if (!rec || !rec.mood) return;
+        if (!ND.moodByValue(Number(rec.mood))) return;
+        var mk = k.slice(0, 7);
+        if (!earliest || mk < earliest) earliest = mk;
+      });
+      return { current: cur, earliest: earliest };
+    },
+
+    /* ── 월 키 이동 (1.26.0) — 'YYYY-MM'을 ±delta개월, 잘못된 값은 null ── */
+    shiftMonthKey: function (key, delta) {
+      var m = /^(\d{4})-(\d{2})$/.exec(String(key || ''));
+      if (!m) return null;
+      var d = new Date(Number(m[1]), Number(m[2]) - 1 + (Number(delta) || 0), 1);
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+    },
+
     /* ── 기간별 기분 기록 집계 (1.25.0) — 기록 탭 기분 필터가 실제 있는 기분만 보여 주도록 ── */
     moodRangeStats: function (state, from, to) {
       var logs = (state && state.logs) || {};
@@ -1376,10 +1453,11 @@
       };
     },
 
-    /* ── 이번 달 기분 분포 ──────────────────────────── */
+    /* ── 월별 기분 분포 (1.26.0: 연·월을 주면 그 달, 생략하면 이번 달) ── */
     moodMonthStats: function (state, year, month) {
       var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
       var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
+      var logs = (state && state.logs) || {};
       var pad = function (n) { return (n < 10 ? '0' : '') + n; };
       var last = new Date(y, m + 1, 0).getDate();
       var today = todayKey();
@@ -1389,7 +1467,7 @@
       for (var d = 1; d <= last; d++) {
         var key = y + '-' + pad(m + 1) + '-' + pad(d);
         if (key > today) break;
-        var rec = state.logs[key];
+        var rec = logs[key];
         if (!rec || !rec.mood) continue;
         var v = Number(rec.mood);
         if (!ND.moodByValue(v)) continue;

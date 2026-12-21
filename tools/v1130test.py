@@ -2,7 +2,7 @@
 """NOAH Daily 1.16.0 신규 검증: 내 방 자랑 카드 (방 스냅샷 1080×1440 PNG).
 
 확인 항목
-  · 정적: 버전 1.25.0 · sw 캐시 noah-daily-v1.25.0-1 · characters(ensureRoomImages·embed) ·
+  · 정적: 버전 1.26.0 · sw 캐시 noah-daily-v1.26.0-1 · characters(ensureRoomImages·embed) ·
     sharecard(roomStats·activeRoomSet·buildRoom·roomPng·roomFileName·roomSystemShare) ·
     app(roomCardEntryHtml·openRoomShare·modalRoomShare·room-card-open·room-share-save·room-share-system·roomshare) ·
     css(.room-card-link) · docs/v1.13.0.md·docs/v1.13.0-references.md·README · dist 1.18.0/data URI 93/용량
@@ -355,13 +355,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.25.0'" in data:
-        ok('앱 버전 1.25.0')
+    if "version: '1.26.0'" in data:
+        ok('앱 버전 1.26.0')
     else:
-        bad('data.js 버전이 1.25.0이 아님')
+        bad('data.js 버전이 1.26.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.25.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.25.0-1')
+    if m and m.group(1) == 'noah-daily-v1.26.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.26.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './assets/wearables/straw.webp' in sw and './assets/rooms/bg_night.webp' in sw and '/assets/wearables/cat/' not in sw:
@@ -445,10 +445,10 @@ def static_checks():
         ok('README.md: 1.18.0·방 자랑 카드·docs 링크(변경 설명·레퍼런스) 반영')
     else:
         bad('README.md 1.18.0 반영 부족')
-    if "version: '1.25.0'" in dist and 'buildRoom' in dist and 'roomPng' in dist and 'ensureRoomImages' in dist and 'room-card-link' in dist:
+    if "version: '1.26.0'" in dist and 'buildRoom' in dist and 'roomPng' in dist and 'ensureRoomImages' in dist and 'room-card-link' in dist:
         ok('dist 단일 파일 1.19.0: 방 자랑 카드 코드·스타일 포함')
     else:
-        bad('dist 에 1.25.0 방 자랑 카드가 없음')
+        bad('dist 에 1.26.0 방 자랑 카드가 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2578.0 < dkb < 3000:
@@ -995,7 +995,7 @@ def browser_checks():
             if dpage.evaluate("() => !!document.querySelector('.modal .share-preview img')"):
                 ready = True
                 break
-        if d['ver'] == '1.25.0' and d['entry'] and ready and not derr and not dfail:
+        if d['ver'] == '1.26.0' and d['entry'] and ready and not derr and not dfail:
             try:
                 with dpage.expect_download(timeout=12000) as dl:
                     dpage.click('[data-act="room-share-save"]')
@@ -1003,7 +1003,7 @@ def browser_checks():
                 dl.value.save_as(pth)
                 im = Image.open(pth).convert('RGB')
                 if dl.value.suggested_filename == want_file and im.size == (1080, 1440):
-                    ok('dist 단일 파일: 버전 1.25.0 · 방 꾸미기 입구 → 미리보기 → 「PNG 저장」 %s(1080×1440) (assets 없이) · 오류 0' % want_file)
+                    ok('dist 단일 파일: 버전 1.26.0 · 방 꾸미기 입구 → 미리보기 → 「PNG 저장」 %s(1080×1440) (assets 없이) · 오류 0' % want_file)
                 else:
                     bad('dist PNG 이상: %s %s' % (dl.value.suggested_filename, im.size))
             except Exception as e:

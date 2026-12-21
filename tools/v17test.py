@@ -2,7 +2,7 @@
 """NOAH Daily 1.7.0 신규 검증(1.11.0 환경 기준 실행): 쿼터뷰(아이소메트릭) 픽셀 도트 방 개편.
 
 확인 항목
-  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.25.0-1 · sw 캐시 목록에 방 3종·가구 40종 포함 · dist 최신(내장 데이터 URI)
+  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.26.0-1 · sw 캐시 목록에 방 3종·가구 40종 포함 · dist 최신(내장 데이터 URI)
   · assets/rooms/*.webp 3종: 1024×960 무손실 WebP · 256×240 도트(1도트=4px 균일 블록) · 제한 팔레트(≤48색)
   · assets/furniture/*.webp 40종: 슬롯 판 크기와 일치 · 무손실 · 4px 도트 블록 균일 · 잉크 외곽선 #4A2A1D · 투명 모서리
   · tools/make_room_art_pixel.py · tools/make_furniture_art_pixel.py · tools/furniture_vector_v160.js 존재
@@ -181,13 +181,13 @@ def static_checks():
     css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf-8').read()
     js = open(os.path.join(ROOT, 'js', 'characters.js'), encoding='utf-8').read()
     dist = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-    if "version: '1.25.0'" in data:
-        ok('앱 버전 1.25.0')
+    if "version: '1.26.0'" in data:
+        ok('앱 버전 1.26.0')
     else:
-        bad('data.js 버전이 1.25.0이 아님')
+        bad('data.js 버전이 1.26.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.25.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.25.0-1')
+    if m and m.group(1) == 'noah-daily-v1.26.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.26.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss = [r for r in ROOMS if ('./assets/rooms/%s.webp' % r) not in sw]
@@ -215,10 +215,10 @@ def static_checks():
         ok('CSS .room-bg/.furn-art 픽셀 고정 렌더링 제거 (image-rendering: auto)')
     else:
         bad('CSS 렌더링 규칙 이상')
-    if "version: '1.25.0'" in dist:
-        ok('dist 단일 파일 1.25.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.26.0'" in dist:
+        ok('dist 단일 파일 1.26.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.25.0이 아님')
+        bad('dist 버전이 1.26.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     need = 5 + len(ROOMS) + len(furns)
     if embeds >= need:
@@ -291,8 +291,8 @@ def browser_checks():
         page.goto(base + 'index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.25.0':
-            ok('실행 중 앱 버전 1.25.0')
+        if ver == '1.26.0':
+            ok('실행 중 앱 버전 1.26.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -642,7 +642,7 @@ def browser_checks():
           return {ok: true, n: imgs.length, dataUri: hrefs.every(h => h.indexOf('data:image/webp;base64,') === 0), loaded: loaded.every(Boolean),
                   area: svg.querySelectorAll('.furni-hit__area').length, ver: ND.APP.version};
         }""")
-        if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['area'] == 6 and d['ver'] == '1.25.0' and not derr and not dfail:
+        if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['area'] == 6 and d['ver'] == '1.26.0' and not derr and not dfail:
             ok('dist 단일 파일: 방 배경·가구 6종 data URI 로드 · 히트 6 · 오류 0')
         else:
             bad('dist 단일 파일 이상: %s err=%s fail=%s' % (d, derr[:2], dfail[:2]))

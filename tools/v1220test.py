@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.25.0 신규 검증: 목표 상세 — 진행률 · 연결한 습관 · 할 일 · 이유.
+"""NOAH Daily 1.26.0 신규 검증: 목표 상세 — 진행률 · 연결한 습관 · 할 일 · 이유.
 
 확인 항목
-  · 정적: 버전 1.25.0 · sw 캐시 noah-daily-v1.25.0-1 · data(새 저장 필드 없음 · schemaVersion 2 · storage.js 무변경) ·
+  · 정적: 버전 1.26.0 · sw 캐시 noah-daily-v1.26.0-1 · data(새 저장 필드 없음 · schemaVersion 2 · storage.js 무변경) ·
     logic(goalDetail · goalProgress·goalDetailText·habitRangeStats·habitDetail 그대로 · toggleGoalDone·awardOnce 그대로) ·
     app(openGoalDetail · modalGoalDetail · commitGoalDetail · goaldetail 디스패치 · goal-detail 액션 · goal-row--btn·goal-item__hit role=button·aria-label ·
         머리/진행률/달성률 3칸/연결한 습관/할 일/이유/빈 상태 문구 · 하단 목표 수정·완료/되돌리기·닫기 · ui.modal.back 체인) ·
-    css(1.25.0 블록 · 44px · :active/:focus-visible · keep-all) · docs 2개 · README · dist 1.25.0/data URI 93/용량
+    css(1.26.0 블록 · 44px · :active/:focus-visible · keep-all) · docs 2개 · README · dist 1.26.0/data URI 93/용량
   · 로직(goalDetail): goalProgress 값을 그대로 읽음 · 기간/D-day(D-30 · D+3 · D-DAY · 달성) · 연결 습관별 연속·최근 7일/30일·오늘 완료 여부 ·
     이번 주/이번 달/최근 30일 합산 달성률 · 같은 카테고리 할 일 목록/완료 수 · 이유 · 빈 상태(습관 없음·할 일 연결 꺼짐·기록 없음) · 읽기 전용(상태 불변) ·
     없는 목표 null
@@ -17,7 +17,7 @@
     목표 관리 목록(goal-item__hit 버튼 · 수정/완료/삭제 버튼은 분리) · 닫으면 목표 목록 복귀 ·
     빈 상태(습관 없음 · 할 일 연결 꺼짐 · 이유 없음 · 진행 기록 없음 · 달성한 목표 · 없는 목표) ·
     390/320 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 콘솔·페이지·요청 오류 0
-  · dist 단일 파일(assets 없이): 1.25.0 실행 · 홈 목표 줄 버튼 → 목표 상세(39%) → 습관 상세 → 복귀 → 완료 토글 · 오류 0
+  · dist 단일 파일(assets 없이): 1.26.0 실행 · 홈 목표 줄 버튼 → 목표 상세(39%) → 습관 상세 → 복귀 → 완료 토글 · 오류 0
 """
 import functools
 import http.server
@@ -340,13 +340,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.25.0'" in data:
-        ok('앱 버전 1.25.0')
+    if "version: '1.26.0'" in data:
+        ok('앱 버전 1.26.0')
     else:
-        bad('data.js 버전이 1.25.0이 아님')
+        bad('data.js 버전이 1.26.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.25.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.25.0-1')
+    if m and m.group(1) == 'noah-daily-v1.26.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.26.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and 'goalDetail' not in storage and 'goal-detail' not in storage
@@ -388,9 +388,9 @@ def static_checks():
                 'word-break: keep-all', 'overflow-wrap: anywhere', '@media (max-width: 360px)']
     miss_css = [x for x in css_need if x not in block]
     if not miss_css and css.find('1.22.0: 목표 상세') > css.find('1.21.0: 습관 상세 오늘 체크') > css.find('1.20.0: 습관 상세') > 0:
-        ok('style.css: 1.25.0 블록(.goal-row--btn·.goal-item__hit·.gd-habit 44px 버튼 · :active/:focus-visible · .gd-* · keep-all · 360 이하)')
+        ok('style.css: 1.26.0 블록(.goal-row--btn·.goal-item__hit·.gd-habit 44px 버튼 · :active/:focus-visible · .gd-* · keep-all · 360 이하)')
     else:
-        bad('style.css 1.25.0 블록 부족: %s' % miss_css)
+        bad('style.css 1.26.0 블록 부족: %s' % miss_css)
 
     doc_path = os.path.join(ROOT, 'docs', 'v1.22.0.md')
     ref_path = os.path.join(ROOT, 'docs', 'v1.22.0-references.md')
@@ -415,18 +415,18 @@ def static_checks():
     else:
         bad('docs/v1.22.0-references.md 없음/작음')
 
-    if ('1.25.0' in readme and 'docs/v1.22.0.md' in readme and 'v1.22.0-references.md' in readme
+    if ('1.26.0' in readme and 'docs/v1.22.0.md' in readme and 'v1.22.0-references.md' in readme
             and 'v1220test.py' in readme and 'verify_live_v1220.py' in readme
             and 'docs/v1.21.0.md' in readme and '목표 상세' in readme):
-        ok('README.md: 1.25.0·목표 상세·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.26.0·목표 상세·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.25.0 반영 부족')
+        bad('README.md 1.26.0 반영 부족')
 
-    if ("version: '1.25.0'" in dist and 'goalDetail' in dist and 'modalGoalDetail' in dist and 'goal-detail' in dist
+    if ("version: '1.26.0'" in dist and 'goalDetail' in dist and 'modalGoalDetail' in dist and 'goal-detail' in dist
             and 'gd-habit' in dist and 'goal-item__hit' in dist and 'goal-row--btn' in dist and 'gd-sum' in dist):
         ok('dist 단일 파일 1.22.0: 목표 상세(goalDetail·모달·진행률·연결 습관·할 일) 코드·스타일 포함')
     else:
-        bad('dist 에 1.25.0 기능이 없음')
+        bad('dist 에 1.26.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2792 < dkb < 3100:
@@ -1008,7 +1008,7 @@ def dist_checks():
         page.click('#goal-done-btn')
         page.wait_for_timeout(560)
         dd = page.evaluate(GOAL_JS)
-        if (ver == '1.25.0' and len(home['rows']) == 4 and home['rows'][0]['tag'] == 'BUTTON'
+        if (ver == '1.26.0' and len(home['rows']) == 4 and home['rows'][0]['tag'] == 'BUTTON'
                 and g['modal'] == 'goaldetail' and g['head']['title'] == '2027 건강 목표' and g['pct'] == '39%'
                 and g['detailText'] == '습관 12/31 · 할 일 1/2 자동 계산' and g['habitCount'] == 2
                 and g['habits'][0]['stats'] == ['🔥 6일 연속', '최근 7일 100%', '최근 30일 43%']
@@ -1018,7 +1018,7 @@ def dist_checks():
                 and dd['head']['status'] == '달성 완료' and dd['pct'] == '100%' and dd['foot'][1]['t'] == '되돌리기'
                 and dd['state']['xp'] == seed['xp0'] and dd['state']['points'] == seed['points0']
                 and dd['state']['ledgerN'] == seed['ledgerN0'] and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.25.0 · 홈 목표 줄 버튼 → 목표 상세(39%% · 습관 2 · 1/2 완료 · 이유) → 습관 상세(84칸) → 닫기 복귀 → 완료 토글(100%% · 되돌리기 · XP·별·원장 불변) · 오류 0 (assets 없이)')
+            ok('dist 단일 파일: 버전 1.26.0 · 홈 목표 줄 버튼 → 목표 상세(39%% · 습관 2 · 1/2 완료 · 이유) → 습관 상세(84칸) → 닫기 복귀 → 완료 토글(100%% · 되돌리기 · XP·별·원장 불변) · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: ver %s / rows %s / %s / %s / %s / %s / err %s %s' % (ver, len(home['rows']), g['pct'], g['habitCount'], hd, back, dd['head']['status'], derr[:2], dfail[:2]))
         ctx.close()
@@ -1036,7 +1036,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.25.0 목표 상세(진행률·연결한 습관·할 일) 검증 통과 (%d개)' % len(checks))
+    print('1.26.0 목표 상세(진행률·연결한 습관·할 일) 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':
