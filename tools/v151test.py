@@ -248,13 +248,13 @@ def main():
         sw = page.evaluate("() => fetch('sw.js').then(r => r.text())")
         dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
         dist = open(dist_path, encoding='utf-8').read()
-        if ver == '1.23.0':
-            ok('앱 버전 1.23.0')
+        if ver == '1.24.0':
+            ok('앱 버전 1.24.0')
         else:
             bad('버전 표시 이상: %s' % ver)
         m = re.search(r"const VERSION = '([^']+)'", sw)
-        if m and m.group(1) == 'noah-daily-v1.23.0-1':
-            ok('서비스워커 캐시 noah-daily-v1.23.0-1')
+        if m and m.group(1) == 'noah-daily-v1.24.0-1':
+            ok('서비스워커 캐시 noah-daily-v1.24.0-1')
         else:
             bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
         miss = [cid for cid in IDS if ('./assets/characters/%s.webp' % cid) not in sw]
@@ -262,7 +262,7 @@ def main():
             bad('서비스워커 캐시 목록에 빠진 캐릭터: %s' % ', '.join(miss))
         else:
             ok('서비스워커 캐시에 캐릭터 5종 포함 (유지)')
-        need = ["version: '1.23.0'", 'PGRAD', 'pastelDefs', 'fshadow', 'paper', 'INK = ']
+        need = ["version: '1.24.0'", 'PGRAD', 'pastelDefs', 'fshadow', 'paper', 'INK = ']
         miss2 = [n for n in need if n not in dist]
         if miss2:
             bad('dist에 빠진 내용: %s' % ', '.join(miss2))

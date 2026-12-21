@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.23.0 신규 검증: 다크 모드 대비 전수 점검 + 백업 저장 시각·복원 미리보기.
+"""NOAH Daily 1.24.0 신규 검증: 다크 모드 대비 전수 점검 + 백업 저장 시각·복원 미리보기.
 
 확인 항목
-  · 정적: 버전 1.23.0 · sw 캐시 noah-daily-v1.23.0-1 · schemaVersion 2 유지 ·
+  · 정적: 버전 1.24.0 · sw 캐시 noah-daily-v1.24.0-1 · schemaVersion 2 유지 ·
     data(backupMetaKey 별도 키 — state 구조·schemaVersion 건드리지 않음) · storage(recordBackup·getBackupMeta·parseBackup meta·summary moods/diaries) ·
     app(fmtBackupTime·#backup-last·modalImport 백업 미리보기 · 「덮어쓰기」/「취소」·깨진 파일 차단·data-export 재렌더) ·
     css(1.23.0 다크 대비 블록 — 다크 토큰 · html[data-mode="dark"] 한정 · 라이트 토큰 그대로 · 새 미리보기 스타일) ·
-    docs 2개 · README · dist 1.23.0/data URI 93/용량
+    docs 2개 · README · dist 1.24.0/data URI 93/용량
   · 로직: exportJSON exportedAt·메타 키 기록(state 불변·state에 메타 없음) · getBackupMeta(정상·깨진 값 null) ·
     parseBackup meta.savedAt(exportedAt → updatedAt → null) · 요약 moods/diaries · 깨진/빈/다른 앱/백업 아님 차단
   · 화면(390×844 · 320×568):
@@ -20,7 +20,7 @@
       「덮어쓰기」로 복원(이전 데이터 스냅샷 보관 · 상태·화면 반영) · 저장 시각 없는 옛 백업은 updatedAt → 「알 수 없음」 ·
       깨진 JSON·빈 파일·다른 앱·백업 아님은 안내 문구로 차단(덮어쓰기 버튼 없음 · 기존 데이터 그대로)
     - 레이아웃: 390·320 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 하단 버튼 44px 한 줄 · 콘솔·페이지·요청 오류 0
-  · dist 단일 파일(assets 없이): 1.23.0 실행 · 다크 홈 대비 0 · 백업 내보내기 메타/설정 표시 · 미리보기 → 덮어쓰기 · 오류 0
+  · dist 단일 파일(assets 없이): 1.24.0 실행 · 다크 홈 대비 0 · 백업 내보내기 메타/설정 표시 · 미리보기 → 덮어쓰기 · 오류 0
 """
 import datetime
 import functools
@@ -392,13 +392,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.23.0'" in data:
-        ok('앱 버전 1.23.0')
+    if "version: '1.24.0'" in data:
+        ok('앱 버전 1.24.0')
     else:
-        bad('data.js 버전이 1.23.0이 아님')
+        bad('data.js 버전이 1.24.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.23.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.23.0-1')
+    if m and m.group(1) == 'noah-daily-v1.24.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.24.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
 
@@ -444,7 +444,7 @@ def static_checks():
 
     # 기존 XP·보상·밸런스·logic 무변경
     if 'awardOnce' in logic and 'toggleHabit: function' in logic and 'goalDetail: function' in logic:
-        ok('logic.js: 기존 보상·XP·밸런스 규칙 무변경 (1.23.0 logic 수정 없음)')
+        ok('logic.js: 기존 보상·XP·밸런스 규칙 무변경 (1.24.0 logic 수정 없음)')
     else:
         bad('logic.js 이상')
 
@@ -529,18 +529,18 @@ def static_checks():
     else:
         bad('docs/v1.23.0-references.md 없음/작음')
 
-    if ('1.23.0' in readme and 'docs/v1.23.0.md' in readme and 'v1.23.0-references.md' in readme
+    if ('1.24.0' in readme and 'docs/v1.23.0.md' in readme and 'v1.23.0-references.md' in readme
             and 'v1230test.py' in readme and 'verify_live_v1230.py' in readme
             and 'docs/v1.22.0.md' in readme and '다크 모드 대비' in readme and '백업 미리보기' in readme):
-        ok('README.md: 1.23.0·다크 모드 대비·백업 미리보기·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.24.0·다크 모드 대비·백업 미리보기·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.23.0 반영 부족')
+        bad('README.md 1.24.0 반영 부족')
 
-    if ("version: '1.23.0'" in dist and 'backupMetaKey' in dist and 'lastBackupAt' in dist and 'import-preview' in dist
+    if ("version: '1.24.0'" in dist and 'backupMetaKey' in dist and 'lastBackupAt' in dist and 'import-preview' in dist
             and '덮어쓰기' in dist and '1.23.0 — 다크 모드 대비 보정' in dist and '--text-mute: #B2A097' in dist):
-        ok('dist 단일 파일 1.23.0: 다크 대비 보정·백업 메타·미리보기 시트 코드·스타일 포함')
+        ok('dist 단일 파일 1.24.0: 다크 대비 보정·백업 메타·미리보기 시트 코드·스타일 포함')
     else:
-        bad('dist 에 1.23.0 기능이 없음')
+        bad('dist 에 1.24.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2818 < dkb < 3100:
@@ -619,10 +619,10 @@ def logic_checks(page):
     else:
         bad('시작 메타가 있음: %s' % d['meta0'])
     e = d['exp']
-    if (e['app'] == 'NOAH Daily' and e['schema'] == 2 and e['appVersion'] == '1.23.0'
+    if (e['app'] == 'NOAH Daily' and e['schema'] == 2 and e['appVersion'] == '1.24.0'
             and e['exportedAt'] and e['exportedAt'] == e['payloadExportedAt'] and not e['hasMetaKey']
             and e['sameState'] and e['keysSame']):
-        ok('exportJSON: exportedAt·schemaVersion 2·앱 1.23.0 · payload.data에 메타 없음 · state 객체 불변')
+        ok('exportJSON: exportedAt·schemaVersion 2·앱 1.24.0 · payload.data에 메타 없음 · state 객체 불변')
     else:
         bad('exportJSON 이상: %s' % e)
     m1 = d['meta1']
@@ -639,8 +639,8 @@ def logic_checks(page):
 
     p1 = d['p1']
     if (p1['ok'] and p1['meta']['savedAt'] == e['exportedAt'] and p1['meta']['exportedAt'] == e['exportedAt']
-            and p1['meta']['appVersion'] == '1.23.0' and p1['meta']['schemaVersion'] == 2):
-        ok('parseBackup meta: savedAt = exportedAt · appVersion 1.23.0 · schemaVersion 2')
+            and p1['meta']['appVersion'] == '1.24.0' and p1['meta']['schemaVersion'] == 2):
+        ok('parseBackup meta: savedAt = exportedAt · appVersion 1.24.0 · schemaVersion 2')
     else:
         bad('parseBackup meta 이상: %s' % p1)
     sm = p1['summary']
@@ -938,9 +938,9 @@ def backup_checks(ctx):
     page.wait_for_timeout(350)
     exp_at = exported.get('exportedAt')
     if (exported.get('app') == 'NOAH Daily' and exported.get('schemaVersion') == 2
-            and exported.get('appVersion') == '1.23.0' and exp_at and exported['data']['tasks'][0]['title'] == '현재 할 일 1'
+            and exported.get('appVersion') == '1.24.0' and exp_at and exported['data']['tasks'][0]['title'] == '현재 할 일 1'
             and 'backupMeta' not in exported['data'] and 'lastBackupAt' not in json.dumps(exported['data'])):
-        ok('백업 내보내기 파일: NOAH Daily · schemaVersion 2 · 앱 1.23.0 · exportedAt %s · state에 메타 없음' % exp_at)
+        ok('백업 내보내기 파일: NOAH Daily · schemaVersion 2 · 앱 1.24.0 · exportedAt %s · state에 메타 없음' % exp_at)
     else:
         bad('백업 파일 내용 이상: %s' % {k: exported.get(k) for k in ('app', 'schemaVersion', 'appVersion', 'exportedAt')})
     meta_after = page.evaluate("() => JSON.parse(localStorage.getItem('noah-daily.backup-meta.v1') || 'null')")
@@ -1059,8 +1059,8 @@ def backup_checks(ctx):
     rows_ok = all(any(r.startswith(lbl) and val in r for r in pv['rows']) for lbl, val in preview_expect)
     if (pv['title'] == '백업 미리보기' and pv['sub'] == '덮어쓰기 전에 내용을 확인해 주세요'
             and 'noah-daily-backup-20261221-0834.json' in pv['file'] and pv['savedAt'] == kstB
-            and 'v1.23.0' in pv['rows'][0] and rows_ok and pv['foot'] == ['취소', '덮어쓰기'] and pv['applyId']):
-        ok('백업 미리보기 시트: 「백업 미리보기」 · 파일명 · 저장 시각 %s v1.23.0 · 할 일 %d · 습관 %d · 일기 %d편/기분 %d일 · 목표 %d · Lv.%d·%s별 · 집중 %d · 아이템 %d · 하단 「취소」/「덮어쓰기」'
+            and 'v1.24.0' in pv['rows'][0] and rows_ok and pv['foot'] == ['취소', '덮어쓰기'] and pv['applyId']):
+        ok('백업 미리보기 시트: 「백업 미리보기」 · 파일명 · 저장 시각 %s v1.24.0 · 할 일 %d · 습관 %d · 일기 %d편/기분 %d일 · 목표 %d · Lv.%d·%s별 · 집중 %d · 아이템 %d · 하단 「취소」/「덮어쓰기」'
            % (kstB, len(seedB['tasks']), len(seedB['habitTitles']), seedB['diaries'], seedB['moods'], len(seedB['goalTitles']), seedB['level'], format(seedB['points'], ','), seedB['focusLog'], seedB['owned']))
     else:
         bad('미리보기 시트 이상: %s / rows_ok %s' % ({k: pv[k] for k in ('title', 'sub', 'file', 'savedAt', 'rows', 'foot')}, rows_ok))
@@ -1301,11 +1301,11 @@ def dist_checks(browser):
     page.click('#import-apply-btn')
     page.wait_for_timeout(800)
     applied = page.evaluate("() => ({modal: ND.App.ui.modal, tasks: ND.App.getState().tasks.length, toasts: Array.from(document.querySelectorAll('.toast__text')).map(x => x.textContent)})")
-    if (ver == '1.23.0' and not r_home['textItems'] and not r_home['borderItems'] and pre == '아직 백업한 적 없어요'
+    if (ver == '1.24.0' and not r_home['textItems'] and not r_home['borderItems'] and pre == '아직 백업한 적 없어요'
             and post.startswith('마지막 백업 · ') and exp_ok and pv['title'] == '백업 미리보기' and pv['saved']
             and pv['foot'] == ['취소', '덮어쓰기'] and applied['modal'] is None and applied['tasks'] == n_tasks
             and '백업을 복원했어요' in applied['toasts'] and not errs and not failed):
-        ok('dist 단일 파일: 버전 1.23.0 · 다크 홈 대비 미달 0 · 내보내기 메타/설정 「%s」 · 미리보기 → 덮어쓰기 · 오류 0 (assets 없이)' % post)
+        ok('dist 단일 파일: 버전 1.24.0 · 다크 홈 대비 미달 0 · 내보내기 메타/설정 「%s」 · 미리보기 → 덮어쓰기 · 오류 0 (assets 없이)' % post)
     else:
         bad('dist 단일 파일 이상: ver %s / audit %s / pre %r / post %r / exp %s / pv %s / applied %s / err %s %s'
             % (ver, _fmt_fails(r_home, 2), pre, post, exp_ok, pv, applied, errs[:2], failed[:2]))
@@ -1350,4 +1350,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.23.0 다크 대비·백업 미리보기 검증 통과 (%d개)' % len(checks))
+    print('1.24.0 다크 대비·백업 미리보기 검증 통과 (%d개)' % len(checks))

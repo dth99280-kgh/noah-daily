@@ -624,6 +624,17 @@
       };
     },
 
+    /* ── 1.24.0 글자 크기 — 상태·백업과 별도 키(기기 화면 설정). 'large'만 저장, 보통은 키 없음 ── */
+    getFontPref: function () {
+      return rawGet(ND.APP.fontKey) === 'large' ? 'large' : 'normal';
+    },
+
+    setFontPref: function (v) {
+      if (v === 'large') rawSet(ND.APP.fontKey, 'large');
+      else rawRemove(ND.APP.fontKey);
+      return Storage.getFontPref();
+    },
+
     /* ── 1.23.0 백업 메타 — 상태(noah-daily.state.v1)와 별도 키에 마지막 백업 시각만 기록 ── */
     recordBackup: function (iso) {
       var at = (typeof iso === 'string' && iso) ? iso : new Date().toISOString();
@@ -712,6 +723,25 @@
       } catch (e) { return false; }
     },
 
+    /* 1.24.0: 복원·초기화 직전 스냅샷 조회 — { at, state, summary } (없거나 깨졌으면 null) */
+    getSnapshotInfo: function () {
+      var txt = rawGet(ND.APP.backupKey + '.manual');
+      if (!txt) return null;
+      try {
+        var obj = JSON.parse(txt);
+        if (!isObj(obj) || !isObj(obj.data)) return null;
+        var res = Storage.validate(obj.data, { silent: true });
+        if (!res.ok) return null;
+        var at = (typeof obj.at === 'string' && !isNaN(Date.parse(obj.at))) ? obj.at : null;
+        return { at: at, state: res.state, summary: res.summary };
+      } catch (e) { return null; }
+    },
+
+    clearSnapshot: function () {
+      rawRemove(ND.APP.backupKey + '.manual');
+      return true;
+    },
+
     restoreSnapshot: function () {
       var txt = rawGet(ND.APP.backupKey + '.manual');
       if (!txt) return null;
@@ -739,6 +769,7 @@
         rawRemove(ND.APP.backupKey);
         rawRemove(ND.APP.backupKey + '.manual');
         rawRemove(ND.APP.backupMetaKey);
+        rawRemove(ND.APP.fontKey);
       }
       memoryStore = {};
       return true;

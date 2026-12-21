@@ -308,6 +308,9 @@
     html.setAttribute('data-mode', mode);
     html.setAttribute('data-accent', state.settings.accent || 'peach');
     html.setAttribute('data-anim', state.settings.animations === 'reduced' ? 'reduced' : 'full');
+    /* 1.24.0: 글자 크기 — 크게면 html[data-font="large"] 로 본문·시트·카드·버튼 글자를 약 12.5% 키웁니다
+       (기기 화면 설정이라 state·백업과 별도 키 — 백업 복원·초기화에 흔들리지 않음) */
+    html.setAttribute('data-font', St.getFontPref() === 'large' ? 'large' : 'normal');
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', mode === 'dark' ? '#1D1A1B' : '#FFFBF7');
     if (Sound) Sound.setEnabled(state.settings.sound);
@@ -2038,6 +2041,7 @@
     else if (m.type === 'charpick') html = modalCharPick();
     else if (m.type === 'confirm') html = modalConfirm();
     else if (m.type === 'import') html = modalImport();
+    else if (m.type === 'snapundo') html = modalSnapUndo();
     else if (m.type === 'reset') html = modalReset();
     else if (m.type === 'info') html = modalInfo();
     else if (m.type === 'privacy') html = modalPrivacy();
@@ -3578,6 +3582,11 @@
       [['light', '라이트', 'sun'], ['dark', '다크', 'moon'], ['system', '시스템', 'monitor']].map(function (m) {
         return '<button class="seg__btn' + (state.settings.mode === m[0] ? ' is-active' : '') + '" type="button" data-act="set-mode" data-value="' + m[0] + '">' + icon(m[2], 'ic--sm') + m[1] + '</button>';
       }).join('') + '</div></div>' +
+      '<div class="field mt-12"><span class="field__label">글자 크기</span><div class="seg seg--font">' +
+      [['normal', '보통'], ['large', '크게']].map(function (f) {
+        var on = St.getFontPref() === f[0];
+        return '<button class="seg__btn' + (on ? ' is-active' : '') + '" type="button" data-act="set-font" data-value="' + f[0] + '" aria-pressed="' + on + '">' + f[1] + '</button>';
+      }).join('') + '</div><span class="field__hint">고르는 즉시 본문·시트·카드·버튼 글자가 바뀌고, 다음에 열어도 그대로 유지돼요.</span></div>' +
       '<div class="field mt-12"><span class="field__label">컬러 테마</span><div class="swatch-row">' + ownedThemes.map(function (it) {
         var pal = ND.PALETTES[it.themeId];
         return '<button class="swatch' + (state.settings.accent === it.themeId ? ' is-active' : '') + '" type="button" data-act="theme-set" data-id="' + it.id + '" style="background:' + pal.light.brand + '" aria-label="' + esc(it.name) + '"></button>';
@@ -3615,12 +3624,27 @@
     var bmeta = St.getBackupMeta();
     var lastBackupAt = bmeta ? fmtBackupTime(bmeta.lastBackupAt) : '';
     var lastBackupText = lastBackupAt ? '마지막 백업 · ' + lastBackupAt : '아직 백업한 적 없어요';
+    /* 1.24.0: 복원·초기화 직전 스냅샷이 있으면 되돌리기 줄, 없으면 안내 줄 */
+    var snapInfo = St.getSnapshotInfo();
+    var snapRow = '';
+    if (snapInfo) {
+      var snapAt = fmtBackupTime(snapInfo.at);
+      var ss = snapInfo.summary || {};
+      snapRow = '<div class="setting-row setting-row--tap" data-act="snapshot-open" id="snapshot-row">' +
+        '<div><div class="setting-row__label">직전 기록으로 되돌리기</div>' +
+        '<div class="setting-row__desc" id="snapshot-desc">' + (snapAt ? snapAt + ' · ' : '') + '할 일 ' + (ss.tasks || 0) + '개 · 습관 ' + (ss.habits || 0) + '개 · Lv.' + (ss.level || 1) + '</div>' +
+        '<div class="backup-last" id="snapshot-summary">별 ' + num(ss.points || 0) + '개 · 백업 복원·초기화 직전에 보관한 기록</div></div>' + icon('refresh') + '</div>';
+    } else {
+      snapRow = '<div class="setting-row" id="snapshot-none"><div><div class="setting-row__label">직전 기록으로 되돌리기</div>' +
+        '<div class="setting-row__desc">되돌릴 기록이 없어요. 백업을 복원하거나 기록을 초기화하면 그 전 기록이 여기에 보관돼요.</div></div></div>';
+    }
     body += '<div class="setting-group"><div class="setting-group__title">데이터</div>' +
       '<div class="setting-row setting-row--tap" data-act="data-export"><div><div class="setting-row__label">백업 내보내기</div>' +
       '<div class="setting-row__desc">JSON 파일로 저장 (할 일·습관·기록·꾸미기 포함)</div>' +
       '<div class="backup-last" id="backup-last">' + lastBackupText + '</div></div>' + icon('download') + '</div>' +
       '<div class="setting-row setting-row--tap" data-act="data-import"><div><div class="setting-row__label">백업 불러오기</div>' +
       '<div class="setting-row__desc">복원 전에 데이터를 검사하고 기존 데이터를 보관해요</div></div>' + icon('upload') + '</div>' +
+      snapRow +
       '<div class="setting-row"><div><div class="setting-row__label">저장 공간</div><div class="setting-row__desc">약 ' + storageKB + 'KB 사용 중 · ' + (St.memoryOnly ? '임시 저장 모드' : '이 기기에 저장됨') + '</div></div></div>' +
       '<div class="setting-row setting-row--tap" data-act="data-reset"><div><div class="setting-row__label" style="color:var(--danger)">기록 초기화</div>' +
       '<div class="setting-row__desc">삭제 범위를 직접 고를 수 있어요</div></div>' + icon('trash') + '</div>' +
@@ -3904,11 +3928,42 @@
         '</div>' +
         (res.warnings && res.warnings.length ? '<div class="prose mt-12"><p class="text-sm" style="color:var(--warn)">참고</p><ul>' +
           res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
-        '<p class="field__hint mt-12">덮어쓰기 전 데이터는 되돌림용으로 보관돼요. 문제가 생기면 되돌릴 수 있어요.</p>';
+        '<p class="field__hint mt-12">덮어쓰기 전 데이터는 되돌림용으로 보관돼요. 문제가 생기면 설정 → 데이터의 「직전 기록으로 되돌리기」로 되돌릴 수 있어요.</p>';
       foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
         '<button class="btn btn--primary" type="button" data-act="import-apply" id="import-apply-btn">덮어쓰기</button>';
     }
     return modalShell({ title: title, sub: sub, body: body, foot: foot });
+  }
+
+  /* ── 1.24.0: 직전 기록으로 되돌리기 (복원·초기화 직전 스냅샷 확인 시트) ── */
+  function modalSnapUndo() {
+    var info = St.getSnapshotInfo();
+    if (!info) {
+      return modalShell({
+        title: '직전 기록으로 되돌리기',
+        body: '<div class="empty"><span class="empty__icon">↩️</span><span class="empty__title">되돌릴 기록이 없어요</span>' +
+          '<span class="empty__desc">백업을 복원하거나 기록을 초기화하면 그 전 기록이 여기에 보관돼요.</span></div>',
+        foot: '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>'
+      });
+    }
+    var at = fmtBackupTime(info.at);
+    var s = info.summary || {};
+    var rows = [
+      ['보관 시각', '<span id="snap-at">' + (at || '알 수 없음') + '</span>'],
+      ['할 일', s.tasks + '개'],
+      ['습관', s.habits + '개'],
+      ['목표', (s.goals || 0) + '개'],
+      ['일기 · 기분', (s.diaries || 0) + '편 · ' + (s.moods || 0) + '일'],
+      ['레벨 / 별', 'Lv.' + s.level + ' · ' + num(s.points) + '개']
+    ];
+    var body = '<p class="text-sm text-soft">아래 기록으로 지금 데이터를 되돌릴게요.</p>' +
+      '<div class="card card--pad mt-12 stack stack--sm" id="snap-preview">' +
+      rows.map(function (r) { return '<div class="row row--between"><span class="text-sm text-mute">' + r[0] + '</span><span class="strong">' + r[1] + '</span></div>'; }).join('') +
+      '</div>' +
+      '<p class="field__hint mt-12">되돌리면 지금 기록은 이 내용으로 바뀌어요. 지금 기록이 필요하면 먼저 설정에서 백업을 내려받아 주세요.</p>';
+    var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+      '<button class="btn btn--primary" type="button" data-act="snap-undo-apply" id="snap-undo-btn">되돌리기</button>';
+    return modalShell({ title: '직전 기록으로 되돌리기', sub: '되돌리기 전에 내용을 확인해 주세요', body: body, foot: foot });
   }
 
   function modalReset() {
@@ -3923,7 +3978,7 @@
       '<button class="radio-card' + (opt === 'all' ? ' is-active' : '') + '" type="button" data-act="reset-option" data-value="all">' +
       '<span class="radio-card__dot"></span><span><span class="radio-card__label">전체 초기화</span>' +
       '<span class="radio-card__desc">모든 데이터를 지우고 처음 상태로 돌아가요.</span></span></button>' +
-      '<p class="field__hint">삭제 전 데이터는 되돌림용으로 잠시 보관되며, 새 기록을 저장하면 사라져요.</p>' +
+      '<p class="field__hint">삭제 전 데이터는 되돌림용으로 보관돼요. 설정 → 데이터의 「직전 기록으로 되돌리기」로 되돌릴 수 있어요.</p>' +
       '</div>';
     var foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
       '<button class="btn btn--danger" type="button" data-act="reset-apply">삭제하기</button>';
@@ -5284,6 +5339,12 @@
       save();
       renderModal();
     },
+    'set-font': function (el) {
+      St.setFontPref(el.getAttribute('data-value') === 'large' ? 'large' : 'normal');
+      applyTheme();
+      Sound.play('tap');
+      renderModal();
+    },
     'toggle-sound': function () {
       state.settings.sound = !state.settings.sound;
       Sound.setEnabled(state.settings.sound);
@@ -5369,6 +5430,38 @@
         input.value = '';
         input.click();
       }
+    },
+    'snapshot-open': function () {
+      if (!St.getSnapshotInfo()) {
+        toast('되돌릴 직전 기록이 없어요.', { tone: 'warn', icon: '↩️' });
+        if (ui.modal && ui.modal.type === 'settings') renderModalKeepScroll('[data-act="snapshot-open"]');
+        return;
+      }
+      ui.modal = { type: 'snapundo', data: {} };
+      renderModal();
+      document.body.style.overflow = 'hidden';
+    },
+    'snap-undo-apply': function () {
+      var info = St.getSnapshotInfo();
+      if (!info) {
+        toast('되돌릴 직전 기록이 없어요.', { tone: 'warn', icon: '↩️' });
+        closeModal();
+        render();
+        return;
+      }
+      var prev = JSON.parse(JSON.stringify(state));
+      var applied = St.applyRestore(info.state, prev);
+      if (!applied.ok) {
+        toast(applied.error || '되돌리지 못했어요.', { tone: 'danger', icon: '⚠️' });
+        return;
+      }
+      state = info.state;
+      St.clearSnapshot();
+      closeModal();
+      applyTheme();
+      toast('직전 기록으로 되돌렸어요', { tone: 'good', icon: '↩️' });
+      setPose('celebrate', 2200);
+      render();
     },
     'import-apply': function () {
       var res = ui.pendingImport;
