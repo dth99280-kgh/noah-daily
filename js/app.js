@@ -1067,12 +1067,12 @@
     return L.moodRangeStats(state, L.addDays(today, -44), today);
   }
 
-  function recordsMoodValue(stats) {
+  /* 1.25.0 + 1.27.0: 기분 필터 — 유효한 기분 값이면 보고 있는 기간에 없어도 유지합니다(빈 상태에서 원인 안내 + 칩으로 해제). */
+  function recordsMoodValue() {
     if (ui.moodFilter === 'all' || ui.moodFilter === null || ui.moodFilter === undefined) return 'all';
     var v = Number(ui.moodFilter);
-    for (var i = 0; i < stats.present.length; i++) if (stats.present[i].value === v) return v;
-    ui.moodFilter = 'all';
-    return 'all';
+    if (!ND.moodByValue(v)) { ui.moodFilter = 'all'; return 'all'; }
+    return v;
   }
 
   /* 1.26.0: 보고 있는 달(YYYY-MM) — null이면 이번 달. 이번 달을 넘거나 기분 기록이 있는 첫 달보다 이전으로는 가지 않습니다. */
@@ -1083,6 +1083,14 @@
     if (!b.earliest || sel < b.earliest) sel = b.earliest || cur;
     ui.moodMonth = (sel === cur) ? null : sel;
     return { sel: sel, cur: cur, earliest: b.earliest, canPrev: !!(b.earliest && sel > b.earliest), canNext: sel < cur };
+  }
+
+  /* 1.27.0: 보고 있는 달이 과거 달이면 그 달의 하루 기록 범위를 돌려줍니다(이번 달이면 null → 기존 최근 45일 타임라인). */
+  function recordsMonthScope() {
+    var info = moodMonthInfo();
+    if (info.sel === info.cur) return null;
+    var y = Number(info.sel.slice(0, 4)), m = Number(info.sel.slice(5, 7)) - 1;
+    return { key: info.sel, year: y, month: m, label: y + '년 ' + (m + 1) + '월', lastDay: new Date(y, m + 1, 0).getDate() };
   }
 
   /* 1.25.0 + 1.26.0: 월별 기분 요약 미니 카드 — ‹ › 달 이동 · 지난달 요약 · 빈 달 안내 */
@@ -1130,8 +1138,35 @@
       '</div>' +
       '<div class="month-mood__stack" id="month-mood-stack" role="img" aria-label="' + esc(aria) + '">' + segs + '</div>' +
       '<div class="month-mood__legend" id="month-mood-legend">' + legend + '</div>' +
+      monthMoodCompareHtml(info, d) +
       (isCur ? '' : '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="mood-month-current">이번 달 보기</button>') +
       '</div></section>';
+  }
+
+  /* 1.27.0: 전달 대비 기분 변화 한 줄 — 기록 일수 증감 · 가장 많은 기분 변화 (L.moodMonthCompare) */
+  function monthMoodCompareHtml(info, d) {
+    var c = L.moodMonthCompare(state, d.year, d.month);
+    var isCur = info.sel === info.cur;
+    if (!c.prevHasData) {
+      var noneLbl = isCur ? '지난달 같은 기간' : c.prevLabel;
+      return '<div class="month-mood__cmp is-none" id="month-mood-cmp"><span class="month-mood__cmp-none">' +
+        esc(noneLbl) + '에는 기분 기록이 없어 비교할 수 없어요</span></div>';
+    }
+    var baseLbl = isCur ? '지난달 같은 기간' : c.prevLabel;
+    var daysHtml;
+    if (c.daysDiff > 0) daysHtml = baseLbl + '보다 기록 <b>' + c.daysDiff + '일</b> 늘었어요';
+    else if (c.daysDiff < 0) daysHtml = baseLbl + '보다 기록 <b>' + (-c.daysDiff) + '일</b> 줄었어요';
+    else daysHtml = baseLbl + '과 기록 일수가 같아요';
+    function moodTag(mo) {
+      return '<b class="month-mood__cmp-mood">' + mo.emoji + ' ' + esc(mo.label) + '</b>';
+    }
+    var topHtml = c.topSame
+      ? '가장 많은 기분은 ' + moodTag(c.curTop) + ' 그대로예요'
+      : '가장 많은 기분은 ' + moodTag(c.prevTop) + ' → ' + moodTag(c.curTop);
+    return '<div class="month-mood__cmp" id="month-mood-cmp">' +
+      '<span class="month-mood__cmp-row" data-kind="days" data-diff="' + c.daysDiff + '">' + daysHtml + '</span>' +
+      '<span class="month-mood__cmp-row" data-kind="top" data-from="' + c.prevTop.value + '" data-to="' + c.curTop.value + '">' + topHtml + '</span>' +
+      '</div>';
   }
 
   /* 기록 탭의 필터 칩(기록 종류 · 기분) · 기분 차트 · 월별 기분 요약 · 하루 기록 목록 (검색 중에는 숨겨짐) */
@@ -1143,15 +1178,29 @@
       { id: 'tasks', label: '할 일' }
     ];
     var today = L.todayKey();
+    /* 1.27.0: 과거 달을 보는 동안에는 「하루 기록」 타임라인도 그 달의 기록만 (이번 달이면 기존 최근 45일 그대로) */
+    var scope = recordsMonthScope();
     var dates = [];
-    for (var i = 0; i < 45; i++) {
-      var k = L.addDays(today, -i);
-      if (L.dayInfo(state, k).hasContent) dates.push(k);
+    if (scope) {
+      for (var d = scope.lastDay; d >= 1; d--) {
+        var mk = scope.key + '-' + (d < 10 ? '0' : '') + d;
+        if (mk <= today && L.dayInfo(state, mk).hasContent) dates.push(mk);
+      }
+    } else {
+      for (var i = 0; i < 45; i++) {
+        var k = L.addDays(today, -i);
+        if (L.dayInfo(state, k).hasContent) dates.push(k);
+      }
     }
-    var moodStats = recordsMoodStats();
-    var moodVal = recordsMoodValue(moodStats);
+    var monthLast = scope ? (scope.lastDay < 10 ? '0' : '') + scope.lastDay : '';
+    var moodStats = scope ? L.moodRangeStats(state, scope.key + '-01', scope.key + '-' + monthLast) : recordsMoodStats();
+    var moodVal = recordsMoodValue();
     var moodActive = moodVal !== 'all';
     var moodObj = moodActive ? ND.moodByValue(moodVal) : null;
+    /* 1.27.0: 「매우 좋음」처럼 두 낱말 기분 이름이 따옴표 안에서 줄바꿈되지 않도록 묶습니다 */
+    var moodLbl = moodObj ? esc(moodObj.label).replace(/ /g, '\u00a0') : '';
+    /* 1.27.0: 기분 칩은 보고 있는 기간에 있는 기분 — 고른 기분이 그 기간에 없어도 칩을 남겨 원인을 보여 줍니다 */
+    var moodChips = moodStats.rows.filter(function (r) { return r.count > 0 || (moodActive && r.value === Number(moodVal)); });
     var kindLbl = recordsKindLabel(ui.recordsFilter);
     var filtered = dates.filter(function (k) {
       var rec = state.logs[k] || null;
@@ -1168,11 +1217,11 @@
       return '<button class="opt' + (on ? ' is-active' : '') + '" type="button" data-act="records-filter" data-filter="' + f.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + f.label + '</button>';
     }).join('') + '</div>';
 
-    /* 1.25.0: 기분 필터 칩 — 전체 + 실제로 기록이 있는 기분만 */
-    if (moodStats.present.length) {
+    /* 1.25.0 + 1.27.0: 기분 필터 칩 — 전체 + 보고 있는 기간에 실제로 있는 기분(고른 기분은 없어도 유지) */
+    if (moodChips.length) {
       html += '<div class="filter-row mood-filter-row" id="mood-filter-row" role="group" aria-label="기분별 필터">' +
         '<button class="opt mood-chip' + (!moodActive ? ' is-active' : '') + '" type="button" data-act="mood-filter" data-mood="all" aria-pressed="' + (!moodActive ? 'true' : 'false') + '">전체</button>' +
-        moodStats.present.map(function (m) {
+        moodChips.map(function (m) {
           var on = moodActive && Number(moodVal) === m.value;
           return '<button class="opt mood-chip' + (on ? ' is-active' : '') + '" type="button" data-act="mood-filter" data-mood="' + m.value + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
             '<span class="mood-chip__emoji" aria-hidden="true">' + m.emoji + '</span>' + esc(m.short) + '</button>';
@@ -1196,8 +1245,15 @@
       '<button class="btn btn--ghost btn--sm" type="button" data-act="share-open">' + icon('share', 'ic--sm') + '공유 카드</button>' +
       '<button class="btn btn--soft btn--sm" type="button" data-act="diary-open" data-key="' + today + '">오늘 기록</button></div></div>';
 
-    /* 1.25.0: 결과 개수 — 적용한 조건(최근 45일 · 종류 · 기분)을 함께 보여 줍니다. */
-    var cond = ['최근 45일'];
+    /* 1.27.0: 과거 달을 보는 동안 — 머리에 보고 있는 달과 그 달 기록 개수, 「최근 45일 보기」로 범위를 되돌립니다 */
+    if (scope) {
+      html += '<div class="record-scope" id="record-scope">' +
+        '<span class="record-scope__label"><span aria-hidden="true">🗓️</span> <b class="record-scope__month">' + esc(scope.label) + '</b> · 기록 <b class="record-scope__count">' + num(dates.length) + '개</b></span>' +
+        '<button class="btn btn--soft btn--sm record-scope__btn" type="button" data-act="records-recent">최근 45일 보기</button></div>';
+    }
+
+    /* 1.25.0 + 1.27.0: 결과 개수 — 적용한 조건(보고 있는 달/최근 45일 · 종류 · 기분)을 함께 보여 줍니다. */
+    var cond = [scope ? scope.label : '최근 45일'];
     if (singleKind) cond.push(singleKind);
     if (moodObj) cond.push(moodObj.emoji + ' ' + moodObj.short);
     html += '<div class="record-result" id="record-result" aria-live="polite">' +
@@ -1206,20 +1262,27 @@
 
     if (!filtered.length) {
       if (!dates.length) {
-        html += '<div class="empty" id="records-empty"><span class="empty__icon">🫧</span><span class="empty__title">아직 기록이 없어요</span><span class="empty__desc">기분과 한 줄 일기를 남기면<br>여기에 차곡차곡 쌓여요.</span></div>';
+        if (scope) {
+          html += '<div class="empty record-empty" id="records-empty"><span class="empty__icon">🗓️</span>' +
+            '<span class="empty__title">' + esc(scope.label) + '에는 기록이 없어요</span>' +
+            '<span class="empty__desc">이 달에는 기분·일기·할 일 기록이 없어요.<br>다른 달을 골라 보거나 최근 45일로 돌아와 보세요.</span>' +
+            '<button class="btn btn--soft btn--sm" type="button" data-act="records-recent">최근 45일 보기</button></div>';
+        } else {
+          html += '<div class="empty" id="records-empty"><span class="empty__icon">🫧</span><span class="empty__title">아직 기록이 없어요</span><span class="empty__desc">기분과 한 줄 일기를 남기면<br>여기에 차곡차곡 쌓여요.</span></div>';
+        }
       } else {
         var title, desc, btn;
         if (moodObj && !singleKind) {
-          title = '「' + moodObj.label + '」 기분 기록이 없어요';
+          title = (scope ? scope.label + '에는 ' : '') + '「' + moodLbl + '」 기분 기록이 없어요';
           desc = '다른 기분을 골라 보거나 기분 필터를 지워 보세요.';
           btn = '<button class="btn btn--soft btn--sm" type="button" data-act="mood-filter-reset">기분 필터 지우기</button>';
         } else if (!moodObj && singleKind) {
-          title = singleKind + ' 기록이 없어요';
+          title = (scope ? scope.label + '에는 ' : '') + singleKind + ' 기록이 없어요';
           desc = '다른 종류를 골라 보거나 필터를 지워 보세요.';
           btn = '<button class="btn btn--soft btn--sm" type="button" data-act="records-filter-reset">필터 지우기</button>';
         } else {
           title = '조건에 맞는 기록이 없어요';
-          desc = '기분 「' + moodObj.label + '」과 ' + singleKind + ' 필터를 함께 적용했어요. 다른 조건을 골라 보거나 필터를 지워 보세요.';
+          desc = (scope ? scope.label + '에 ' : '') + '기분 「' + moodLbl + '」과 ' + singleKind + ' 필터를 함께 적용했어요. 다른 조건을 골라 보거나 필터를 지워 보세요.';
           btn = '<button class="btn btn--soft btn--sm" type="button" data-act="records-filter-reset">필터 지우기</button>';
         }
         html += '<div class="empty record-empty" id="record-empty"><span class="empty__icon">🔎</span><span class="empty__title">' + esc(title) + '</span><span class="empty__desc">' + desc + '</span>' + btn + '</div>';
@@ -5061,6 +5124,13 @@
       Sound.play('tap');
       refreshRecordsViews(true);
       refocusAfter('#month-mood-mini [data-act="mood-month-prev"]:not([disabled])');
+    },
+    /* 1.27.0: 하루 기록을 최근 45일 범위로 되돌리기 (보던 과거 달 → 이번 달) */
+    'records-recent': function () {
+      ui.moodMonth = null;
+      Sound.play('tap');
+      refreshRecordsViews(true);
+      refocusAfter('#month-mood-mini [data-act="mood-month-prev"]:not([disabled])', '#daily-records .section-head .btn');
     },
     /* 1.26.0: 최근 30일 집중 카테고리 분포 줄 → 최근 기록 거르기(다시 누르면 해제) */
     'focus-cat': function (el) {

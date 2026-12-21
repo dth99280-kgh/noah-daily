@@ -1453,18 +1453,23 @@
       };
     },
 
-    /* ── 월별 기분 분포 (1.26.0: 연·월을 주면 그 달, 생략하면 이번 달) ── */
-    moodMonthStats: function (state, year, month) {
+    /* ── 월별 기분 분포 (1.26.0: 연·월을 주면 그 달, 생략하면 이번 달 · 1.27.0: untilDay로 그 달 N일까지만) ── */
+    moodMonthStats: function (state, year, month, untilDay) {
       var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
       var m = month === undefined ? parseKey(todayKey()).getMonth() : month;
       var logs = (state && state.logs) || {};
       var pad = function (n) { return (n < 10 ? '0' : '') + n; };
       var last = new Date(y, m + 1, 0).getDate();
+      var upto = last;
+      if (untilDay !== undefined && untilDay !== null) {
+        var ud = Math.floor(Number(untilDay));
+        upto = isFinite(ud) ? Math.max(0, Math.min(last, ud)) : last;
+      }
       var today = todayKey();
       var counts = {};
       var total = 0;
       var sum = 0;
-      for (var d = 1; d <= last; d++) {
+      for (var d = 1; d <= upto; d++) {
         var key = y + '-' + pad(m + 1) + '-' + pad(d);
         if (key > today) break;
         var rec = logs[key];
@@ -1486,7 +1491,35 @@
       rows.forEach(function (r) { if (r.count > 0 && (!top || r.count > top.count)) top = r; });
       return {
         year: y, month: m, total: total, average: total ? sum / total : 0, top: top, rows: rows,
-        days: last, until: today
+        days: last, dayCount: upto, until: today
+      };
+    },
+
+    /* ── 전달 대비 기분 변화 (1.27.0) ──────────────────────────────────────
+     * 이번 달은 「지난달 같은 기간」(1일~오늘 날짜, 말일 보정)과, 지난 달은 그 전달 전체와 비교합니다.
+     * 1.12.0 이번 달 리포트(monthCompare)와 같은 비교 창이며, 기존 moodMonthStats만으로 계산합니다. */
+    moodMonthCompare: function (state, year, month) {
+      var today = todayKey();
+      var tp = parseKey(today);
+      var y = (year === undefined || year === null) ? tp.getFullYear() : Number(year);
+      var m = (month === undefined || month === null) ? tp.getMonth() : Number(month);
+      var isThisMonth = (y === tp.getFullYear() && m === tp.getMonth());
+      var cur = Logic.moodMonthStats(state, y, m);
+      var py = m === 0 ? y - 1 : y;
+      var pm = m === 0 ? 11 : m - 1;
+      var prevLast = new Date(py, pm + 1, 0).getDate();
+      var prevUpto = isThisMonth ? Math.min(tp.getDate(), prevLast) : prevLast;
+      var prev = Logic.moodMonthStats(state, py, pm, prevUpto);
+      return {
+        year: y, month: m, isThisMonth: isThisMonth,
+        prevYear: py, prevMonth: pm, prevLabel: (pm + 1) + '월',
+        curTotal: cur.total, prevTotal: prev.total,
+        daysDiff: cur.total - prev.total,
+        curTop: cur.top, prevTop: prev.top,
+        topSame: !!(cur.top && prev.top && cur.top.value === prev.top.value),
+        prevHasData: prev.total > 0, hasData: cur.total > 0,
+        uptoDay: isThisMonth ? Math.min(tp.getDate(), cur.days) : cur.days, prevUptoDay: prevUpto,
+        curAverage: cur.average, prevAverage: prev.average
       };
     },
 
