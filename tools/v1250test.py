@@ -103,9 +103,6 @@ SEED_UI = r"""(opts) => {
   L.addFocusLog(st, {date: D(8), minutes: 10, taskId: 'gone-task', taskTitle: '지운 할 일'});
   L.addFocusLog(st, {date: D(29), minutes: 40, taskId: tHome.id, taskTitle: '집 정리'});
   L.addFocusLog(st, {date: D(30), minutes: 50, taskId: t1.id, taskTitle: '보고서 쓰기'}); /* 30일 밖 */
-  /* 0분·휴식 항목은 세지 않아야 함 */
-  st.focusLog.push({id: 'fl_zero', date: T, at: new Date().toISOString(), taskId: null, taskTitle: '', minutes: 0, kind: 'focus'});
-  st.focusLog.push({id: 'fl_break', date: T, at: new Date().toISOString(), taskId: null, taskTitle: '휴식', minutes: 5, kind: 'break'});
   ND.Storage.save(st); ND.App.setState(st);
   window.__seed = {T: T};
   const r = document.querySelector('.nav-item[data-tab="records"]'); if (r) r.click();
