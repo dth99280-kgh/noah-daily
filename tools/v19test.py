@@ -299,13 +299,13 @@ def static_checks():
     items = read_wear_items()
     arts = [it['art'] for it in items]
 
-    if "version: '1.24.0'" in data:
-        ok('앱 버전 1.24.0 (1.9.0 착용 픽셀 검증은 1.11.0 환경 기준)')
+    if "version: '1.25.0'" in data:
+        ok('앱 버전 1.25.0 (1.9.0 착용 픽셀 검증은 1.11.0 환경 기준)')
     else:
-        bad('data.js 버전이 1.24.0이 아님')
+        bad('data.js 버전이 1.25.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.24.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.24.0-1')
+    if m and m.group(1) == 'noah-daily-v1.25.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.25.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss = [a for a in arts if ('./assets/wearables/%s.webp' % a) not in sw]
@@ -337,10 +337,10 @@ def static_checks():
     else:
         bad('CSS .wear-art 픽셀 렌더링 규칙이 남아 있음')
 
-    if "version: '1.24.0'" in dist:
-        ok('dist 단일 파일 1.24.0 (%.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.25.0'" in dist:
+        ok('dist 단일 파일 1.25.0 (%.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.24.0이 아님')
+        bad('dist 버전이 1.25.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     if embeds >= 5 + 9 + 40 + 39:
         ok('dist에 data URI 이미지 %d개 내장 (캐릭터 5 + 방 9 + 가구 40 + 공용 착용 39 = 93)' % embeds)
@@ -439,8 +439,8 @@ def browser_checks():
         page.wait_for_timeout(400)
 
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.24.0':
-            ok('실행 중 앱 버전 1.24.0')
+        if ver == '1.25.0':
+            ok('실행 중 앱 버전 1.25.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -763,7 +763,7 @@ def browser_checks():
                   prevData: prev.indexOf('data:image/webp;base64,') > 0 && prev.indexOf('wear-art--hat') > 0,
                   rend: wear.every(i => getComputedStyle(i).imageRendering !== 'pixelated')};
         }""")
-        if d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.24.0' and d['prevData'] and d['rend'] and not derr and not dfail:
+        if d.get('ok') and d['wear'] == 4 and d['dataUri'] and d['loaded'] and d['allData'] and d['ver'] == '1.25.0' and d['prevData'] and d['rend'] and not derr and not dfail:
             ok('dist 단일 파일(assets 없이): 착용 4종 스프라이트 data URI 로드(800×800·매끄러운 확대) · 미리보기도 data URI · 오류 0')
         else:
             bad('dist 이상: %s err=%s fail=%s' % (d, derr[:2], dfail[:2]))

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.20.0 신규 검증: 습관 상세 — 12주 잔디밭 · 요일별 달성률. (1.24.0에서 버전·캐시·하단 버튼 단언을 새 버전에 맞춰 갱신)
+"""NOAH Daily 1.20.0 신규 검증: 습관 상세 — 12주 잔디밭 · 요일별 달성률. (1.25.0에서 버전·캐시·하단 버튼 단언을 새 버전에 맞춰 갱신)
 
 확인 항목
-  · 정적: 버전 1.24.0 · sw 캐시 noah-daily-v1.24.0-1 · data(새 저장 필드 없음 · schemaVersion 2) ·
+  · 정적: 버전 1.25.0 · sw 캐시 noah-daily-v1.25.0-1 · data(새 저장 필드 없음 · schemaVersion 2) ·
     logic(habitDetail · 12주 84칸 · future/off/done/miss) ·
     app(openHabitDetail · modalHabitDetail · habitdetail 디스패치 · habit-detail 액션 · habit-stat__hit role=button·aria-label·aria-haspopup ·
         habit-more · 머리/요약 3칸/잔디밭/요일별 달성률/최근 기록/빈 상태 문구) ·
@@ -16,7 +16,7 @@
     요일별 7칸(목표 아님 – · 목표 요일만 비율) · 최근 기록 10개 · 이번 달 N/M회 · 빈 상태 문구 ·
     홈·캘린더 습관 줄의 상세 버튼(44px, 체크 상태 변화 없음) · 「습관 수정」/수정 버튼 → 습관 편집 ·
     주 시작 일요일 설정 반영 · 390/320 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 콘솔·페이지·요청 오류 0 · 상태 변경 없음
-  · dist 단일 파일(assets 없이): 1.24.0 실행 · 습관 상세 84칸·요약·요일별 · 오류 0
+  · dist 단일 파일(assets 없이): 1.25.0 실행 · 습관 상세 84칸·요약·요일별 · 오류 0
 """
 import functools
 import http.server
@@ -213,13 +213,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.24.0'" in data:
-        ok('앱 버전 1.24.0')
+    if "version: '1.25.0'" in data:
+        ok('앱 버전 1.25.0')
     else:
-        bad('data.js 버전이 1.24.0이 아님')
+        bad('data.js 버전이 1.25.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.24.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.24.0-1')
+    if m and m.group(1) == 'noah-daily-v1.25.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.25.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if 'schemaVersion: 2' in data and 'habitDetail' not in storage and '12주 잔디밭' not in storage:
@@ -285,11 +285,11 @@ def static_checks():
     else:
         bad('README.md 1.20.0 반영 부족')
 
-    if ("version: '1.24.0'" in dist and 'habitDetail' in dist and 'modalHabitDetail' in dist and 'hd-grass' in dist
+    if ("version: '1.25.0'" in dist and 'habitDetail' in dist and 'modalHabitDetail' in dist and 'hd-grass' in dist
             and 'habit-detail' in dist and 'habit-stat__hit' in dist and 'hd-wd' in dist):
         ok('dist 단일 파일 1.22.0: 습관 상세(habitDetail·모달·잔디밭·요일·행 버튼) 코드·스타일 포함')
     else:
-        bad('dist 에 1.24.0 습관 상세가 없음')
+        bad('dist 에 1.25.0 습관 상세가 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2700 < dkb < 2950:
@@ -976,11 +976,11 @@ def dist_checks():
             wd: document.querySelectorAll('.hd-wd__cell').length, recent: document.querySelectorAll('.hd-recent__item').length,
             logic: d.streak + '/' + d.bestStreak + '/' + d.grid.counts.done + '/' + d.grid.counts.future,
             note: (document.getElementById('habit-weekday-note') || {}).textContent}; }""")
-        if (ver == '1.24.0' and rows['rows'] == 3 and rows['hitH'] >= 44 and info['modal'] == 'habitdetail'
+        if (ver == '1.25.0' and rows['rows'] == 3 and rows['hitH'] >= 44 and info['modal'] == 'habitdetail'
                 and info['head'] == '아침 스트레칭' and info['cells'] == 84 and info['wd'] == 7 and info['recent'] == 10
                 and info['sum'] == ['6일', '6일', info['sum'][2]] and info['logic'].startswith('6/6/') and info['note'].startswith('가장 잘 지킨 요일은')
                 and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.24.0 · 습관별 기록 행(44px) → 상세 시트(아침 스트레칭 · 84칸 · 요일 7칸 · 최근 10개 · 요약 %s) · 오류 0 (assets 없이)' % ', '.join(info['sum']))
+            ok('dist 단일 파일: 버전 1.25.0 · 습관별 기록 행(44px) → 상세 시트(아침 스트레칭 · 84칸 · 요일 7칸 · 최근 10개 · 요약 %s) · 오류 0 (assets 없이)' % ', '.join(info['sum']))
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / err %s %s' % (ver, rows, info, derr[:2], dfail[:2]))
         ctx.close()
@@ -998,7 +998,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.20.0 습관 상세(12주 잔디밭·요일별 달성률) 검증 통과 (%d개) — 1.24.0 기준' % len(checks))
+    print('1.20.0 습관 상세(12주 잔디밭·요일별 달성률) 검증 통과 (%d개) — 1.25.0 기준' % len(checks))
 
 
 if __name__ == '__main__':

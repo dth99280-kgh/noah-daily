@@ -1274,6 +1274,108 @@
       return arr.slice(0, n).map(function (x) { return x.it; });
     },
 
+    /* ── 최근 N일 집중 기록 집계 (1.25.0) — 기존 state.focusLog만 읽습니다 ──
+     * 연결된 할 일(state.tasks의 taskId)의 카테고리별 분포 · 할 일이 없거나 찾을 수 없으면 「일반 집중」.
+     * 요일별(0=일~6=토) 합계로 가장 집중한 요일을 고릅니다. 휴식·0분 이하는 세지 않습니다. */
+    focusRangeStats: function (state, days, refKey) {
+      var n = Math.floor(Number(days));
+      if (!(n > 0)) n = 30;
+      if (n > 366) n = 366;
+      var to = (typeof refKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(refKey)) ? refKey : todayKey();
+      var from = addDays(to, -(n - 1));
+      var list = (state && Array.isArray(state.focusLog)) ? state.focusLog : [];
+      var tasks = (state && Array.isArray(state.tasks)) ? state.tasks : [];
+      var taskById = {};
+      for (var ti = 0; ti < tasks.length; ti++) if (tasks[ti] && tasks[ti].id) taskById[tasks[ti].id] = tasks[ti];
+      var catAgg = {};
+      var weekMinutes = [0, 0, 0, 0, 0, 0, 0];
+      var weekCount = [0, 0, 0, 0, 0, 0, 0];
+      var activeDays = {};
+      var totalMinutes = 0, totalCount = 0;
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (!it || typeof it.date !== 'string') continue;
+        if (it.kind && it.kind !== 'focus') continue;
+        if (it.date < from || it.date > to) continue;
+        var m = Math.max(0, Math.floor(Number(it.minutes) || 0));
+        if (m <= 0) continue;
+        totalMinutes += m;
+        totalCount++;
+        activeDays[it.date] = true;
+        var catId = 'general', catLabel = '일반 집중', catIcon = '🎯';
+        var linked = it.taskId ? taskById[it.taskId] : null;
+        if (linked) {
+          var c = ND.categoryById(linked.category || 'etc');
+          catId = c.id; catLabel = c.label; catIcon = c.icon;
+        }
+        if (!catAgg[catId]) catAgg[catId] = { id: catId, label: catLabel, icon: catIcon, minutes: 0, count: 0 };
+        catAgg[catId].minutes += m;
+        catAgg[catId].count++;
+        var wd = parseKey(it.date).getDay();
+        weekMinutes[wd] += m;
+        weekCount[wd]++;
+      }
+      var categories = Object.keys(catAgg).map(function (id) {
+        var c = catAgg[id];
+        return {
+          id: c.id, label: c.label, icon: c.icon, minutes: c.minutes, count: c.count,
+          ratio: totalMinutes ? c.minutes / totalMinutes : 0
+        };
+      });
+      categories.sort(function (a, b) {
+        if (b.minutes !== a.minutes) return b.minutes - a.minutes;
+        if (b.count !== a.count) return b.count - a.count;
+        return a.label < b.label ? -1 : 1;
+      });
+      var bestWeekday = null;
+      for (var d = 0; d < 7; d++) {
+        if (weekMinutes[d] > 0 && (!bestWeekday || weekMinutes[d] > bestWeekday.minutes)) {
+          bestWeekday = {
+            index: d, label: ND.WEEKDAYS[d], full: ND.WEEKDAYS_FULL[d],
+            minutes: weekMinutes[d], count: weekCount[d],
+            ratio: totalMinutes ? weekMinutes[d] / totalMinutes : 0
+          };
+        }
+      }
+      return {
+        days: n, from: from, to: to,
+        totalMinutes: totalMinutes, totalCount: totalCount,
+        activeDays: Object.keys(activeDays).length,
+        categories: categories,
+        weekdays: weekMinutes, weekdayCounts: weekCount,
+        bestWeekday: bestWeekday,
+        hasData: totalCount > 0
+      };
+    },
+
+    /* ── 기간별 기분 기록 집계 (1.25.0) — 기록 탭 기분 필터가 실제 있는 기분만 보여 주도록 ── */
+    moodRangeStats: function (state, from, to) {
+      var logs = (state && state.logs) || {};
+      var counts = {};
+      var total = 0;
+      Object.keys(logs).forEach(function (k) {
+        if (typeof from === 'string' && k < from) return;
+        if (typeof to === 'string' && k > to) return;
+        var rec = logs[k];
+        if (!rec || !rec.mood) return;
+        var v = Number(rec.mood);
+        if (!ND.moodByValue(v)) return;
+        counts[v] = (counts[v] || 0) + 1;
+        total++;
+      });
+      var rows = ND.MOODS.map(function (mo) {
+        var c = counts[mo.value] || 0;
+        return {
+          value: mo.value, label: mo.label, short: mo.short, emoji: mo.emoji, color: mo.color,
+          count: c, ratio: total ? c / total : 0
+        };
+      });
+      return {
+        from: from || null, to: to || null, total: total, counts: counts, rows: rows,
+        present: rows.filter(function (r) { return r.count > 0; })
+      };
+    },
+
     /* ── 이번 달 기분 분포 ──────────────────────────── */
     moodMonthStats: function (state, year, month) {
       var y = year === undefined ? parseKey(todayKey()).getFullYear() : year;
@@ -3198,16 +3300,19 @@
       return series.date || today;
     },
 
-    /* searchRecords(state, 검색어, 범위) → { query, key, scope, empty, total, allTotal,
+    /* searchRecords(state, 검색어, 범위, opts) → { query, key, scope, mood, empty, total, allTotal,
          counts: { diary, task, habit }, items, limit, limited }
        범위: 'all' | 'diary' | 'task' | 'habit' (모르는 값은 'all').
+       opts.mood(1~5)를 주면 그 기분이 기록된 일기만 남깁니다(기록 탭 기분 필터 + 검색어 조합, 1.25.0).
        결과는 날짜 내림차순(같은 날은 일기 → 할 일 → 습관 → 제목순)이며 최신 ND.SEARCH_LIMIT개까지만 담습니다.
        items의 각 항목: { kind, date, title, ... } — diary: { mood }, task: { via:'title'|'step'|'memo', detail, taskId, done, category, repeat, series }, habit: { habitId, repeat, category } */
-    searchRecords: function (state, rawQuery, scope) {
+    searchRecords: function (state, rawQuery, scope, opts) {
       var q = searchKeyOf(rawQuery);
       var sc = (scope === 'diary' || scope === 'task' || scope === 'habit') ? scope : 'all';
+      var moodOpt = (opts && opts.mood !== undefined && opts.mood !== null && opts.mood !== '' && opts.mood !== 'all') ? Number(opts.mood) : null;
+      if (moodOpt !== null && !ND.moodByValue(moodOpt)) moodOpt = null;
       var out = {
-        query: searchNorm(rawQuery), key: q, scope: sc, empty: !q,
+        query: searchNorm(rawQuery), key: q, scope: sc, mood: moodOpt, empty: !q,
         total: 0, allTotal: 0, counts: { diary: 0, task: 0, habit: 0 },
         items: [], limit: ND.SEARCH_LIMIT || 100, limited: 0
       };
@@ -3220,6 +3325,7 @@
         if (!searchDateOk(k)) return;
         var rec = logs[k];
         if (!rec || !rec.note) return;
+        if (moodOpt !== null && Number(rec.mood) !== moodOpt) return;
         var note = searchNorm(rec.note);
         if (!note || !searchHas(note, q)) return;
         items.push({ kind: 'diary', date: k, title: note, mood: rec.mood || null });
@@ -3240,7 +3346,7 @@
 
       var tasks = Array.isArray(state.tasks) ? state.tasks : [];
       tasks.forEach(function (t) {
-        if (!t) return;
+        if (!t || moodOpt !== null) return;
         if (t.isSeries && t.repeat) {
           var ms = matchTask(t.title, t.steps, t.memo);
           if (!ms) return;
@@ -3265,7 +3371,7 @@
       var occ = state.occurrences || {};
       Object.keys(occ).forEach(function (oid) {
         var rec = occ[oid];
-        if (!rec || rec.skipped || !rec.title) return;
+        if (!rec || rec.skipped || !rec.title || moodOpt !== null) return;
         var parts = String(oid).split('|');
         if (parts.length !== 2 || !searchDateOk(parts[1])) return;
         var series = Logic.findTask(state, parts[0]);
@@ -3282,7 +3388,7 @@
 
       var habits = Array.isArray(state.habits) ? state.habits : [];
       habits.forEach(function (h) {
-        if (!h || h.archived) return;
+        if (!h || h.archived || moodOpt !== null) return;
         var ht = searchNorm(h.title);
         if (!ht || !searchHas(ht, q)) return;
         items.push({

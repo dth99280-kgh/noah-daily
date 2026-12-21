@@ -340,13 +340,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.24.0'" in data:
-        ok('앱 버전 1.24.0')
+    if "version: '1.25.0'" in data:
+        ok('앱 버전 1.25.0')
     else:
-        bad('data.js 버전이 1.24.0이 아님')
+        bad('data.js 버전이 1.25.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.24.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.24.0-1')
+    if m and m.group(1) == 'noah-daily-v1.25.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.25.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './assets/wearables/straw.webp' in sw and '/assets/wearables/cat/' not in sw:
@@ -445,10 +445,10 @@ def static_checks():
         ok('README.md: 1.12.0·이번 달 리포트·docs 링크(변경 설명·레퍼런스) 반영')
     else:
         bad('README.md 1.12.0 반영 부족')
-    if "version: '1.24.0'" in dist and 'monthReport' in dist and 'buildMonth' in dist and 'month-cmp' in dist:
+    if "version: '1.25.0'" in dist and 'monthReport' in dist and 'buildMonth' in dist and 'month-cmp' in dist:
         ok('dist 단일 파일 1.19.0: 이번 달 리포트 로직·월간 카드·스타일 포함')
     else:
-        bad('dist 에 1.24.0 이번 달 리포트가 없음')
+        bad('dist 에 1.25.0 이번 달 리포트가 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and dkb < 3000:
@@ -1002,8 +1002,8 @@ def browser_checks():
             if dpage.evaluate("() => !!document.querySelector('.modal .share-preview img')"):
                 ready = True
                 break
-        if d['ver'] == '1.24.0' and d['link'] and d2['hasShare'] and '리포트' in d2['title'] and ready and not derr and not dfail:
-            ok('dist 단일 파일: 버전 1.24.0 · 이번 달 리포트 입구 → 모달 → 공유 카드 PNG 준비 (assets 없이) · 오류 0')
+        if d['ver'] == '1.25.0' and d['link'] and d2['hasShare'] and '리포트' in d2['title'] and ready and not derr and not dfail:
+            ok('dist 단일 파일: 버전 1.25.0 · 이번 달 리포트 입구 → 모달 → 공유 카드 PNG 준비 (assets 없이) · 오류 0')
         else:
             bad('dist 이상: %s %s ready=%s err=%s fail=%s' % (d, d2, ready, derr[:2], dfail[:2]))
         dpage.close()

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.24.0 신규 검증: 주간 리포트 총평 · 공유 카드.
+"""NOAH Daily 1.25.0 신규 검증: 주간 리포트 총평 · 공유 카드.
 
 확인 항목
-  · 정적: 버전 1.24.0 · sw 캐시 noah-daily-v1.24.0-1 · data(새 저장 필드 없음) ·
+  · 정적: 버전 1.25.0 · sw 캐시 noah-daily-v1.25.0-1 · data(새 저장 필드 없음) ·
     logic(weekPeriod·weekCompare·weekReportLine 16종 분기 · perfectDays·bestWeekday·topCategory) ·
     app(weeklyReportHtml 한 줄 총평·지난주 비교·진행 중 안내·공유 카드 버튼 · openWeekShare·modalWeekShare·ACTIONS 3종·weekshare) ·
     sharecard(weekStats·buildWeek·weekPng·weekFileName·weekSystemShare · 1080×1440) ·
-    css(1.24.0 블록 · wr-line·wr-cmp·wr-progress·wr-share-btn · keep-all · 360 이하) ·
-    docs/v1.19.0.md·docs/v1.19.0-references.md·README · dist 1.24.0/data URI 93/용량
+    css(1.25.0 블록 · wr-line·wr-cmp·wr-progress·wr-share-btn · keep-all · 360 이하) ·
+    docs/v1.19.0.md·docs/v1.19.0-references.md·README · dist 1.25.0/data URI 93/용량
   · 로직: 빈 주 · 이번 주 수치(총 완료·평균 달성률·최고 연속·완벽한 날·활발한 요일·잘 지킨 카테고리·할 일/습관 분리) ·
     지난주 비교(증감·그대로·기록 없음) · 총평 조건 분기 16종(각 문장·이모지·숫자) · 같은 데이터=같은 문장 ·
     다른 데이터=다른 문장 · 읽기 전용(상태 불변)
@@ -15,7 +15,7 @@
     강한 주/약한 주/빈 주에서 문장이 달라짐 · 공유 카드 미리보기 시트(제목·이미지 1080×1440·칩 5개·안내) ·
     PNG 저장(파일 이름 noah-daily-weekly-YYYYMMDD.png·토스트) · 기기 공유 버튼(지원 시) · 카드 SVG 구성(7일 막대·요약·총평·캐릭터/레벨·날짜 범위·지난주 비교) ·
     390/320 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 콘솔·페이지·요청 오류 0
-  · dist 단일 파일(assets 없이): 1.24.0 실행 · 주간 총평·비교·공유 카드 미리보기 · 오류 0
+  · dist 단일 파일(assets 없이): 1.25.0 실행 · 주간 총평·비교·공유 카드 미리보기 · 오류 0
 """
 import functools
 import http.server
@@ -211,13 +211,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.24.0'" in data:
-        ok('앱 버전 1.24.0')
+    if "version: '1.25.0'" in data:
+        ok('앱 버전 1.25.0')
     else:
-        bad('data.js 버전이 1.24.0이 아님')
+        bad('data.js 버전이 1.25.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.24.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.24.0-1')
+    if m and m.group(1) == 'noah-daily-v1.25.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.25.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './js/app.js' in sw and './js/logic.js' in sw and './js/sharecard.js' in sw and './css/style.css' in sw:
@@ -272,7 +272,7 @@ def static_checks():
     miss = [n for n in need_css if n not in css]
     block = css[css.find('1.19.0: 주간 리포트'):]
     if not miss and 'word-break: keep-all;' in block and '@media (max-width: 360px)' in block:
-        ok('style.css: 1.24.0 블록(wr-line·wr-cmp·wr-progress·wr-share-btn 44px · keep-all · 360 이하 보정)')
+        ok('style.css: 1.25.0 블록(wr-line·wr-cmp·wr-progress·wr-share-btn 44px · keep-all · 360 이하 보정)')
     else:
         bad('style.css 누락: %s' % ', '.join(miss))
 
@@ -290,16 +290,16 @@ def static_checks():
         ok('docs/v1.19.0-references.md: 주간 리포트·공유 카드 사례 6곳(%s) 공개 도움말 링크' % ', '.join(names))
     else:
         bad('레퍼런스 누락: %s' % ', '.join(miss))
-    if ('1.24.0' in readme and 'docs/v1.19.0.md' in readme and 'v1.19.0-references.md' in readme
+    if ('1.25.0' in readme and 'docs/v1.19.0.md' in readme and 'v1.19.0-references.md' in readme
             and '한 줄 총평' in readme and '이번 주 리포트 공유 카드' in readme and 'docs/v1.18.0.md' in readme):
-        ok('README.md: 1.24.0·주간 리포트 총평·공유 카드·docs 링크(변경 설명·레퍼런스) 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.25.0·주간 리포트 총평·공유 카드·docs 링크(변경 설명·레퍼런스) 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.24.0 반영 부족')
-    if ("version: '1.24.0'" in dist and 'weekReportLine' in dist and 'buildWeek' in dist and 'wr-line' in dist
+        bad('README.md 1.25.0 반영 부족')
+    if ("version: '1.25.0'" in dist and 'weekReportLine' in dist and 'buildWeek' in dist and 'wr-line' in dist
             and 'week-share-open' in dist and 'weekFileName' in dist and 'modalWeekShare' in dist):
         ok('dist 단일 파일 1.19.0: 주간 총평·공유 카드 코드·스타일 포함')
     else:
-        bad('dist 에 1.24.0 주간 리포트 기능이 없음')
+        bad('dist 에 1.25.0 주간 리포트 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2700 < dkb < 2900:
@@ -603,8 +603,8 @@ def browser_checks():
             ok('주간 리포트 카드 구성 순서: 요약 3칸 → 7일 차트 → 안내 줄 → 한 줄 총평 → 지난주 비교 → 진행 중 안내 → 공유 카드 버튼')
         else:
             bad('카드 구성 순서 이상: %s' % a['kids'])
-        if a['ver'] == '1.24.0':
-            ok('실행 버전 1.24.0')
+        if a['ver'] == '1.25.0':
+            ok('실행 버전 1.25.0')
         else:
             bad('실행 버전 이상: %s' % a['ver'])
 
@@ -845,13 +845,13 @@ def dist_checks():
         ready = page.evaluate("""() => ({img: !!document.querySelector('.modal .share-preview img'), title: (document.querySelector('#modal-title') || {}).textContent,
           w: (document.querySelector('.modal .share-preview img') || {}).naturalWidth, h: (document.querySelector('.modal .share-preview img') || {}).naturalHeight,
           chips: Array.from(document.querySelectorAll('.modal .share-chip')).map(x => x.textContent.trim())})""")
-        if (ver == '1.24.0' and info['line'] == '이번 주 평균 달성률 93%! 완벽에 가까운 한 주였어요.'
+        if (ver == '1.25.0' and info['line'] == '이번 주 평균 달성률 93%! 완벽에 가까운 한 주였어요.'
                 and info['cmp'] == '지난주보다 달성률 +64%p · 완료 +22개' and info['prog'] and info['btn']
                 and re.match(r'^noah-daily-weekly-\d{8}\.png$', info['file'])
                 and ready['img'] and ready['title'] == '이번 주 리포트 공유 카드'
                 and ready['w'] == 1080 and ready['h'] == 1440 and len(ready['chips']) == 5
                 and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.24.0 · 주간 총평 「평균 달성률 93%%!…」 · 지난주 비교(+64%%p/+22개) · 진행 중 안내 · 공유 카드 미리보기 1080×1440 · 파일 %s · 오류 0 (assets 없이)' % info['file'])
+            ok('dist 단일 파일: 버전 1.25.0 · 주간 총평 「평균 달성률 93%%!…」 · 지난주 비교(+64%%p/+22개) · 진행 중 안내 · 공유 카드 미리보기 1080×1440 · 파일 %s · 오류 0 (assets 없이)' % info['file'])
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / err %s %s' % (ver, info, ready, derr[:2], dfail[:2]))
         ctx.close()
@@ -869,7 +869,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.24.0 주간 리포트 총평·공유 카드 검증 통과 (%d개)' % len(checks))
+    print('1.25.0 주간 리포트 총평·공유 카드 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':
