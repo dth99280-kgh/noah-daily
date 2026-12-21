@@ -588,6 +588,7 @@
         }
       }
 
+      var logKeys = Object.keys(state.logs);
       var summary = {
         tasks: state.tasks.length,
         occurrences: Object.keys(state.occurrences).length,
@@ -597,7 +598,9 @@
         outfitPresets: state.outfitPresets.length,
         routinePacks: state.routinePacks.length,
         focusLog: state.focusLog.length,
-        logs: Object.keys(state.logs).length,
+        logs: logKeys.length,
+        moods: logKeys.filter(function (k) { return state.logs[k] && state.logs[k].mood; }).length,
+        diaries: logKeys.filter(function (k) { return state.logs[k] && state.logs[k].note; }).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
         points: state.progress.points
@@ -621,14 +624,34 @@
       };
     },
 
+    /* ── 1.23.0 백업 메타 — 상태(noah-daily.state.v1)와 별도 키에 마지막 백업 시각만 기록 ── */
+    recordBackup: function (iso) {
+      var at = (typeof iso === 'string' && iso) ? iso : new Date().toISOString();
+      var meta = { lastBackupAt: at };
+      try { rawSet(ND.APP.backupMetaKey, JSON.stringify(meta)); } catch (e) { /* ignore */ }
+      return meta;
+    },
+
+    getBackupMeta: function () {
+      var txt = rawGet(ND.APP.backupMetaKey);
+      if (!txt) return null;
+      try {
+        var o = JSON.parse(txt);
+        if (!isObj(o) || typeof o.lastBackupAt !== 'string') return null;
+        if (isNaN(Date.parse(o.lastBackupAt))) return null;
+        return { lastBackupAt: o.lastBackupAt };
+      } catch (e) { return null; }
+    },
+
     /* ── 백업 내보내기 ────────────────────────────────── */
     exportJSON: function (state) {
+      var exportedAt = new Date().toISOString();
       var payload = {
         app: ND.APP.name,
         schemaVersion: ND.APP.schemaVersion,
         appVersion: ND.APP.version,
         format: ND.APP.backupFormat,
-        exportedAt: new Date().toISOString(),
+        exportedAt: exportedAt,
         summary: {
           tasks: state.tasks.length,
           habits: state.habits.length,
@@ -644,22 +667,41 @@
       var d = new Date();
       var pad = function (n) { return (n < 10 ? '0' : '') + n; };
       var name = 'noah-daily-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
-      return { filename: name, text: JSON.stringify(payload, null, 2) };
+      /* 1.23.0: 마지막 백업 시각을 별도 메타 키에 기록 (state·schemaVersion 2 는 그대로) */
+      Storage.recordBackup(exportedAt);
+      return { filename: name, text: JSON.stringify(payload, null, 2), exportedAt: exportedAt };
     },
 
-    /* 파일 내용 → 검증된 상태 */
+    /* 파일 내용 → 검증된 상태 (+ 1.23.0: 백업 파일 메타 — 저장 시각·앱 버전) */
     parseBackup: function (text) {
       if (typeof text !== 'string' || !text.trim()) {
-        return { ok: false, errors: ['파일이 비어 있어요.'] };
+        return { ok: false, errors: ['파일이 비어 있어요. NOAH Daily에서 내보낸 JSON 파일을 골라 주세요.'], warnings: [], state: null, summary: null };
       }
       var raw;
       try { raw = JSON.parse(text); }
-      catch (e) { return { ok: false, errors: ['JSON 형식이 아니에요. NOAH Daily에서 내보낸 파일인지 확인해 주세요.'] }; }
+      catch (e) { return { ok: false, errors: ['JSON 형식이 아니에요. 깨졌거나 NOAH Daily 백업 파일이 아닐 수 있어요.'], warnings: [], state: null, summary: null }; }
       var body = isObj(raw) && isObj(raw.data) ? raw.data : raw;
       if (isObj(raw) && raw.app && raw.app !== ND.APP.name) {
-        return { ok: false, errors: ['다른 앱의 백업 파일이에요.'] };
+        return { ok: false, errors: ['다른 앱의 백업 파일이에요. NOAH Daily에서 내보낸 파일을 골라 주세요.'], warnings: [], state: null, summary: null };
       }
-      return Storage.validate(body);
+      /* 1.23.0: data가 있는데 객체가 아니면 백업 파일 형식이 깨진 것 — 빈 상태로 통과시키지 않고 차단 */
+      if (isObj(raw) && Object.prototype.hasOwnProperty.call(raw, 'data') && !isObj(raw.data)) {
+        return { ok: false, errors: ['백업 파일의 data 형식이 올바르지 않아요. NOAH Daily에서 내보낸 파일인지 확인해 주세요.'], warnings: [], state: null, summary: null };
+      }
+      var out = Storage.validate(body);
+      if (out && out.ok) {
+        var exportedAt = (isObj(raw) && typeof raw.exportedAt === 'string' && !isNaN(Date.parse(raw.exportedAt))) ? raw.exportedAt : null;
+        var updatedAt = (isObj(body) && typeof body.updatedAt === 'string' && !isNaN(Date.parse(body.updatedAt))) ? body.updatedAt : null;
+        out.meta = {
+          app: (isObj(raw) && typeof raw.app === 'string') ? raw.app : null,
+          appVersion: (isObj(raw) && typeof raw.appVersion === 'string') ? raw.appVersion : null,
+          schemaVersion: (isObj(raw) && typeof raw.schemaVersion === 'number') ? raw.schemaVersion : null,
+          exportedAt: exportedAt,
+          updatedAt: updatedAt,
+          savedAt: exportedAt || updatedAt || null
+        };
+      }
+      return out;
     },
 
     /* 복원 전 현재 상태를 되돌림 지점으로 보관 */
@@ -696,6 +738,7 @@
       if (!keepBackup) {
         rawRemove(ND.APP.backupKey);
         rawRemove(ND.APP.backupKey + '.manual');
+        rawRemove(ND.APP.backupMetaKey);
       }
       memoryStore = {};
       return true;

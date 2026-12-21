@@ -11,10 +11,11 @@
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.22.0',
+    version: '1.23.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
+    backupMetaKey: 'noah-daily.backup-meta.v1',
     tmpKey: 'noah-daily.state.tmp',
     backupTag: 'noah-daily-backup',
     backupFormat: 1

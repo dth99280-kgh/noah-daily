@@ -84,6 +84,14 @@
   }
   function pct(v) { return Math.round((v || 0) * 100); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  /* 1.23.0: 백업 시각 표시 — YYYY.MM.DD HH:MM (기기 현지 시간) */
+  function fmtBackupTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
 
   function toast(msg, opts) {
     opts = opts || {};
@@ -3604,9 +3612,13 @@
       '<div class="setting-row__desc">' + (state.goals && state.goals.length ? state.goals.length + '개 세웠어요' : '새해 목표를 최대 ' + ND.GOAL_LIMIT + '개까지') + '</div></div>' + icon('right') + '</div>' +
       '</div>';
 
+    var bmeta = St.getBackupMeta();
+    var lastBackupAt = bmeta ? fmtBackupTime(bmeta.lastBackupAt) : '';
+    var lastBackupText = lastBackupAt ? '마지막 백업 · ' + lastBackupAt : '아직 백업한 적 없어요';
     body += '<div class="setting-group"><div class="setting-group__title">데이터</div>' +
       '<div class="setting-row setting-row--tap" data-act="data-export"><div><div class="setting-row__label">백업 내보내기</div>' +
-      '<div class="setting-row__desc">JSON 파일로 저장 (할 일·습관·기록·꾸미기 포함)</div></div>' + icon('download') + '</div>' +
+      '<div class="setting-row__desc">JSON 파일로 저장 (할 일·습관·기록·꾸미기 포함)</div>' +
+      '<div class="backup-last" id="backup-last">' + lastBackupText + '</div></div>' + icon('download') + '</div>' +
       '<div class="setting-row setting-row--tap" data-act="data-import"><div><div class="setting-row__label">백업 불러오기</div>' +
       '<div class="setting-row__desc">복원 전에 데이터를 검사하고 기존 데이터를 보관해요</div></div>' + icon('upload') + '</div>' +
       '<div class="setting-row"><div><div class="setting-row__label">저장 공간</div><div class="setting-row__desc">약 ' + storageKB + 'KB 사용 중 · ' + (St.memoryOnly ? '임시 저장 모드' : '이 기기에 저장됨') + '</div></div></div>' +
@@ -3845,40 +3857,58 @@
     return modalShell({ title: esc(d.title || '확인'), body: body, foot: foot, center: true });
   }
 
-  /* ── 백업/복원 ───────────────────────────────────────── */
+  /* ── 백업/복원 (1.23.0: 미리보기 확인 시트 → 「덮어쓰기」/「취소」) ── */
   function modalImport() {
     var res = ui.pendingImport;
     var body = '';
+    var foot = '';
+    var title = '백업 불러오기';
+    var sub = '';
     if (!res) {
       body = '<p class="text-sm text-soft">NOAH Daily에서 내보낸 JSON 파일을 선택해 주세요.</p>' +
-        '<button class="btn btn--soft btn--block mt-12" type="button" data-act="data-import-pick">파일 선택</button>';
+        '<p class="field__hint mt-8">파일을 고르면 바로 덮어쓰지 않고, 파일 안에 담긴 내용을 먼저 보여 드려요.</p>' +
+        '<button class="btn btn--soft btn--block mt-12" type="button" data-act="data-import-pick" data-autofocus>파일 선택</button>';
+      foot = '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>';
     } else if (!res.ok) {
-      body = '<div class="prose"><p style="color:var(--danger);font-weight:800">이 파일은 복원할 수 없어요.</p>' +
-        '<ul>' + res.errors.map(function (er) { return '<li>' + esc(er) + '</li>'; }).join('') + '</ul>' +
-        '<p>기존 데이터는 그대로 두었어요.</p></div>' +
-        '<button class="btn btn--ghost btn--block mt-8" type="button" data-act="data-import-pick">다른 파일 선택</button>';
+      body = '<div class="import-preview import-preview--error" id="import-error">' +
+        (res.fileName ? '<p class="import-preview__file">' + icon('note', 'ic--sm') + ' ' + esc(res.fileName) + '</p>' : '') +
+        '<p class="import-preview__error-title">이 파일은 복원할 수 없어요.</p>' +
+        '<ul class="import-preview__errors">' + (res.errors || []).map(function (er) { return '<li>' + esc(er) + '</li>'; }).join('') + '</ul>' +
+        '<p class="import-preview__safe">기존 데이터는 그대로 두었어요. 다른 파일을 골라 다시 시도해 주세요.</p>' +
+        '</div>' +
+        '<button class="btn btn--ghost btn--block mt-12" type="button" data-act="data-import-pick">다른 파일 선택</button>';
+      foot = '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>';
     } else {
-      var s = res.summary;
-      body = '<p class="text-sm text-soft">아래 데이터를 이 기기로 복원할게요.</p>' +
-        '<div class="card card--pad mt-12 stack stack--sm">' +
-        '<div class="row row--between"><span class="text-sm text-mute">할 일</span><span class="strong">' + s.tasks + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">반복 회차 기록</span><span class="strong">' + s.occurrences + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">습관</span><span class="strong">' + s.habits + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">목표</span><span class="strong">' + (s.goals || 0) + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">방·코디 프리셋</span><span class="strong">' + (s.roomPresets || 0) + ' / ' + (s.outfitPresets || 0) + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">내 루틴 팩</span><span class="strong">' + (s.routinePacks || 0) + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">기분·일기</span><span class="strong">' + s.logs + '일</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">레벨 / 별</span><span class="strong">Lv.' + s.level + ' · ' + s.points + '</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">아이템</span><span class="strong">' + s.owned + '개</span></div>' +
+      title = '백업 미리보기';
+      sub = '덮어쓰기 전에 내용을 확인해 주세요';
+      var s = res.summary || {};
+      var meta = res.meta || {};
+      var saved = fmtBackupTime(meta.savedAt);
+      var rows = [
+        ['저장 시각', '<span id="import-saved-at">' + (saved || '알 수 없음') + '</span>' + (meta.appVersion ? ' <small class="import-ver">v' + esc(meta.appVersion) + '</small>' : '')],
+        ['할 일', s.tasks + '개'],
+        ['습관', s.habits + '개'],
+        ['일기', (s.diaries != null ? s.diaries : s.logs) + '편 · 기분 ' + (s.moods != null ? s.moods : 0) + '일'],
+        ['목표', (s.goals || 0) + '개'],
+        ['레벨 / 별', 'Lv.' + s.level + ' · ' + num(s.points) + '개'],
+        ['집중 기록', (s.focusLog || 0) + '개'],
+        ['내 루틴 팩', (s.routinePacks || 0) + '개'],
+        ['방·코디 프리셋', (s.roomPresets || 0) + ' / ' + (s.outfitPresets || 0) + '개'],
+        ['반복 회차 기록', (s.occurrences || 0) + '개'],
+        ['아이템', (s.owned || 0) + '개']
+      ];
+      body = '<p class="text-sm text-soft">아래 내용으로 이 기기의 기록을 덮어쓸게요.</p>' +
+        (res.fileName ? '<p class="import-preview__file">' + icon('note', 'ic--sm') + ' ' + esc(res.fileName) + '</p>' : '') +
+        '<div class="card card--pad mt-12 stack stack--sm" id="import-preview">' +
+        rows.map(function (r) { return '<div class="row row--between"><span class="text-sm text-mute">' + r[0] + '</span><span class="strong">' + r[1] + '</span></div>'; }).join('') +
         '</div>' +
         (res.warnings && res.warnings.length ? '<div class="prose mt-12"><p class="text-sm" style="color:var(--warn)">참고</p><ul>' +
           res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
-        '<p class="field__hint mt-12">복원 직전의 데이터는 백업본으로 보관돼요. 문제가 생기면 되돌릴 수 있어요.</p>';
+        '<p class="field__hint mt-12">덮어쓰기 전 데이터는 되돌림용으로 보관돼요. 문제가 생기면 되돌릴 수 있어요.</p>';
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+        '<button class="btn btn--primary" type="button" data-act="import-apply" id="import-apply-btn">덮어쓰기</button>';
     }
-    var foot = res && res.ok
-      ? '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button><button class="btn btn--primary" type="button" data-act="import-apply">복원</button>'
-      : '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>';
-    return modalShell({ title: '백업 불러오기', body: body, foot: foot });
+    return modalShell({ title: title, sub: sub, body: body, foot: foot });
   }
 
   function modalReset() {
@@ -5319,8 +5349,13 @@
     'data-export': function () {
       var out = St.exportJSON(state);
       var ok = St.download(out.filename, out.text);
-      if (ok) toast('백업 파일을 내려받았어요', { tone: 'good', icon: '💾' });
-      else toast('다운로드를 시작하지 못했어요. 브라우저 설정을 확인해 주세요.', { tone: 'danger', icon: '⚠️' });
+      if (ok) {
+        /* 1.23.0: 마지막 백업 시각이 설정 화면에 바로 보이도록 다시 그립니다 */
+        if (ui.modal && ui.modal.type === 'settings') renderModalKeepScroll('[data-act="data-export"]');
+        toast('백업 파일을 내려받았어요', { tone: 'good', icon: '💾' });
+      } else {
+        toast('다운로드를 시작하지 못했어요. 브라우저 설정을 확인해 주세요.', { tone: 'danger', icon: '⚠️' });
+      }
     },
     'data-import': function () {
       ui.pendingImport = null;
@@ -5693,6 +5728,7 @@
         var reader = new FileReader();
         reader.onload = function () {
           var res = St.parseBackup(String(reader.result || ''));
+          res.fileName = file.name;
           ui.pendingImport = res;
           ui.modal = { type: 'import', data: {} };
           renderModal();

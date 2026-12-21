@@ -51,11 +51,11 @@ html[data-mode="dark"] {
   --surface: #2A2426;
   --surface-2: #322B2D;
   --surface-3: #3A3234;
-  --line: #3D3335;
-  --line-strong: #4B3E40;
+  --line: #9C948D;
+  --line-strong: #A39B94;
   --text: #F5EBE4;
   --text-soft: #CFBDB2;
-  --text-mute: #9C8A81;
+  --text-mute: #B2A097;
   --brand: #F0A891;
   --brand-strong: #F5BCA9;
   --brand-soft: rgba(240, 168, 145, 0.18);
@@ -4717,4 +4717,147 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
   .gd-block { padding: 10px 9px 9px; }
   .gd-habit { padding: 9px 26px 9px 9px; }
   .gd-habit__stats { font-size: 10px; gap: 2px 5px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   1.23.0 — 다크 모드 대비 보정 (라이트 모드는 기존 색 그대로)
+   · 기본 토큰: 다크 --text-mute · --line · --line-strong 를 4.5:1 이상으로
+   · 흐리게(opacity) 처리하던 잠금·비활성·빈 값 글자는 다크에서 읽히게 조정
+   · 테두리 있는 버튼·배지·칩의 옅은 테두리(--brand-soft)는 다크에서 브랜드색으로
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 달력 — 이번 달 밖 날짜: 투명도 대신 흐린 글자색으로 */
+html[data-mode="dark"] .cal-cell.is-out { opacity: 1; }
+html[data-mode="dark"] .cal-cell.is-out .cal-cell__day { color: var(--text-mute); }
+html[data-mode="dark"] .cal-cell.is-out .cal-cell__dots { opacity: 0.5; }
+
+/* 비활성 버튼 — 흰/검 판독 어려운 opacity 대신 회색 면 + 또렷한 글자 */
+html[data-mode="dark"] .btn[disabled] {
+  opacity: 1;
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text-mute);
+  box-shadow: none;
+}
+html[data-mode="dark"] .task-step-move:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  border-color: var(--line);
+  border-style: dashed;
+  color: var(--text-mute);
+}
+html[data-mode="dark"] .task-step-add__btn.is-off,
+html[data-mode="dark"] .pack-add-item.is-off { opacity: 0.78; }
+
+/* 잠금·빈 값·흐린 배지 — 카드 전체 opacity 대신 그림만 흐리게, 글자는 읽히게 */
+html[data-mode="dark"] .ach.is-locked { opacity: 1; filter: none; }
+html[data-mode="dark"] .ach.is-locked .ach__icon { opacity: 0.55; filter: grayscale(0.6); }
+html[data-mode="dark"] .ach.is-locked .ach__name { color: var(--text-mute); }
+html[data-mode="dark"] .ach-row.is-locked { opacity: 1; }
+html[data-mode="dark"] .ach-row.is-locked .ach-row__icon { opacity: 0.55; filter: grayscale(0.6); }
+html[data-mode="dark"] .ach-row.is-locked .ach-row__name { color: var(--text-mute); }
+html[data-mode="dark"] .item-card.is-locked { opacity: 1; }
+html[data-mode="dark"] .item-card.is-locked .item-card__art { opacity: 0.55; }
+html[data-mode="dark"] .shop-item.is-locked { opacity: 1; }
+html[data-mode="dark"] .shop-item.is-locked .shop-item__art { opacity: 0.55; }
+html[data-mode="dark"] .mood-dist__row.is-zero { opacity: 0.88; }
+html[data-mode="dark"] .wr-badge { opacity: 1; }
+html[data-mode="dark"] .hd-wd__cell.is-off { opacity: 1; }
+html[data-mode="dark"] .task-row.is-done .task-steps-chip { opacity: 1; }
+
+/* 버튼·배지·칩의 옅은 테두리 — 다크에서 브랜드색 테두리로 경계를 살림 */
+html[data-mode="dark"] .task-steps-chip:not(.is-all) { border-color: var(--brand-strong); }
+html[data-mode="dark"] .day-chip.is-mood,
+html[data-mode="dark"] .day-chip--rate:not([data-heat="0"]),
+html[data-mode="dark"] .gd-tag--dday:not(.is-done):not(.is-over):not(.is-today),
+html[data-mode="dark"] .search-chip--habit,
+html[data-mode="dark"] .month-link,
+html[data-mode="dark"] .month-cmp:not(.is-none),
+html[data-mode="dark"] .wr-badge.is-on,
+html[data-mode="dark"] .wr-line,
+html[data-mode="dark"] .my-pack.is-done .my-pack__hit,
+html[data-mode="dark"] .pack-btn.is-done,
+html[data-mode="dark"] .hd-today.is-todo,
+html[data-mode="dark"] .hd-wd__cell:not(.is-off):not(.is-none),
+html[data-mode="dark"] .hd-recent__item.is-done,
+html[data-mode="dark"] .gd-status.is-active,
+html[data-mode="dark"] .gd-task.is-done,
+html[data-mode="dark"] .gd-empty:not(.gd-empty--sm),
+html[data-mode="dark"] .hd-empty:not(.hd-empty--sm),
+html[data-mode="dark"] .focus__taskname { border-color: var(--brand); }
+
+/* 글자 대비가 낮던 개별 색 */
+html[data-mode="dark"] .tpl-chip.is-on .tpl-chip__desc { color: var(--good); }
+html[data-mode="dark"] .btn--danger { color: #2A1414; }
+html[data-mode="dark"] .habit-chip.is-done .habit-chip__check { color: #173A2E; }
+html[data-mode="dark"] .habit-chip.is-done .habit-chip__days { border-color: var(--good); }
+
+/* ── 1.23.0: 백업 미리보기 · 마지막 백업 시각 ─────────────────────── */
+.backup-last {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.import-preview__file {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.import-preview__file .ic { flex: 0 0 auto; }
+.import-preview__error-title {
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--danger);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.import-preview__errors {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+}
+.import-preview__errors li {
+  position: relative;
+  padding-left: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.55;
+  color: var(--text-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.import-preview__errors li::before {
+  content: '·';
+  position: absolute;
+  left: 2px;
+  color: var(--text-mute);
+  font-weight: 800;
+}
+.import-preview__safe {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--text-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.import-ver {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-soft);
+  white-space: nowrap;
 }

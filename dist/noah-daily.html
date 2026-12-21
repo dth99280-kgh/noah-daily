@@ -68,11 +68,11 @@ html[data-mode="dark"] {
   --surface: #2A2426;
   --surface-2: #322B2D;
   --surface-3: #3A3234;
-  --line: #3D3335;
-  --line-strong: #4B3E40;
+  --line: #9C948D;
+  --line-strong: #A39B94;
   --text: #F5EBE4;
   --text-soft: #CFBDB2;
-  --text-mute: #9C8A81;
+  --text-mute: #B2A097;
   --brand: #F0A891;
   --brand-strong: #F5BCA9;
   --brand-soft: rgba(240, 168, 145, 0.18);
@@ -4736,6 +4736,149 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
   .gd-habit__stats { font-size: 10px; gap: 2px 5px; }
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   1.23.0 — 다크 모드 대비 보정 (라이트 모드는 기존 색 그대로)
+   · 기본 토큰: 다크 --text-mute · --line · --line-strong 를 4.5:1 이상으로
+   · 흐리게(opacity) 처리하던 잠금·비활성·빈 값 글자는 다크에서 읽히게 조정
+   · 테두리 있는 버튼·배지·칩의 옅은 테두리(--brand-soft)는 다크에서 브랜드색으로
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 달력 — 이번 달 밖 날짜: 투명도 대신 흐린 글자색으로 */
+html[data-mode="dark"] .cal-cell.is-out { opacity: 1; }
+html[data-mode="dark"] .cal-cell.is-out .cal-cell__day { color: var(--text-mute); }
+html[data-mode="dark"] .cal-cell.is-out .cal-cell__dots { opacity: 0.5; }
+
+/* 비활성 버튼 — 흰/검 판독 어려운 opacity 대신 회색 면 + 또렷한 글자 */
+html[data-mode="dark"] .btn[disabled] {
+  opacity: 1;
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--text-mute);
+  box-shadow: none;
+}
+html[data-mode="dark"] .task-step-move:disabled {
+  opacity: 1;
+  background: var(--surface-2);
+  border-color: var(--line);
+  border-style: dashed;
+  color: var(--text-mute);
+}
+html[data-mode="dark"] .task-step-add__btn.is-off,
+html[data-mode="dark"] .pack-add-item.is-off { opacity: 0.78; }
+
+/* 잠금·빈 값·흐린 배지 — 카드 전체 opacity 대신 그림만 흐리게, 글자는 읽히게 */
+html[data-mode="dark"] .ach.is-locked { opacity: 1; filter: none; }
+html[data-mode="dark"] .ach.is-locked .ach__icon { opacity: 0.55; filter: grayscale(0.6); }
+html[data-mode="dark"] .ach.is-locked .ach__name { color: var(--text-mute); }
+html[data-mode="dark"] .ach-row.is-locked { opacity: 1; }
+html[data-mode="dark"] .ach-row.is-locked .ach-row__icon { opacity: 0.55; filter: grayscale(0.6); }
+html[data-mode="dark"] .ach-row.is-locked .ach-row__name { color: var(--text-mute); }
+html[data-mode="dark"] .item-card.is-locked { opacity: 1; }
+html[data-mode="dark"] .item-card.is-locked .item-card__art { opacity: 0.55; }
+html[data-mode="dark"] .shop-item.is-locked { opacity: 1; }
+html[data-mode="dark"] .shop-item.is-locked .shop-item__art { opacity: 0.55; }
+html[data-mode="dark"] .mood-dist__row.is-zero { opacity: 0.88; }
+html[data-mode="dark"] .wr-badge { opacity: 1; }
+html[data-mode="dark"] .hd-wd__cell.is-off { opacity: 1; }
+html[data-mode="dark"] .task-row.is-done .task-steps-chip { opacity: 1; }
+
+/* 버튼·배지·칩의 옅은 테두리 — 다크에서 브랜드색 테두리로 경계를 살림 */
+html[data-mode="dark"] .task-steps-chip:not(.is-all) { border-color: var(--brand-strong); }
+html[data-mode="dark"] .day-chip.is-mood,
+html[data-mode="dark"] .day-chip--rate:not([data-heat="0"]),
+html[data-mode="dark"] .gd-tag--dday:not(.is-done):not(.is-over):not(.is-today),
+html[data-mode="dark"] .search-chip--habit,
+html[data-mode="dark"] .month-link,
+html[data-mode="dark"] .month-cmp:not(.is-none),
+html[data-mode="dark"] .wr-badge.is-on,
+html[data-mode="dark"] .wr-line,
+html[data-mode="dark"] .my-pack.is-done .my-pack__hit,
+html[data-mode="dark"] .pack-btn.is-done,
+html[data-mode="dark"] .hd-today.is-todo,
+html[data-mode="dark"] .hd-wd__cell:not(.is-off):not(.is-none),
+html[data-mode="dark"] .hd-recent__item.is-done,
+html[data-mode="dark"] .gd-status.is-active,
+html[data-mode="dark"] .gd-task.is-done,
+html[data-mode="dark"] .gd-empty:not(.gd-empty--sm),
+html[data-mode="dark"] .hd-empty:not(.hd-empty--sm),
+html[data-mode="dark"] .focus__taskname { border-color: var(--brand); }
+
+/* 글자 대비가 낮던 개별 색 */
+html[data-mode="dark"] .tpl-chip.is-on .tpl-chip__desc { color: var(--good); }
+html[data-mode="dark"] .btn--danger { color: #2A1414; }
+html[data-mode="dark"] .habit-chip.is-done .habit-chip__check { color: #173A2E; }
+html[data-mode="dark"] .habit-chip.is-done .habit-chip__days { border-color: var(--good); }
+
+/* ── 1.23.0: 백업 미리보기 · 마지막 백업 시각 ─────────────────────── */
+.backup-last {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.import-preview__file {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-soft);
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.import-preview__file .ic { flex: 0 0 auto; }
+.import-preview__error-title {
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--danger);
+  word-break: keep-all;
+  text-wrap: balance;
+}
+.import-preview__errors {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+}
+.import-preview__errors li {
+  position: relative;
+  padding-left: 12px;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.55;
+  color: var(--text-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.import-preview__errors li::before {
+  content: '·';
+  position: absolute;
+  left: 2px;
+  color: var(--text-mute);
+  font-weight: 800;
+}
+.import-preview__safe {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--text-soft);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.import-ver {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
 </style>
 </head>
 <body>
@@ -4845,10 +4988,11 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.22.0',
+    version: '1.23.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',
+    backupMetaKey: 'noah-daily.backup-meta.v1',
     tmpKey: 'noah-daily.state.tmp',
     backupTag: 'noah-daily-backup',
     backupFormat: 1
@@ -6210,6 +6354,7 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
         }
       }
 
+      var logKeys = Object.keys(state.logs);
       var summary = {
         tasks: state.tasks.length,
         occurrences: Object.keys(state.occurrences).length,
@@ -6219,7 +6364,9 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
         outfitPresets: state.outfitPresets.length,
         routinePacks: state.routinePacks.length,
         focusLog: state.focusLog.length,
-        logs: Object.keys(state.logs).length,
+        logs: logKeys.length,
+        moods: logKeys.filter(function (k) { return state.logs[k] && state.logs[k].mood; }).length,
+        diaries: logKeys.filter(function (k) { return state.logs[k] && state.logs[k].note; }).length,
         owned: state.inventory.owned.length,
         level: ND.levelInfo(state.progress.xp).level,
         points: state.progress.points
@@ -6243,14 +6390,34 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
       };
     },
 
+    /* ── 1.23.0 백업 메타 — 상태(noah-daily.state.v1)와 별도 키에 마지막 백업 시각만 기록 ── */
+    recordBackup: function (iso) {
+      var at = (typeof iso === 'string' && iso) ? iso : new Date().toISOString();
+      var meta = { lastBackupAt: at };
+      try { rawSet(ND.APP.backupMetaKey, JSON.stringify(meta)); } catch (e) { /* ignore */ }
+      return meta;
+    },
+
+    getBackupMeta: function () {
+      var txt = rawGet(ND.APP.backupMetaKey);
+      if (!txt) return null;
+      try {
+        var o = JSON.parse(txt);
+        if (!isObj(o) || typeof o.lastBackupAt !== 'string') return null;
+        if (isNaN(Date.parse(o.lastBackupAt))) return null;
+        return { lastBackupAt: o.lastBackupAt };
+      } catch (e) { return null; }
+    },
+
     /* ── 백업 내보내기 ────────────────────────────────── */
     exportJSON: function (state) {
+      var exportedAt = new Date().toISOString();
       var payload = {
         app: ND.APP.name,
         schemaVersion: ND.APP.schemaVersion,
         appVersion: ND.APP.version,
         format: ND.APP.backupFormat,
-        exportedAt: new Date().toISOString(),
+        exportedAt: exportedAt,
         summary: {
           tasks: state.tasks.length,
           habits: state.habits.length,
@@ -6266,22 +6433,41 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
       var d = new Date();
       var pad = function (n) { return (n < 10 ? '0' : '') + n; };
       var name = 'noah-daily-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
-      return { filename: name, text: JSON.stringify(payload, null, 2) };
+      /* 1.23.0: 마지막 백업 시각을 별도 메타 키에 기록 (state·schemaVersion 2 는 그대로) */
+      Storage.recordBackup(exportedAt);
+      return { filename: name, text: JSON.stringify(payload, null, 2), exportedAt: exportedAt };
     },
 
-    /* 파일 내용 → 검증된 상태 */
+    /* 파일 내용 → 검증된 상태 (+ 1.23.0: 백업 파일 메타 — 저장 시각·앱 버전) */
     parseBackup: function (text) {
       if (typeof text !== 'string' || !text.trim()) {
-        return { ok: false, errors: ['파일이 비어 있어요.'] };
+        return { ok: false, errors: ['파일이 비어 있어요. NOAH Daily에서 내보낸 JSON 파일을 골라 주세요.'], warnings: [], state: null, summary: null };
       }
       var raw;
       try { raw = JSON.parse(text); }
-      catch (e) { return { ok: false, errors: ['JSON 형식이 아니에요. NOAH Daily에서 내보낸 파일인지 확인해 주세요.'] }; }
+      catch (e) { return { ok: false, errors: ['JSON 형식이 아니에요. 깨졌거나 NOAH Daily 백업 파일이 아닐 수 있어요.'], warnings: [], state: null, summary: null }; }
       var body = isObj(raw) && isObj(raw.data) ? raw.data : raw;
       if (isObj(raw) && raw.app && raw.app !== ND.APP.name) {
-        return { ok: false, errors: ['다른 앱의 백업 파일이에요.'] };
+        return { ok: false, errors: ['다른 앱의 백업 파일이에요. NOAH Daily에서 내보낸 파일을 골라 주세요.'], warnings: [], state: null, summary: null };
       }
-      return Storage.validate(body);
+      /* 1.23.0: data가 있는데 객체가 아니면 백업 파일 형식이 깨진 것 — 빈 상태로 통과시키지 않고 차단 */
+      if (isObj(raw) && Object.prototype.hasOwnProperty.call(raw, 'data') && !isObj(raw.data)) {
+        return { ok: false, errors: ['백업 파일의 data 형식이 올바르지 않아요. NOAH Daily에서 내보낸 파일인지 확인해 주세요.'], warnings: [], state: null, summary: null };
+      }
+      var out = Storage.validate(body);
+      if (out && out.ok) {
+        var exportedAt = (isObj(raw) && typeof raw.exportedAt === 'string' && !isNaN(Date.parse(raw.exportedAt))) ? raw.exportedAt : null;
+        var updatedAt = (isObj(body) && typeof body.updatedAt === 'string' && !isNaN(Date.parse(body.updatedAt))) ? body.updatedAt : null;
+        out.meta = {
+          app: (isObj(raw) && typeof raw.app === 'string') ? raw.app : null,
+          appVersion: (isObj(raw) && typeof raw.appVersion === 'string') ? raw.appVersion : null,
+          schemaVersion: (isObj(raw) && typeof raw.schemaVersion === 'number') ? raw.schemaVersion : null,
+          exportedAt: exportedAt,
+          updatedAt: updatedAt,
+          savedAt: exportedAt || updatedAt || null
+        };
+      }
+      return out;
     },
 
     /* 복원 전 현재 상태를 되돌림 지점으로 보관 */
@@ -6318,6 +6504,7 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
       if (!keepBackup) {
         rawRemove(ND.APP.backupKey);
         rawRemove(ND.APP.backupKey + '.manual');
+        rawRemove(ND.APP.backupMetaKey);
       }
       memoryStore = {};
       return true;
@@ -12523,6 +12710,14 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
   }
   function pct(v) { return Math.round((v || 0) * 100); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  /* 1.23.0: 백업 시각 표시 — YYYY.MM.DD HH:MM (기기 현지 시간) */
+  function fmtBackupTime(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
 
   function toast(msg, opts) {
     opts = opts || {};
@@ -16043,9 +16238,13 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
       '<div class="setting-row__desc">' + (state.goals && state.goals.length ? state.goals.length + '개 세웠어요' : '새해 목표를 최대 ' + ND.GOAL_LIMIT + '개까지') + '</div></div>' + icon('right') + '</div>' +
       '</div>';
 
+    var bmeta = St.getBackupMeta();
+    var lastBackupAt = bmeta ? fmtBackupTime(bmeta.lastBackupAt) : '';
+    var lastBackupText = lastBackupAt ? '마지막 백업 · ' + lastBackupAt : '아직 백업한 적 없어요';
     body += '<div class="setting-group"><div class="setting-group__title">데이터</div>' +
       '<div class="setting-row setting-row--tap" data-act="data-export"><div><div class="setting-row__label">백업 내보내기</div>' +
-      '<div class="setting-row__desc">JSON 파일로 저장 (할 일·습관·기록·꾸미기 포함)</div></div>' + icon('download') + '</div>' +
+      '<div class="setting-row__desc">JSON 파일로 저장 (할 일·습관·기록·꾸미기 포함)</div>' +
+      '<div class="backup-last" id="backup-last">' + lastBackupText + '</div></div>' + icon('download') + '</div>' +
       '<div class="setting-row setting-row--tap" data-act="data-import"><div><div class="setting-row__label">백업 불러오기</div>' +
       '<div class="setting-row__desc">복원 전에 데이터를 검사하고 기존 데이터를 보관해요</div></div>' + icon('upload') + '</div>' +
       '<div class="setting-row"><div><div class="setting-row__label">저장 공간</div><div class="setting-row__desc">약 ' + storageKB + 'KB 사용 중 · ' + (St.memoryOnly ? '임시 저장 모드' : '이 기기에 저장됨') + '</div></div></div>' +
@@ -16284,40 +16483,58 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
     return modalShell({ title: esc(d.title || '확인'), body: body, foot: foot, center: true });
   }
 
-  /* ── 백업/복원 ───────────────────────────────────────── */
+  /* ── 백업/복원 (1.23.0: 미리보기 확인 시트 → 「덮어쓰기」/「취소」) ── */
   function modalImport() {
     var res = ui.pendingImport;
     var body = '';
+    var foot = '';
+    var title = '백업 불러오기';
+    var sub = '';
     if (!res) {
       body = '<p class="text-sm text-soft">NOAH Daily에서 내보낸 JSON 파일을 선택해 주세요.</p>' +
-        '<button class="btn btn--soft btn--block mt-12" type="button" data-act="data-import-pick">파일 선택</button>';
+        '<p class="field__hint mt-8">파일을 고르면 바로 덮어쓰지 않고, 파일 안에 담긴 내용을 먼저 보여 드려요.</p>' +
+        '<button class="btn btn--soft btn--block mt-12" type="button" data-act="data-import-pick" data-autofocus>파일 선택</button>';
+      foot = '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>';
     } else if (!res.ok) {
-      body = '<div class="prose"><p style="color:var(--danger);font-weight:800">이 파일은 복원할 수 없어요.</p>' +
-        '<ul>' + res.errors.map(function (er) { return '<li>' + esc(er) + '</li>'; }).join('') + '</ul>' +
-        '<p>기존 데이터는 그대로 두었어요.</p></div>' +
-        '<button class="btn btn--ghost btn--block mt-8" type="button" data-act="data-import-pick">다른 파일 선택</button>';
+      body = '<div class="import-preview import-preview--error" id="import-error">' +
+        (res.fileName ? '<p class="import-preview__file">' + icon('note', 'ic--sm') + ' ' + esc(res.fileName) + '</p>' : '') +
+        '<p class="import-preview__error-title">이 파일은 복원할 수 없어요.</p>' +
+        '<ul class="import-preview__errors">' + (res.errors || []).map(function (er) { return '<li>' + esc(er) + '</li>'; }).join('') + '</ul>' +
+        '<p class="import-preview__safe">기존 데이터는 그대로 두었어요. 다른 파일을 골라 다시 시도해 주세요.</p>' +
+        '</div>' +
+        '<button class="btn btn--ghost btn--block mt-12" type="button" data-act="data-import-pick">다른 파일 선택</button>';
+      foot = '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>';
     } else {
-      var s = res.summary;
-      body = '<p class="text-sm text-soft">아래 데이터를 이 기기로 복원할게요.</p>' +
-        '<div class="card card--pad mt-12 stack stack--sm">' +
-        '<div class="row row--between"><span class="text-sm text-mute">할 일</span><span class="strong">' + s.tasks + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">반복 회차 기록</span><span class="strong">' + s.occurrences + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">습관</span><span class="strong">' + s.habits + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">목표</span><span class="strong">' + (s.goals || 0) + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">방·코디 프리셋</span><span class="strong">' + (s.roomPresets || 0) + ' / ' + (s.outfitPresets || 0) + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">내 루틴 팩</span><span class="strong">' + (s.routinePacks || 0) + '개</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">기분·일기</span><span class="strong">' + s.logs + '일</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">레벨 / 별</span><span class="strong">Lv.' + s.level + ' · ' + s.points + '</span></div>' +
-        '<div class="row row--between"><span class="text-sm text-mute">아이템</span><span class="strong">' + s.owned + '개</span></div>' +
+      title = '백업 미리보기';
+      sub = '덮어쓰기 전에 내용을 확인해 주세요';
+      var s = res.summary || {};
+      var meta = res.meta || {};
+      var saved = fmtBackupTime(meta.savedAt);
+      var rows = [
+        ['저장 시각', '<span id="import-saved-at">' + (saved || '알 수 없음') + '</span>' + (meta.appVersion ? ' <small class="import-ver">v' + esc(meta.appVersion) + '</small>' : '')],
+        ['할 일', s.tasks + '개'],
+        ['습관', s.habits + '개'],
+        ['일기', (s.diaries != null ? s.diaries : s.logs) + '편 · 기분 ' + (s.moods != null ? s.moods : 0) + '일'],
+        ['목표', (s.goals || 0) + '개'],
+        ['레벨 / 별', 'Lv.' + s.level + ' · ' + num(s.points) + '개'],
+        ['집중 기록', (s.focusLog || 0) + '개'],
+        ['내 루틴 팩', (s.routinePacks || 0) + '개'],
+        ['방·코디 프리셋', (s.roomPresets || 0) + ' / ' + (s.outfitPresets || 0) + '개'],
+        ['반복 회차 기록', (s.occurrences || 0) + '개'],
+        ['아이템', (s.owned || 0) + '개']
+      ];
+      body = '<p class="text-sm text-soft">아래 내용으로 이 기기의 기록을 덮어쓸게요.</p>' +
+        (res.fileName ? '<p class="import-preview__file">' + icon('note', 'ic--sm') + ' ' + esc(res.fileName) + '</p>' : '') +
+        '<div class="card card--pad mt-12 stack stack--sm" id="import-preview">' +
+        rows.map(function (r) { return '<div class="row row--between"><span class="text-sm text-mute">' + r[0] + '</span><span class="strong">' + r[1] + '</span></div>'; }).join('') +
         '</div>' +
         (res.warnings && res.warnings.length ? '<div class="prose mt-12"><p class="text-sm" style="color:var(--warn)">참고</p><ul>' +
           res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
-        '<p class="field__hint mt-12">복원 직전의 데이터는 백업본으로 보관돼요. 문제가 생기면 되돌릴 수 있어요.</p>';
+        '<p class="field__hint mt-12">덮어쓰기 전 데이터는 되돌림용으로 보관돼요. 문제가 생기면 되돌릴 수 있어요.</p>';
+      foot = '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button>' +
+        '<button class="btn btn--primary" type="button" data-act="import-apply" id="import-apply-btn">덮어쓰기</button>';
     }
-    var foot = res && res.ok
-      ? '<button class="btn btn--ghost" type="button" data-act="modal-close">취소</button><button class="btn btn--primary" type="button" data-act="import-apply">복원</button>'
-      : '<button class="btn btn--ghost btn--block" type="button" data-act="modal-close">닫기</button>';
-    return modalShell({ title: '백업 불러오기', body: body, foot: foot });
+    return modalShell({ title: title, sub: sub, body: body, foot: foot });
   }
 
   function modalReset() {
@@ -17758,8 +17975,13 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
     'data-export': function () {
       var out = St.exportJSON(state);
       var ok = St.download(out.filename, out.text);
-      if (ok) toast('백업 파일을 내려받았어요', { tone: 'good', icon: '💾' });
-      else toast('다운로드를 시작하지 못했어요. 브라우저 설정을 확인해 주세요.', { tone: 'danger', icon: '⚠️' });
+      if (ok) {
+        /* 1.23.0: 마지막 백업 시각이 설정 화면에 바로 보이도록 다시 그립니다 */
+        if (ui.modal && ui.modal.type === 'settings') renderModalKeepScroll('[data-act="data-export"]');
+        toast('백업 파일을 내려받았어요', { tone: 'good', icon: '💾' });
+      } else {
+        toast('다운로드를 시작하지 못했어요. 브라우저 설정을 확인해 주세요.', { tone: 'danger', icon: '⚠️' });
+      }
     },
     'data-import': function () {
       ui.pendingImport = null;
@@ -18132,6 +18354,7 @@ html[data-mode="dark"] .gd-habit__today.is-done { color: var(--good); }
         var reader = new FileReader();
         reader.onload = function () {
           var res = St.parseBackup(String(reader.result || ''));
+          res.fileName = file.name;
           ui.pendingImport = res;
           ui.modal = { type: 'import', data: {} };
           renderModal();
