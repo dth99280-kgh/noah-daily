@@ -149,7 +149,7 @@ def http_checks():
     if ("version: '1.30.0'" in dh and 'month-mood-cal' in dh and '날짜를 누르면 그날 기록을 보거나 남길 수 있어요' in dh
             and "'일 · 기록 추가'" in dh and 'is-future' in dh and 'scroll-margin-top: 88px' in dh
             and '1.29.0: 기분 달력 날짜 칸 누르기' in dh and '1.28.0: 그 달의 기분 미니 달력' in dh):
-        ok('dist 단일 파일 라이브 1.30.0 · 빈 날 기록 추가 버튼·is-future·scroll-padding-top 포함')
+        ok('dist 단일 파일 라이브 1.30.0 · 빈 날 기록 추가 버튼·is-future·scroll-margin-top 포함')
     else:
         bad('dist 라이브 내용 이상')
 
@@ -376,9 +376,9 @@ def live_browser():
         p2.evaluate("() => { document.querySelector('#month-mood-cal button.mood-cal__cell').focus(); }")
         p2.wait_for_timeout(260)
         f320 = p2.evaluate(V10.FOCUS_JS)
-        if not f320 or f320['obscured'] or f320['top'] < f320['tbBottom'] - 0.5:
+        if not f320 or f320['obscured'] or f320['top'] < f320['tbBottom'] + 8:
             fails.append('320 초점 가림: %s' % f320)
-        p2.evaluate("() => { document.getElementById('month-mood-mini').scrollIntoView({block: 'start'}); }")
+        p2.evaluate("() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); document.getElementById('month-mood-mini').scrollIntoView({block: 'start'}); }")
         p2.wait_for_timeout(260)
         p2.screenshot(path=os.path.join(OUT, 'noah-daily-v1300-live-320.png'))
         p2.click('#month-mood-cal button.mood-cal__cell.is-empty')
