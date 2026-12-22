@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.34.0 신규 검증: 그 달의 기분 미니 달력 · 평균 기분 변화 한 줄.
+"""NOAH Daily 1.35.0 신규 검증: 그 달의 기분 미니 달력 · 평균 기분 변화 한 줄.
 
 확인 항목
-  · 정적: 버전 1.34.0 · sw 캐시 noah-daily-v1.34.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(새 저장 필드 0) ·
+  · 정적: 버전 1.35.0 · sw 캐시 noah-daily-v1.35.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(새 저장 필드 0) ·
     logic(moodMonthCompare avgDiff) · app(monthMoodCalendarHtml · monthMoodAvgRowHtml · mood-cal 격자 · role=img aria-label ·
     is-filled/is-empty/is-today · data-kind=avg · 5점 만점 · 조금/많이/비슷해요) · css(px font-size 규칙 전부 html[data-font="large"]
-    ×1.125 짝 · 1.34.0 규칙 3쌍 · 1.27.0/1.26.0/1.25.0/1.24.0 블록 유지) · docs 2개 · README · dist 1.34.0/data URI 93/2,900KB 미만
+    ×1.125 짝 · 1.35.0 규칙 3쌍 · 1.27.0/1.26.0/1.25.0/1.24.0 블록 유지) · docs 2개 · README · dist 1.35.0/data URI 93/2,900KB 미만
   · 로직: moodMonthCompare.avgDiff(단순 평균 차이 · 지난달 같은 기간 절단 · 전달/이번 달 기록 없음 → null · 해 넘김 · 상태 불변)
   · 화면(390×844):
     - 이번 달: 7열 격자(일~토 머리 · 빈칸 정렬 · 줄 수가 7의 배수) · 기분 기록일은 그 기분 색+이모지 · 기록 없는 날은 빈 칸 ·
@@ -19,7 +19,7 @@
     - 다크 모드 대비: 이번 달·지난달·기분 기록 없는 달·빈 달·글자 크게 — 글자·테두리 4.5:1 미만 0 · 달력 칸 글자 대비 ≥4.5
     - 레이아웃(390·320, 글자 크게): 탭 5개 + 기록 이번 달·지난달·빈 달 — 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 칸 겹침 0
     - 스크린샷: .tmp/v1280test/cal-390.png · cal-prev-390.png · cal-390-large.png · cal-320.png · cal-prev-320.png · cal-empty-320.png
-  · dist 단일 파일(assets 없이): 1.34.0 실행 · 달력 표시 · ‹ 지난달 달력 · 평균 기분 줄 · 오류 0
+  · dist 단일 파일(assets 없이): 1.35.0 실행 · 달력 표시 · ‹ 지난달 달력 · 평균 기분 줄 · 오류 0
 """
 import functools
 import http.server
@@ -431,8 +431,9 @@ def verify_calendar(r, sd, tag):
         errs.append('칸 안 글자 겹침 %s' % cal['overlapCells'][:4])
     if cal['outsideCells']:
         errs.append('칸 밖 글자 %s' % cal['outsideCells'][:4])
-    if cal['maxWHdiff'] > 1.5:
-        errs.append('정사각형 아님 (최대 차 %.1f)' % cal['maxWHdiff'])
+    # 1.35.0: 좁은 화면(≤385px)은 7열 폭(≈35px)이 44px 미만이라 높이만 44px로 올린 세로 칸 — 정사각형(390+) 또는 높이 44px 세로 칸 허용
+    if not all(abs(c['w'] - c['h']) <= 1.5 or (abs(c['h'] - 44) <= 0.6 and c['h'] > c['w']) for c in cal['cellInfo']):
+        errs.append('칸 모양 이상 (최대 차 %.1f)' % cal['maxWHdiff'])
     if cal['minW'] < 28:
         errs.append('칸 너비 %.1f < 28' % cal['minW'])
     if cal['todayCount'] != (1 if r['isCur'] else 0):
@@ -489,13 +490,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.34.0'" in data:
-        ok('앱 버전 1.34.0')
+    if "version: '1.35.0'" in data:
+        ok('앱 버전 1.35.0')
     else:
-        bad('data.js 버전이 1.34.0이 아님')
+        bad('data.js 버전이 1.35.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.34.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.34.0-1')
+    if m and m.group(1) == 'noah-daily-v1.35.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.35.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -505,9 +506,9 @@ def static_checks():
     else:
         bad('data.js 저장 키/스키마 이상')
     if ('moodCal' not in data and 'moodCalendar' not in data and 'avgDiff' not in data and 'monthMoodCal' not in data):
-        ok('data.js: 1.34.0에서 기본 상태·설정 필드 추가 없음 (달력은 기존 logs 읽기 전용)')
+        ok('data.js: 1.35.0에서 기본 상태·설정 필드 추가 없음 (달력은 기존 logs 읽기 전용)')
     else:
-        bad('data.js 에 1.34.0 저장 필드가 생김')
+        bad('data.js 에 1.35.0 저장 필드가 생김')
 
     lg_need = ['moodMonthCompare: function', 'curAverage: cur.average, prevAverage: prev.average',
                'avgDiff: (cur.total > 0 && prev.total > 0) ? (cur.average - prev.average) : null',
@@ -533,7 +534,7 @@ def static_checks():
     if not miss:
         ok('app.js: 기분 미니 달력(7열 일~토 · 색+이모지 · 빈 칸 · 오늘 테두리 · role=img aria-label) · 평균 기분 줄(5점 만점 · 조금/많이/비슷해요)')
     else:
-        bad('app.js 1.34.0 누락: %s' % miss)
+        bad('app.js 1.35.0 누락: %s' % miss)
 
     # CSS: px font-size 규칙 전부 html[data-font="large"] ×1.125 짝
     css_no_large = '\n'.join(ln for ln in css.split('\n') if not ln.strip().startswith('html[data-font="large"]'))
@@ -543,7 +544,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) >= 391 and expect == got:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.34.0 새 규칙 3쌍 포함'
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.35.0 새 규칙 3쌍 포함'
            % (len(orig), len(large)))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / 차이 %s' % (len(orig), len(large), sorted(set(expect) ^ set(got))[:6]))
@@ -563,9 +564,9 @@ def static_checks():
                 '.month-mood__cmp-avg-line { display: block; text-wrap: balance; }']
     miss = [x for x in css_need if x not in css]
     if not miss:
-        ok('style.css: 1.34.0 규칙(7열 달력 상자 · 요일 머리 일/토 라이트·다크 · 정사각 칸 · 기분 색+이모지 · 빈 칸 --surface-3 · 오늘 테두리 · 평균 줄) + 크게 짝 3쌍')
+        ok('style.css: 1.35.0 규칙(7열 달력 상자 · 요일 머리 일/토 라이트·다크 · 정사각 칸 · 기분 색+이모지 · 빈 칸 --surface-3 · 오늘 테두리 · 평균 줄) + 크게 짝 3쌍')
     else:
-        bad('style.css 1.34.0 규칙 누락: %s' % miss)
+        bad('style.css 1.35.0 규칙 누락: %s' % miss)
     if ('1.27.0: 과거 달 하루 기록 타임라인 · 전달 대비 기분 변화 한 줄' in css
             and '1.26.0: 기록 탭 월 이동 기분 요약' in css and '1.25.0: 기록 탭 기분 필터' in css
             and '1.24.0: 글자 크기 선택' in css and '/* ── 1.12.0: 한글 줄바꿈 디테일' in css
@@ -597,21 +598,21 @@ def static_checks():
     else:
         bad('docs/v1.28.0-references.md 없음/작음')
 
-    if ('1.34.0' in readme and 'docs/v1.28.0.md' in readme and 'v1.28.0-references.md' in readme
+    if ('1.35.0' in readme and 'docs/v1.28.0.md' in readme and 'v1.28.0-references.md' in readme
             and 'v1280test.py' in readme and 'verify_live_v1280.py' in readme
             and 'docs/v1.27.0.md' in readme and '미니 달력' in readme and '평균 기분' in readme):
-        ok('README.md: 1.34.0·기분 미니 달력·평균 기분 한 줄·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.35.0·기분 미니 달력·평균 기분 한 줄·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.34.0 반영 부족')
+        bad('README.md 1.35.0 반영 부족')
 
-    if ("version: '1.34.0'" in dist and 'month-mood-cal' in dist and 'mood-cal__cell' in dist
+    if ("version: '1.35.0'" in dist and 'month-mood-cal' in dist and 'mood-cal__cell' in dist
             and 'monthMoodCalendarHtml' in dist and 'monthMoodAvgRowHtml' in dist and 'month-mood__cmp-avg-line' in dist
             and 'avgDiff' in dist and '1.27.0: 과거 달 하루 기록 타임라인' in dist
             and '1.26.0: 기록 탭 월 이동 기분 요약' in dist and '1.25.0: 기록 탭 기분 필터' in dist
             and '1.24.0: 글자 크기 선택' in dist):
-        ok('dist 단일 파일 1.34.0: 미니 달력·평균 기분 줄 코드·스타일 포함(1.27.0·1.26.0·1.25.0·1.24.0 기능 유지)')
+        ok('dist 단일 파일 1.35.0: 미니 달력·평균 기분 줄 코드·스타일 포함(1.27.0·1.26.0·1.25.0·1.24.0 기능 유지)')
     else:
-        bad('dist 에 1.34.0 기능이 없음')
+        bad('dist 에 1.35.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2820 < dkb < 2900:
@@ -627,8 +628,8 @@ def static_checks():
 def logic_checks(page):
     print('· 2. 로직 (moodMonthCompare avgDiff — 단순 평균 차이)')
     d = page.evaluate(LOGIC_JS)
-    if d['version'] == '1.34.0' and d['schema'] == 2:
-        ok('실행 중 앱 버전 1.34.0 · schemaVersion 2')
+    if d['version'] == '1.35.0' and d['schema'] == 2:
+        ok('실행 중 앱 버전 1.35.0 · schemaVersion 2')
     else:
         bad('버전/스키마 이상: %s %s' % (d['version'], d['schema']))
     want_keys = ['achievements', 'app', 'createdAt', 'focusLog', 'goals', 'habitLog', 'habits', 'inventory', 'ledger', 'logs',
@@ -696,7 +697,7 @@ def calendar_ui_checks(ctx):
     else:
         bad('이번 달 달력 이상: %s' % e0[:4])
     if r0['cal'] and r0['cal']['aria'] == r0['exp']['aria'] and r0['cal']['role'] == 'group' and r0['cal']['month'] == sd['cur']:
-        ok('달력 aria-label 요약: 「%s」 (role=group · 요일 머리 aria-hidden · 1.34.0에서 기록 있는 날 버튼)' % r0['cal']['aria'])
+        ok('달력 aria-label 요약: 「%s」 (role=group · 요일 머리 aria-hidden · 1.35.0에서 기록 있는 날 버튼)' % r0['cal']['aria'])
     else:
         bad('달력 aria 이상: %r != %r' % (r0['cal']['aria'] if r0['cal'] else None, r0['exp']['aria']))
     a0, s0 = verify_avg(r0, 'cur')
@@ -796,7 +797,7 @@ def calendar_ui_checks(ctx):
     r6 = page.evaluate(PROBE_JS)
     if (r6['cal'] and r6['cal']['total'] == '0' and r6['cal']['filledCount'] == 0 and r6['shown'] == sd['pm2']
             and r6['emptyCard'] and not r6['cmp'].get('block') and r6['cal']['dayN'] == r6['cal']['emptyCount']):
-        ok('기록 없는 달: 1.34.0 빈 달 달력(기록 0 · 빈 칸만 %d) · 빈 카드(#month-mood-empty) 그대로 · 평균 줄 없음' % r6['cal']['dayN'])
+        ok('기록 없는 달: 1.35.0 빈 달 달력(기록 0 · 빈 칸만 %d) · 빈 카드(#month-mood-empty) 그대로 · 평균 줄 없음' % r6['cal']['dayN'])
     else:
         bad('기록 없는 달 이상: cal %s / cmp %s / empty %s' % (r6['cal'] is not None, r6['cmp'], r6.get('emptyCard')))
 
@@ -805,7 +806,7 @@ def calendar_ui_checks(ctx):
     page.wait_for_timeout(480)
     r7 = page.evaluate(PROBE_JS)
     if r7['cal'] and r7['cal']['total'] == '0' and r7['cal']['filledCount'] == 0 and r7['isCur'] and r7['cmp'].get('block') is not True:
-        ok('기분 기록 0: 1.34.0 이번 달 빈 달 달력(기록 0 · 빈 칸) · 빈 카드 그대로')
+        ok('기분 기록 0: 1.35.0 이번 달 빈 달 달력(기록 0 · 빈 칸) · 빈 카드 그대로')
     else:
         bad('기분 기록 0 이상: cal %s / cmp %s' % (r7['cal'] is not None, r7['cmp']))
 
@@ -1012,8 +1013,8 @@ def layout_checks(browser):
         e0 = verify_calendar(r0, sd, 'layout-cur')
         if e0:
             fails.append('기록 · 이번 달 달력: %s' % e0[:3])
-        if r0['cal'] and r0['cal']['maxWHdiff'] > 1.5:
-            fails.append('기록 · 달력 칸 정사각형 아님 %.1f' % r0['cal']['maxWHdiff'])
+        if r0['cal'] and not all(abs(c['w'] - c['h']) <= 1.5 or (abs(c['h'] - 44) <= 0.6 and c['h'] > c['w']) for c in r0['cal']['cellInfo']):
+            fails.append('기록 · 달력 칸 모양 이상 %.1f' % r0['cal']['maxWHdiff'])
         if w == 390:
             page.evaluate("() => { const el = document.getElementById('month-mood-mini'); window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80); }")
             page.wait_for_timeout(220)
@@ -1085,10 +1086,10 @@ def dist_checks(browser):
     page.wait_for_timeout(420)
     r1 = page.evaluate(PROBE_JS)
     e1 = verify_calendar(r1, sd, 'dist-prev') + verify_avg(r1, 'dist-prev')[0]
-    if (ver == '1.34.0' and not e0 and not e1 and r0['cal']['month'] == sd['cur'] and r1['cal']['month'] == sd['pm']
+    if (ver == '1.35.0' and not e0 and not e1 and r0['cal']['month'] == sd['cur'] and r1['cal']['month'] == sd['pm']
             and r0['cmp']['avgRow'] and r1['cmp']['avgRow'] and r1['cal']['todayCount'] == 0
             and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.34.0 · 이번 달 달력 %d칸(채움 %d) · ‹ 지난달 달력 %d칸 · 평균 기분 줄 「%s」 · 오류 0 (assets 없이)'
+        ok('dist 단일 파일: 버전 1.35.0 · 이번 달 달력 %d칸(채움 %d) · ‹ 지난달 달력 %d칸 · 평균 기분 줄 「%s」 · 오류 0 (assets 없이)'
            % (r0['cal']['n'], r0['cal']['filledCount'], r1['cal']['n'], r1['cmp']['avgRow']['lines'][1]))
     else:
         bad('dist 단일 파일 이상: ver %s / e0 %s / e1 %s / cal %s→%s / err %s %s'
@@ -1139,4 +1140,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.34.0 기분 미니 달력·평균 기분 변화 한 줄 검증 통과 (%d개)' % len(checks))
+    print('1.35.0 기분 미니 달력·평균 기분 변화 한 줄 검증 통과 (%d개)' % len(checks))

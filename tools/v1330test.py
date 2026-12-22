@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.34.0 신규 검증: 빈 달(기분 기록 0일) 카드에서 메모만 있는 날 달력·「메모만 N일」.
+"""NOAH Daily 1.35.0 신규 검증: 빈 달(기분 기록 0일) 카드에서 메모만 있는 날 달력·「메모만 N일」.
 
 확인 항목
-  · 정적: 버전 1.34.0 · sw 캐시 noah-daily-v1.34.0-1 · schemaVersion 2 유지(새 저장 필드 0) ·
-    logic(moodMonthBounds — 기분 또는 trim한 메모가 있는 첫 달까지 이동 범위 · 1.34.0 최소 변경) ·
+  · 정적: 버전 1.35.0 · sw 캐시 noah-daily-v1.35.0-1 · schemaVersion 2 유지(새 저장 필드 0) ·
+    logic(moodMonthBounds — 기분 또는 trim한 메모가 있는 첫 달까지 이동 범위 · 1.35.0 최소 변경) ·
     app(monthMoodMiniHtml 빈 달 메모 분기 #month-mood-memo · 기분 기록 없이 <span id=month-mood-memo-only>메모만 N일</span> ·
     달력 aria 메모만 N일 · 1.32.0~1.28.0 유지) ·
-    css(1.34.0 블록 .month-mood--memo … .month-mood__memo-only nowrap · 새 글자 크기 규칙 0 → px font-size 392쌍 유지) ·
-    docs/v1.34.0.md · README · 레퍼런스 메모 · dist 1.34.0/data URI 93/2,900KB 미만
+    css(1.35.0 블록 .month-mood--memo … .month-mood__memo-only nowrap · 새 글자 크기 규칙 0 → px font-size 392쌍 유지) ·
+    docs/v1.35.0.md · README · 레퍼런스 메모 · dist 1.35.0/data URI 93/2,900KB 미만
   · 로직: moodMonthBounds(기분 없는 달의 메모만 있는 날도 earliest에 포함 · 공백만 메모 제외 · 잘못된 기분만 제외 ·
     잘못된 기분+메모 포함 · 이번 달만 메모 있으면 earliest=이번 달 · 미래 달 메모 제외 · 상태 불변) ·
     메모만 있는 달 moodMonthStats 0일
@@ -28,7 +28,7 @@
   · 다크 대비: 기록(메모 카드 제목 「메모만 2일」·설명·안내·달력) · 지난달 · 글자 크게(제목/메모만 14.0625px·안내 11.8125px) — 4.5:1 미만 0
   · 레이아웃(390×844·320×568, 글자 크게·일반): 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 「메모만 2일」 한 줄(nowrap) ·
     320 글자 크게 안내 2줄 균형(점(•)은 메모만 있는 날 · / 날짜를 눌러 보거나 남겨요) · 콘솔 0
-  · dist 단일 파일(assets 없이): 1.34.0 · 메모 카드 · 빈 날 메모 저장 → 「메모만 3일」 → 삭제 → 「메모만 2일」 · 오류 0
+  · dist 단일 파일(assets 없이): 1.35.0 · 메모 카드 · 빈 날 메모 저장 → 「메모만 3일」 → 삭제 → 「메모만 2일」 · 오류 0
 """
 import functools
 import http.server
@@ -286,13 +286,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.34.0'" in data:
-        ok('앱 버전 1.34.0')
+    if "version: '1.35.0'" in data:
+        ok('앱 버전 1.35.0')
     else:
-        bad('data.js 버전이 1.34.0이 아님')
+        bad('data.js 버전이 1.35.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.34.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.34.0-1')
+    if m and m.group(1) == 'noah-daily-v1.35.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.35.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -310,10 +310,10 @@ def static_checks():
                'shiftMonthKey: function', 'setMood: function', 'setNote: function', 'clearLog: function']
     miss = [x for x in lg_need if x not in logic]
     if not miss and not any(k in logic for k in ('monthMemoOnlyCount', 'memoOnly', 'memo-only', 'moodSummary')):
-        ok('logic.js: 1.34.0 최소 변경 — moodMonthBounds가 기분 또는 trim한 메모가 있는 달까지 포함(hasMood·hasMemo) · '
+        ok('logic.js: 1.35.0 최소 변경 — moodMonthBounds가 기분 또는 trim한 메모가 있는 달까지 포함(hasMood·hasMemo) · '
            '기존 기분·일기 함수 그대로 · 달력 계산은 app.js')
     else:
-        bad('logic.js 1.34.0 누락/이상: %s' % miss)
+        bad('logic.js 1.35.0 누락/이상: %s' % miss)
 
     app_need = ['if (!d.total && memoOnly) {',
                 'id="month-mood-memo"',
@@ -332,7 +332,7 @@ def static_checks():
         ok('app.js: 빈 달 메모 분기(#month-mood-memo · 「기분 기록 없이 메모만 N일」·설명·달력·CTA) · 달력 aria 메모만 N일 · '
            '1.32.0~1.28.0 규칙(monthMemoOnlyCount·메모 점·새 안내 문구) 유지')
     else:
-        bad('app.js 1.34.0 누락: %s' % miss)
+        bad('app.js 1.35.0 누락: %s' % miss)
     if OLD_HINT not in app and '이번 달 기분 기록이 아직 없어요' in app and '에는 기분 기록이 없어요' in app:
         ok('app.js: 기존 빈 카드 두 분기 유지 · 1.31.0 옛 안내 문구 없음')
     else:
@@ -345,7 +345,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) == 392 and expect == got:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.34.0 새 글자 크기 규칙 0(제목·설명 글자 크기 재사용)'
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.35.0 새 글자 크기 규칙 0(제목·설명 글자 크기 재사용)'
            % (len(orig), len(large)))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / 차이 %s' % (len(orig), len(large), sorted(set(expect) ^ set(got))[:6]))
@@ -361,22 +361,22 @@ def static_checks():
                 '1.28.0: 그 달의 기분 미니 달력']
     miss = [x for x in css_need if x not in css]
     if not miss:
-        ok('style.css: 1.34.0 블록(제목 안 「메모만 N일」 nowrap 1줄) + 1.32.0~1.28.0 블록 그대로 유지')
+        ok('style.css: 1.35.0 블록(제목 안 「메모만 N일」 nowrap 1줄) + 1.32.0~1.28.0 블록 그대로 유지')
     else:
-        bad('style.css 1.34.0 규칙 누락: %s' % miss)
+        bad('style.css 1.35.0 규칙 누락: %s' % miss)
 
-    doc_path = os.path.join(ROOT, 'docs', 'v1.34.0.md')
+    doc_path = os.path.join(ROOT, 'docs', 'v1.35.0.md')
     if os.path.exists(doc_path) and os.path.getsize(doc_path) >= 5000:
         dd = open(doc_path, encoding='utf-8').read()
-        need_d = ['1.34.0', 'noah-daily-v1.34.0-1', 'month-mood--memo', 'month-mood-memo', 'month-mood__memo-only',
+        need_d = ['1.35.0', 'noah-daily-v1.35.0-1', 'month-mood--memo', 'month-mood-memo', 'month-mood__memo-only',
                   'monthMemoOnlyCount', '메모만 1일', '메모만 2일', '점(•)은 메모만 있는 날',
                   'moodMonthBounds', 'hasMemo', '5.76', '7.62', '5.30', '6.87', 'schemaVersion 2', 'v1330test', '한계']
         if all(x in dd for x in need_d):
-            ok('docs/v1.34.0.md: %.1fKB · 빈 달 메모 카드·이동 범위·대비·검증 절차·한계' % (os.path.getsize(doc_path) / 1024))
+            ok('docs/v1.35.0.md: %.1fKB · 빈 달 메모 카드·이동 범위·대비·검증 절차·한계' % (os.path.getsize(doc_path) / 1024))
         else:
-            bad('docs/v1.34.0.md 내용 부족: %s' % [x for x in need_d if x not in dd])
+            bad('docs/v1.35.0.md 내용 부족: %s' % [x for x in need_d if x not in dd])
     else:
-        bad('docs/v1.34.0.md 없음/작음')
+        bad('docs/v1.35.0.md 없음/작음')
     if os.path.exists(RESEARCH) and os.path.getsize(RESEARCH) >= 1500:
         rs = open(RESEARCH, encoding='utf-8').read()
         links = re.findall(r'https?://[^\s)]+', rs)
@@ -388,23 +388,23 @@ def static_checks():
     else:
         bad('research/noah-daily-empty-month-refs.md 없음/작음')
 
-    if ('1.34.0' in readme and '메모만 1일' in readme and 'month-mood--memo' in readme
+    if ('1.35.0' in readme and '메모만 1일' in readme and 'month-mood--memo' in readme
             and 'month-mood-memo' in readme and 'moodMonthBounds' in readme
-            and 'docs/v1.34.0.md' in readme and 'docs/v1.32.0.md' in readme
+            and 'docs/v1.35.0.md' in readme and 'docs/v1.32.0.md' in readme
             and 'v1330test.py' in readme and 'verify_live_v1330.py' in readme):
-        ok('README.md: 1.34.0·빈 달 메모 카드·이동 범위·docs 링크(1.34.0·1.32.0 유지)·테스트 안내 반영')
+        ok('README.md: 1.35.0·빈 달 메모 카드·이동 범위·docs 링크(1.35.0·1.32.0 유지)·테스트 안내 반영')
     else:
-        bad('README.md 1.34.0 반영 부족')
+        bad('README.md 1.35.0 반영 부족')
 
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     dkb = os.path.getsize(dist_path) / 1024
-    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.34.0'" in dist
+    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.35.0'" in dist
             and 'month-mood--memo' in dist and 'id="month-mood-memo"' in dist
             and '기분 기록 없이 <span class="month-mood__memo-only" id="month-mood-memo-only">메모만 ' in dist
             and 'if (memo) memoN++;' in dist and "버튼이 없는" not in dist
             and 'monthMemoOnlyCount' in dist and 'month-mood__memo-only' in dist and HINT_TEXT in dist and OLD_HINT not in dist
             and 'mood-cal__memo-dot' in dist and 'var hasRec =' in dist and 'is-future' in dist):
-        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.34.0 빈 달 메모 카드·이동 범위 포함' % (dkb, duri))
+        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.35.0 빈 달 메모 카드·이동 범위 포함' % (dkb, duri))
     else:
         bad('dist 용량/내용 이상: %.2fKB · dataURI %d' % (dkb, duri))
     if ('<meta name="description" content="오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다.' in index
@@ -463,8 +463,8 @@ def logic_checks(page):
     page.goto(BASE + 'index.html', wait_until='networkidle')
     page.wait_for_timeout(700)
     r = page.evaluate(LOGIC_JS)
-    if r['version'] == '1.34.0' and r['schema'] == 2:
-        ok('실행 중 앱 버전 1.34.0 · schemaVersion 2')
+    if r['version'] == '1.35.0' and r['schema'] == 2:
+        ok('실행 중 앱 버전 1.35.0 · schemaVersion 2')
     else:
         bad('실행 버전/스키마 이상: %s / %s' % (r.get('version'), r.get('schema')))
     if len(r['stateKeys']) == 22 and 'logs' in r['stateKeys'] and 'memoCard' not in r['stateKeys']:
@@ -516,7 +516,7 @@ def ui_checks(ctx):
     t0 = page.evaluate(TAP_PROBE_JS)
     a0 = page.evaluate(CELL_JS)
     want_aria0 = '%s 기분 달력: 메모만 2일 · 오늘 %d일' % (cur_lbl, day)
-    if (s0['ver'] == '1.34.0' and s0['month'] == cur_lbl and s0['heading'] == '이번 달 기분 요약'
+    if (s0['ver'] == '1.35.0' and s0['month'] == cur_lbl and s0['heading'] == '이번 달 기분 요약'
             and card_ok(s0, cur_lbl, 2, True)):
         ok('이번 달(기분 기록 0일 · 메모만 2일): #month-mood-memo 카드 · 제목 「이번 달은 기분 기록 없이 메모만 2일」 · '
            '#month-mood-memo-only(제목 안 span·nowrap·한 줄) · 설명 · 「오늘 기분 남기기」 44px · 기분 분포/비교 없음')
@@ -664,12 +664,12 @@ def ui_checks(ctx):
         page.wait_for_timeout(1500)
     s7 = page.evaluate(MEMO_JS)
     if (not s7['hasMemoCard'] and s7['hasEmpty'] and s7['emptyTitle'] == EMPTY_CUR_TITLE
-            and s7['emptyDesc'] == '오늘 기분을 남기면 이번 달 분포가 여기에 보여요.'
+            and s7['emptyDesc'] == '오늘 기분이나 메모를 남기면 이번 달 기록이 여기에 보여요.'
             and s7['emptyCta'] == '오늘 기분 남기기' and s7['emptyCtaAct'] == 'diary-open'
             and s7['cal'] and s7['calTotal'] == '0' and s7['dots'] == 0 and not s7['hasSpan']
             and s7['calAria'] == '%s 기분 달력: 기록 없음 · 오늘 %d일' % (cur_lbl, day)
             and s7['hint'] and s7['hint']['txt'] == '날짜를 눌러 그날 기록을 남겨요'):
-        ok('메모를 모두 지우면(기분·메모 0일) 1.34.0 빈 카드 복귀 — 「%s」·「오늘 기분 남기기」 · 빈 달 달력(점 0 · 안내·aria 기록 없음) · 메모 문구 없음' % EMPTY_CUR_TITLE)
+        ok('메모를 모두 지우면(기분·메모 0일) 1.35.0 빈 카드 복귀 — 「%s」·「오늘 기분 남기기」 · 빈 달 달력(점 0 · 안내·aria 기록 없음) · 메모 문구 없음' % EMPTY_CUR_TITLE)
     else:
         bad('빈 카드 복귀 이상: hasEmpty %s / title %r / desc %r / cta %r / cal %s / aria %r / hint %r'
             % (s7.get('hasEmpty'), s7.get('emptyTitle'), s7.get('emptyDesc'), s7.get('emptyCta'), s7.get('cal'), s7.get('calAria'), (s7.get('hint') or {}).get('txt')))
@@ -728,7 +728,7 @@ def ui_checks(ctx):
             and p2['emptyCtaAct'] == 'mood-month-current' and p2['cal'] and p2['calTotal'] == '0' and p2['dots'] == 0 and not p2['hasSpan']
             and p2['calAria'] == '%s 기분 달력: 기록 없음' % pm2_lbl
             and p2['hint'] and p2['hint']['txt'] == '날짜를 눌러 그날 기록을 남겨요'):
-        ok('‹ 두 달 전(%s · 기분·메모 0일): 1.34.0 빈 카드(#month-mood-empty) 「%s에는 기분 기록이 없어요」·「이번 달 보기」 · 빈 달 달력(점 0 · aria 기록 없음) (회귀)'
+        ok('‹ 두 달 전(%s · 기분·메모 0일): 1.35.0 빈 카드(#month-mood-empty) 「%s에는 기분 기록이 없어요」·「이번 달 보기」 · 빈 달 달력(점 0 · aria 기록 없음) (회귀)'
            % (pm2_lbl, pm2_lbl))
     else:
         bad('두 달 전 빈 달 이상: hasMemoCard %s / hasEmpty %s / title %r / desc %r / cta %r / cal %s / aria %r'
@@ -939,7 +939,7 @@ def layout_checks(browser):
         le = page.evaluate(VT.LINE_ANALYZE, '#screen')
         lc = page.evaluate(VT.CLIP_CHECK)
         if ep['hasEmpty'] and ep['emptyTitle'] == pm2_lbl + EMPTY_PAST_SUFFIX and ep['cal'] and not le['orphans'] and not le['mids'] and lc['sw'] <= lc['cw']:
-            ok('%d 글자 크게 두 달 전(빈 달): 1.34.0 빈 카드 + 빈 달 달력 유지 · 넘침 0 · 고아 줄 0' % w)
+            ok('%d 글자 크게 두 달 전(빈 달): 1.35.0 빈 카드 + 빈 달 달력 유지 · 넘침 0 · 고아 줄 0' % w)
         else:
             bad('%d 글자 크게 빈 달 이상: %s / %s / %s' % (w, ep.get('emptyTitle'), [(o['cls'], o['last']) for o in le['orphans'][:2]], lc))
         page.evaluate("() => ND.Storage.setFontPref('normal')")
@@ -986,10 +986,10 @@ def dist_checks(browser):
     page.click('#modal-root [data-act="confirm-ok"]')
     page.wait_for_timeout(560)
     s2 = page.evaluate(MEMO_JS)
-    if (s0['ver'] == '1.34.0' and card_ok(s0, cur_lbl, 2, True) and s1['hasMemoCard'] and s1['memo']['txt'] == '메모만 3일'
+    if (s0['ver'] == '1.35.0' and card_ok(s0, cur_lbl, 2, True) and s1['hasMemoCard'] and s1['memo']['txt'] == '메모만 3일'
             and s2['hasMemoCard'] and s2['memo']['txt'] == '메모만 2일' and s2['dots'] == 2
             and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.34.0 · 빈 달 메모 카드 「메모만 2일」·점 2곳 · 빈 날 메모 저장 → 「메모만 3일」 → 삭제 → 「메모만 2일」 · 오류 0')
+        ok('dist 단일 파일: 버전 1.35.0 · 빈 달 메모 카드 「메모만 2일」·점 2곳 · 빈 날 메모 저장 → 「메모만 3일」 → 삭제 → 「메모만 2일」 · 오류 0')
     else:
         bad('dist 단일 파일 이상: ver %s / s0 %s / s1 %s / s2 %s / err %s %s'
             % (s0.get('ver'), s0.get('memo'), s1.get('memo'), s2.get('memo'), errs[:2], failed[:2]))
@@ -1032,4 +1032,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.34.0 빈 달 메모 카드·이동 범위 검증 통과 (%d개)' % len(checks))
+    print('1.35.0 빈 달 메모 카드·이동 범위 검증 통과 (%d개)' % len(checks))

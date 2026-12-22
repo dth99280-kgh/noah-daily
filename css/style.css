@@ -5386,3 +5386,9 @@ html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-ca
 
 /* ── 1.34.0: 빈 달 카드에서 지난날 메모 남기기 — 미니 달력 · 빠른 버튼 ── */
 .month-mood__quick { justify-self: start; min-height: var(--tap); }
+
+/* ── 1.35.0: 빈 달 설명 글자 대비 보정 · 좁은 화면 기분 달력 칸 높이 44px ── */
+.month-mood__empty-desc { color: var(--text-soft); }
+@media (max-width: 385px) {
+  .mood-cal__cell { aspect-ratio: auto; min-height: var(--tap); }
+}

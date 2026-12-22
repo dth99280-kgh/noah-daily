@@ -2,7 +2,7 @@
 """NOAH Daily 1.18.0 신규 검증: 집중 타이머 기록·주간 통계.
 
 확인 항목
-  · 정적: 버전 1.34.0 · sw 캐시 noah-daily-v1.34.0-1 · data(FOCUS_LOG_LIMIT 500 · createState focusLog) ·
+  · 정적: 버전 1.35.0 · sw 캐시 noah-daily-v1.35.0-1 · data(FOCUS_LOG_LIMIT 500 · createState focusLog) ·
     logic(addFocusLog·focusLogToday·focusLogWeek·focusLogTotals·focusLogRecent·resetRecords) ·
     storage(focusLog 정리·요약·내보내기) · app(focusComplete 기록·토스트 · focus-link__today · focusLogHtml ·
     fl-* · focus__today · 초기화 안내) · css(1.18.0 블록) · docs/v1.17.0.md·docs/v1.17.0-references.md·README ·
@@ -186,13 +186,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.34.0'" in data:
-        ok('앱 버전 1.34.0')
+    if "version: '1.35.0'" in data:
+        ok('앱 버전 1.35.0')
     else:
-        bad('data.js 버전이 1.34.0이 아님')
+        bad('data.js 버전이 1.35.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.34.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.34.0-1')
+    if m and m.group(1) == 'noah-daily-v1.35.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.35.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './js/app.js' in sw and './js/logic.js' in sw and './js/storage.js' in sw and './css/style.css' in sw:
@@ -261,11 +261,11 @@ def static_checks():
         ok('README.md: 1.18.0·집중 타이머 기록·통계·docs 링크(변경 설명·레퍼런스) 반영')
     else:
         bad('README.md 1.18.0 반영 부족')
-    if ("version: '1.34.0'" in dist and 'addFocusLog' in dist and 'focusLogHtml' in dist
+    if ("version: '1.35.0'" in dist and 'addFocusLog' in dist and 'focusLogHtml' in dist
             and 'focus-link__today' in dist and 'fl-col__fill' in dist and 'focus__today' in dist):
         ok('dist 단일 파일 1.17.0: 집중 기록·주간 통계·오늘 줄 코드·스타일 포함')
     else:
-        bad('dist 에 1.34.0 기능이 없음')
+        bad('dist 에 1.35.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2650 < dkb < 3000:
@@ -1109,13 +1109,13 @@ def dist_checks():
             sums: sec ? Array.from(sec.querySelectorAll('.fl-sum__value')).map(x => x.textContent) : [],
             items: sec ? Array.from(sec.querySelectorAll('.fl-item')).map(x => x.querySelector('.fl-item__task').textContent + '=' + x.querySelector('.fl-item__min').innerText.replace(/\\s+/g, '')) : [],
             cols: sec ? sec.querySelectorAll('.fl-col').length : 0}; }""")
-        if (info['ver'] == '1.34.0' and info['hasBtn'] and info['todayLine'] == 0
+        if (info['ver'] == '1.35.0' and info['hasBtn'] and info['todayLine'] == 0
                 and done['n'] == 1 and done['entry'] and done['entry']['minutes'] == 25 and done['entry']['taskTitle'] == '단일 파일 집중 할 일'
                 and done['sheet'] == '오늘 기록 1회 · 25분' and any('집중 25분을 기록했어요 · 오늘 1회' in t for t in done['toasts'])
                 and home == '오늘 1회 · 25분' and stats['head'] == '집중 기록' and stats['cols'] == 7
                 and stats['sums'] == ['1회 · 25분', '1회 · 25분', '1회 · 25분']
                 and stats['items'] == ['단일 파일 집중 할 일=25분'] and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.34.0 · 할 일 줄 집중 버튼 → 25분 완료 → focusLog 1건·시트 오늘 합계·토스트 → 홈 「오늘 1회 · 25분」 → 통계 「집중 기록」(1회·25분·7칸·최근 1개) · 오류 0 (assets 없이)')
+            ok('dist 단일 파일: 버전 1.35.0 · 할 일 줄 집중 버튼 → 25분 완료 → focusLog 1건·시트 오늘 합계·토스트 → 홈 「오늘 1회 · 25분」 → 통계 「집중 기록」(1회·25분·7칸·최근 1개) · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / %s / %s / err %s %s' % (info, done, home, stats, derr[:2], dfail[:2]))
         ctx.close()

@@ -1146,11 +1146,12 @@
           '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="mood-month-current">이번 달 보기</button>' +
           '</div></section>';
       }
+      /* 1.35.0: 이번 달 빈 카드 설명도 메모 진입을 함께 안내하고 과거 빈 달 설명과 톤을 맞춤 */
       return html + '<div class="card card--pad month-mood is-empty">' +
         '<div class="month-mood__empty">' +
         '<span class="month-mood__empty-icon" aria-hidden="true">🙂</span>' +
         '<span class="month-mood__empty-body"><b class="month-mood__empty-title">이번 달 기분 기록이 아직 없어요</b>' +
-        '<span class="month-mood__empty-desc">오늘 기분을 남기면 이번 달 분포가 여기에 보여요.</span></span></div>' +
+        '<span class="month-mood__empty-desc">오늘 기분이나 메모를 남기면 이번 달 기록이 여기에 보여요.</span></span></div>' +
         emptyExtra +
         '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="diary-open" data-key="' + tKey + '">오늘 기분 남기기</button>' +
         '</div></section>';
