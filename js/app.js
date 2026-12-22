@@ -1093,11 +1093,22 @@
     return { key: info.sel, year: y, month: m, label: y + '년 ' + (m + 1) + '월', lastDay: new Date(y, m + 1, 0).getDate() };
   }
 
+  /* 1.32.0: 그 달의 메모만 있는 날 수 — 기분 없이 trim한 메모가 있는 지난날·오늘(1.31.0 달력 점과 같은 기준) */
+  function monthMemoOnlyCount(y, m, last) {
+    var today = L.todayKey(), logs = (state && state.logs) || {}, n = 0, pad = function (v) { return (v < 10 ? '0' : '') + v; };
+    for (var day = 1; day <= last; day++) {
+      var key = y + '-' + pad(m + 1) + '-' + pad(day), rec = logs[key];
+      if (key <= today && rec && !(rec.mood && ND.moodByValue(Number(rec.mood))) && rec.note && String(rec.note).trim()) n++;
+    }
+    return n;
+  }
+
   /* 1.25.0 + 1.26.0: 월별 기분 요약 미니 카드 — ‹ › 달 이동 · 지난달 요약 · 빈 달 안내 */
   function monthMoodMiniHtml() {
     var info = moodMonthInfo();
     var d = L.moodMonthStats(state, Number(info.sel.slice(0, 4)), Number(info.sel.slice(5, 7)) - 1);
     var isCur = info.sel === info.cur;
+    var memoOnly = monthMemoOnlyCount(d.year, d.month, d.days);
     var monthLbl = d.year + '년 ' + (d.month + 1) + '월';
     var html = '<section class="section" id="month-mood-mini"><div class="section-head month-mood__head"><h2>' + (isCur ? '이번 달 기분 요약' : '월별 기분 요약') + '</h2>' +
       '<div class="month-mood__nav" role="group" aria-label="월 이동">' +
@@ -1133,7 +1144,7 @@
     }).join('');
     return html + '<div class="card card--pad month-mood">' +
       '<div class="month-mood__grid">' +
-      '<div class="month-mood__stat"><span class="month-mood__label">기분 기록</span><span class="month-mood__value" id="month-mood-total">' + d.total + '<small>일</small></span></div>' +
+      '<div class="month-mood__stat"><span class="month-mood__label">기분 기록</span><span class="month-mood__value" id="month-mood-total">' + d.total + '<small>일</small></span>' + (memoOnly ? '<span class="month-mood__label month-mood__memo-only" id="month-mood-memo-only">메모만 ' + memoOnly + '일</span>' : '') + '</div>' +
       '<div class="month-mood__stat"><span class="month-mood__label">가장 많은 기분</span><span class="month-mood__value" id="month-mood-top">' + d.top.emoji + ' ' + esc(d.top.label) + '<small>' + d.top.count + '회</small></span></div>' +
       '</div>' +
       '<div class="month-mood__stack" id="month-mood-stack" role="img" aria-label="' + esc(aria) + '">' + segs + '</div>' +
@@ -1231,7 +1242,7 @@
     return '<div class="mood-cal" id="month-mood-cal" role="group" data-month="' + esc(info.sel) + '" data-total="' + d.total + '" aria-label="' + esc(aria) + '">' +
       '<div class="mood-cal__dows" aria-hidden="true">' + dows + '</div>' +
       '<div class="mood-cal__grid">' + cells.join('') + '</div>' +
-      '<span class="mood-cal__hint" aria-hidden="true">날짜를 누르면 그날 기록을 보거나 남길 수 있어요</span>' +
+      '<span class="mood-cal__hint" aria-hidden="true">점(•)은 메모만 있는 날 · 날짜를 눌러 보거나 남겨요</span>' +
       '</div>';
   }
 

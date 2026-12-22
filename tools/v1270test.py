@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.31.0 신규 검증: 과거 달 하루 기록 타임라인 · 전달 대비 기분 변화 한 줄.
+"""NOAH Daily 1.32.0 신규 검증: 과거 달 하루 기록 타임라인 · 전달 대비 기분 변화 한 줄.
 
 확인 항목
-  · 정적: 버전 1.31.0 · sw 캐시 noah-daily-v1.31.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(새 저장 필드 0) ·
+  · 정적: 버전 1.32.0 · sw 캐시 noah-daily-v1.32.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(새 저장 필드 0) ·
     logic(moodMonthCompare · moodMonthStats untilDay·dayCount) · app(recordsMonthScope · monthMoodCompareHtml · record-scope ·
     records-recent · 달 범위 타임라인 · 원인별 빈 상태 · 지난달 같은 기간 비교) · css(px font-size 규칙 전부 html[data-font="large"]
-    ×1.125 짝 · 1.31.0 규칙 · 주석 장식 정리 후 1.25.0/1.26.0 블록 유지) · docs 2개 · README · dist 1.31.0/data URI 93/2,900KB 미만
+    ×1.125 짝 · 1.32.0 규칙 · 주석 장식 정리 후 1.25.0/1.26.0 블록 유지) · docs 2개 · README · dist 1.32.0/data URI 93/2,900KB 미만
   · 로직: moodMonthStats(untilDay 창 · 말일 보정 · 0/음수/잘못된 값 · 기존 호출 그대로) · moodMonthCompare(이번 달=지난달 같은 기간 ·
     지난 달=그 전달 전체 · 같은 기간 뒤 기록 제외 · 가장 많은 기분 같음/다름 · 전달 기록 없음 · 해 넘김 · 상태 불변)
   · 화면(390×844):
@@ -18,7 +18,7 @@
     - 레이아웃(390·320, 글자 크게): 탭 5개 + 기록 이번 달·지난달·빈 달·기분 필터 빈 상태 — 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0
     - 스크린샷: .tmp/v1270test/cmp-390.png · month-timeline-390.png · scope-empty-390.png · mood-missing-390.png ·
       cmp-390-large.png · month-timeline-320.png · scope-empty-320.png · mood-missing-320.png
-  · dist 단일 파일(assets 없이): 1.31.0 실행 · 전달 대비 비교 · 과거 달 타임라인 범위 · 「최근 45일 보기」 복귀 · 오류 0
+  · dist 단일 파일(assets 없이): 1.32.0 실행 · 전달 대비 비교 · 과거 달 타임라인 범위 · 「최근 45일 보기」 복귀 · 오류 0
 """
 import functools
 import http.server
@@ -363,13 +363,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.31.0'" in data:
-        ok('앱 버전 1.31.0')
+    if "version: '1.32.0'" in data:
+        ok('앱 버전 1.32.0')
     else:
-        bad('data.js 버전이 1.31.0이 아님')
+        bad('data.js 버전이 1.32.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.31.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.31.0-1')
+    if m and m.group(1) == 'noah-daily-v1.32.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.32.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -379,9 +379,9 @@ def static_checks():
     else:
         bad('data.js 저장 키/스키마 이상')
     if 'moodMonth' not in data and 'moodFilter' not in data and 'moodMonthCompare' not in data and 'recordsFilter' not in data:
-        ok('data.js: 1.31.0에서 기본 상태·설정 필드 추가 없음')
+        ok('data.js: 1.32.0에서 기본 상태·설정 필드 추가 없음')
     else:
-        bad('data.js 에 1.31.0 저장 필드가 생김')
+        bad('data.js 에 1.32.0 저장 필드가 생김')
 
     lg_need = ['moodMonthCompare: function', 'moodMonthStats: function (state, year, month, untilDay)',
                'isFinite(ud)', 'prevUpto = isThisMonth ? Math.min(tp.getDate(), prevLast) : prevLast',
@@ -404,7 +404,7 @@ def static_checks():
     if not miss:
         ok('app.js: 기록 범위 줄(달 이름·개수·최근 45일 보기) · 달 범위 타임라인 · 원인별 빈 상태 · 전달 대비 두 줄')
     else:
-        bad('app.js 1.31.0 누락: %s' % miss)
+        bad('app.js 1.32.0 누락: %s' % miss)
 
     # CSS: px font-size 규칙 전부 html[data-font="large"] ×1.125 짝
     css_no_large = '\n'.join(ln for ln in css.split('\n') if not ln.strip().startswith('html[data-font="large"]'))
@@ -414,7 +414,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) >= 388 and expect == got:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.31.0 새 규칙 2쌍 포함' % (len(orig), len(large)))
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.32.0 새 규칙 2쌍 포함' % (len(orig), len(large)))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / 차이 %s' % (len(orig), len(large), sorted(set(expect) ^ set(got))[:6]))
     css_need = ['1.27.0: 과거 달 하루 기록 타임라인 · 전달 대비 기분 변화 한 줄',
@@ -425,9 +425,9 @@ def static_checks():
                 'background: var(--brand-tint); border: 1px solid var(--brand);']
     miss = [x for x in css_need if x not in css]
     if not miss:
-        ok('style.css: 1.31.0 규칙(비교 두 줄 상자·달 범위 줄·44px 버튼) + 크게 짝 2쌍')
+        ok('style.css: 1.32.0 규칙(비교 두 줄 상자·달 범위 줄·44px 버튼) + 크게 짝 2쌍')
     else:
-        bad('style.css 1.31.0 규칙 누락: %s' % miss)
+        bad('style.css 1.32.0 규칙 누락: %s' % miss)
     if ('1.25.0: 기록 탭 기분 필터' in css and '1.26.0: 기록 탭 월 이동 기분 요약' in css
             and '1.24.0: 글자 크기 선택' in css and '/* ── 1.12.0: 한글 줄바꿈 디테일' in css
             and 'html[data-mode="dark"] .mood-dist__row.is-zero { opacity: 0.88; }' in css):
@@ -458,20 +458,20 @@ def static_checks():
     else:
         bad('docs/v1.27.0-references.md 없음/작음')
 
-    if ('1.31.0' in readme and 'docs/v1.27.0.md' in readme and 'v1.27.0-references.md' in readme
+    if ('1.32.0' in readme and 'docs/v1.27.0.md' in readme and 'v1.27.0-references.md' in readme
             and 'v1270test.py' in readme and 'verify_live_v1270.py' in readme
             and 'docs/v1.26.0.md' in readme and '과거 달' in readme and '지난달 같은 기간' in readme):
-        ok('README.md: 1.31.0·과거 달 하루 기록·전달 대비 비교·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.32.0·과거 달 하루 기록·전달 대비 비교·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.31.0 반영 부족')
+        bad('README.md 1.32.0 반영 부족')
 
-    if ("version: '1.31.0'" in dist and 'records-recent' in dist and 'month-mood__cmp' in dist and 'record-scope' in dist
+    if ("version: '1.32.0'" in dist and 'records-recent' in dist and 'month-mood__cmp' in dist and 'record-scope' in dist
             and 'moodMonthCompare' in dist and 'recordsMonthScope' in dist
             and '1.26.0: 기록 탭 월 이동 기분 요약' in dist and '1.25.0: 기록 탭 기분 필터' in dist
             and '1.24.0: 글자 크기 선택' in dist):
-        ok('dist 단일 파일 1.31.0: 전달 대비 비교·과거 달 범위 타임라인 코드·스타일 포함(1.26.0·1.25.0·1.24.0 기능 유지)')
+        ok('dist 단일 파일 1.32.0: 전달 대비 비교·과거 달 범위 타임라인 코드·스타일 포함(1.26.0·1.25.0·1.24.0 기능 유지)')
     else:
-        bad('dist 에 1.31.0 기능이 없음')
+        bad('dist 에 1.32.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2820 < dkb < 2900:
@@ -486,8 +486,8 @@ def static_checks():
 def logic_checks(page):
     print('· 2. 로직 (moodMonthStats untilDay · moodMonthCompare)')
     d = page.evaluate(LOGIC_JS)
-    if d['version'] == '1.31.0' and d['schema'] == 2:
-        ok('실행 중 앱 버전 1.31.0 · schemaVersion 2')
+    if d['version'] == '1.32.0' and d['schema'] == 2:
+        ok('실행 중 앱 버전 1.32.0 · schemaVersion 2')
     else:
         bad('버전/스키마 이상: %s %s' % (d['version'], d['schema']))
     want_keys = ['achievements', 'app', 'createdAt', 'focusLog', 'goals', 'habitLog', 'habits', 'inventory', 'ledger', 'logs',
@@ -1015,12 +1015,12 @@ def dist_checks(browser):
     page.click('#record-scope [data-act="records-recent"]')
     page.wait_for_timeout(420)
     r2 = page.evaluate(PROBE_JS)
-    if (ver == '1.31.0' and r0['isCur'] and r0['cmp']['block']
+    if (ver == '1.32.0' and r0['isCur'] and r0['cmp']['block']
             and r0['cmp']['daysText'] == r0['cmp']['expDays'] and r0['cmp']['topText'] == r0['cmp']['expTop']
             and r1['scope'] and r1['cards'] == r1['expDates'] and r1['result'] == '결과 %d개 %s' % (len(r1['expDates']), r1['label'])
             and r2['isCur'] and r2['scope'] is None and r2['result'] == '결과 %d개 최근 45일' % len(r2['expDates'])
             and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.31.0 · 이번 달 비교 「%s」 · 지난달 범위 타임라인 %d개 · 「최근 45일 보기」 복귀 · 오류 0 (assets 없이)'
+        ok('dist 단일 파일: 버전 1.32.0 · 이번 달 비교 「%s」 · 지난달 범위 타임라인 %d개 · 「최근 45일 보기」 복귀 · 오류 0 (assets 없이)'
            % (r0['cmp']['daysText'], len(r1['cards'])))
     else:
         bad('dist 단일 파일 이상: ver %s / r0 %s / r1 %s %s %d / r2 %s %s / err %s %s'
@@ -1066,4 +1066,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.31.0 과거 달 타임라인·전달 대비 비교 검증 통과 (%d개)' % len(checks))
+    print('1.32.0 과거 달 타임라인·전달 대비 비교 검증 통과 (%d개)' % len(checks))

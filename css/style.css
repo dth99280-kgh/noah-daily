@@ -5376,3 +5376,6 @@ html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-ca
 
 /* ── 1.31.0: 메모만 있는 날 작은 점 · 빈 날 시트 삭제 버튼 숨김 ── */
 .mood-cal__memo-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-soft); }
+
+/* ── 1.32.0: 월 요약 메모만 N일 · 달력 안내에 점 뜻 연결 ── */
+.month-mood__memo-only { color: var(--text-soft); }

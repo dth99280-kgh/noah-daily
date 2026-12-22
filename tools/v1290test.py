@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.29.0 신규 검증(1.31.0에서 버전·빈 날 span 단언 갱신): 기분 달력 날짜 눌러 그날 기록 열기.
+"""NOAH Daily 1.29.0 신규 검증(1.32.0에서 버전·빈 날 span 단언 갱신): 기분 달력 날짜 눌러 그날 기록 열기.
 
 확인 항목
   · 정적: 버전 1.29.0 · sw 캐시 noah-daily-v1.29.0-1 · schemaVersion 2 유지(새 저장 필드 0) ·
@@ -75,7 +75,7 @@ SEED_EMPTY_MONTH = V7.SEED_EMPTY_MONTH
 SEED_NO_MOOD = V7.SEED_NO_MOOD
 SEED_INVALID = V8.SEED_INVALID
 
-HINT_TEXT = '날짜를 누르면 그날 기록을 보거나 남길 수 있어요'
+HINT_TEXT = '점(•)은 메모만 있는 날 · 날짜를 눌러 보거나 남겨요'
 
 # ── 화면 JS: 달력 칸의 태그·버튼 속성·aria-label·안내 문구 ─────────────────────
 TAP_PROBE_JS = r"""() => {
@@ -112,7 +112,7 @@ TAP_PROBE_JS = r"""() => {
         aria: (m0 + 1) + '월 ' + d + '일 · ' + mo.label + ' · 기록 보기',
         ariaCurrent: (key === T) ? 'date' : null, note: (rec && rec.note) || ''
       } : (key <= T ? {
-        /* 1.31.0: 기분 없이 메모만 있는 날은 「메모 있음 · 기록 보기」 · 완전 빈 날은 「기록 추가」 버튼 */
+        /* 1.32.0: 기분 없이 메모만 있는 날은 「메모 있음 · 기록 보기」 · 완전 빈 날은 「기록 추가」 버튼 */
         tag: 'BUTTON', act: 'diary-open', label: null, mood: '',
         aria: (m0 + 1) + '월 ' + d + '일 · ' + ((rec && rec.note && String(rec.note).trim()) ? '메모 있음 · 기록 보기' : '기록 추가'),
         ariaCurrent: (key === T) ? 'date' : null, note: (rec && rec.note) || ''
@@ -336,13 +336,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.31.0'" in data:
-        ok('앱 버전 1.31.0')
+    if "version: '1.32.0'" in data:
+        ok('앱 버전 1.32.0')
     else:
-        bad('data.js 버전이 1.31.0이 아님')
+        bad('data.js 버전이 1.32.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.31.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.31.0-1')
+    if m and m.group(1) == 'noah-daily-v1.32.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.32.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -366,7 +366,7 @@ def static_checks():
                 "<button type=\"button\" class=\"' + cls + '\" data-act=\"diary-open\" data-key=\"' + key + '\" data-day=\"' + day + '\" data-mood=\"' + mo.value + '\"'",
                 "' · 기록 보기'", 'aria-current="date"', 'role="group"',
                 '<div class="mood-cal__grid">', 'aria-hidden="true"', 'mood-cal__hint',
-                '날짜를 누르면 그날 기록을 보거나 남길 수 있어요', 'mo.label']
+                '점(•)은 메모만 있는 날 · 날짜를 눌러 보거나 남겨요', 'mo.label']
     miss = [x for x in app_need if x not in app]
     if not miss:
         ok('app.js: 기록 있는 날 버튼(data-act=diary-open · data-key·data-mood · aria-label 「… · 기록 보기」 · 오늘 aria-current=date) · '
@@ -458,7 +458,7 @@ def static_checks():
 
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     dkb = os.path.getsize(dist_path) / 1024
-    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.31.0'" in dist
+    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.32.0'" in dist
             and "data-act=\"diary-open\" data-key=\"' + key + '\" data-day=" in dist
             and 'mood-cal__hint' in dist and 'role="group"' in dist and 'button.mood-cal__cell' in dist):
         ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.29.0 달력 버튼·안내 문구 포함' % (dkb, duri))
@@ -496,8 +496,8 @@ LOGIC_JS = r"""() => {
 def logic_checks(page):
     print('· 2. 로직 — 1.29.0 변경 0 (버전·스키마·상태 키·기분 라벨)')
     r = page.evaluate(LOGIC_JS)
-    if r['version'] == '1.31.0' and r['schema'] == 2 and not r['hasMoodCal']:
-        ok('실행 중 앱 버전 1.31.0 · schemaVersion 2 · 상태에 moodCal 없음(새 저장 필드 0)')
+    if r['version'] == '1.32.0' and r['schema'] == 2 and not r['hasMoodCal']:
+        ok('실행 중 앱 버전 1.32.0 · schemaVersion 2 · 상태에 moodCal 없음(새 저장 필드 0)')
     else:
         bad('버전/스키마 이상: %s / %s / %s' % (r['version'], r['schema'], r['hasMoodCal']))
     want_labels = {'1': '매우 나쁨', '2': '나쁨', '3': '보통', '4': '좋음', '5': '매우 좋음'}
@@ -683,7 +683,7 @@ def tap_ui_checks(ctx):
     else:
         bad('키보드 Tab 두 번째 버튼 도달 이상: %s' % act2)
 
-    # (5) 1.31.0: 기록 없는 지난날은 「기록 추가」 버튼 · 미래 날은 장식 span(눌러도 무반응)
+    # (5) 1.32.0: 기록 없는 지난날은 「기록 추가」 버튼 · 미래 날은 장식 span(눌러도 무반응)
     empty_key = page.evaluate("""() => { const c = document.querySelector('#month-mood-cal span.mood-cal__cell.is-empty.is-future'); return c ? {key: c.getAttribute('data-key'), tag: c.tagName, hidden: c.getAttribute('aria-hidden'), act: c.getAttribute('data-act'), ti: c.tabIndex} : null; }""")
     if empty_key:
         page.evaluate("(k) => { const c = document.querySelector('#month-mood-cal [data-key=\"' + k + '\"]'); if (c) c.click(); }", empty_key['key'])
@@ -692,7 +692,7 @@ def tap_ui_checks(ctx):
         bad_cls = page.evaluate("() => document.querySelectorAll('#month-mood-cal span.is-filled, #month-mood-cal span.is-empty:not(.is-future)').length")
         if (no_modal and empty_key['tag'] == 'SPAN' and empty_key['hidden'] == 'true' and empty_key['act'] is None
                 and empty_key['ti'] == -1 and bad_cls == 0):
-            ok('미래 날(%s): span · aria-hidden · tabIndex -1 · data-act 없음 · 눌러도 시트 안 열림 (1.31.0: 지난 빈 날은 기록 추가 버튼)'
+            ok('미래 날(%s): span · aria-hidden · tabIndex -1 · data-act 없음 · 눌러도 시트 안 열림 (1.32.0: 지난 빈 날은 기록 추가 버튼)'
                % empty_key['key'])
         else:
             bad('미래 날 이상: %s / no_modal %s / mixed %d' % (empty_key, no_modal, bad_cls))
@@ -770,7 +770,7 @@ def tap_ui_checks(ctx):
     inv = page.evaluate("""(k) => { const c = document.querySelector('#month-mood-cal [data-key="' + k + '"]'); return c ? {tag: c.tagName, empty: c.classList.contains('is-empty'), hidden: c.getAttribute('aria-hidden'), act: c.getAttribute('data-act'), aria: c.getAttribute('aria-label')} : null; }""", inv_key) if inv_key else None
     t5 = page.evaluate(TAP_PROBE_JS)
     if inv and inv['tag'] == 'BUTTON' and inv['empty'] and (inv['aria'] or '').endswith(' · 기록 추가') and inv['act'] == 'diary-open' and not verify_tap(t5, 'invalid'):
-        ok('잘못된 기분 값(9) 로그가 있는 날(%s): 빈 칸(1.31.0 기록 추가 버튼) · 버튼 수는 유효 기록 그대로' % inv_key)
+        ok('잘못된 기분 값(9) 로그가 있는 날(%s): 빈 칸(1.32.0 기록 추가 버튼) · 버튼 수는 유효 기록 그대로' % inv_key)
     else:
         bad('잘못된 기분 값 이상: %s / %s' % (inv, verify_tap(t5, 'invalid')[:2]))
     page.evaluate(SEED_EMPTY_MONTH, {})
@@ -1013,10 +1013,10 @@ def dist_checks(browser):
     m1 = page.evaluate(MODAL_JS)
     rel1 = page.evaluate('(k) => ND.Logic.relativeDay(k)', pm_btn['key']) if pm_btn else None
     me1 = check_modal(m1, pm_btn['key'], pm_btn['mood'], pm_btn['note'], rel1, 'dist-prev') if pm_btn else ['버튼 없음']
-    if (ver == '1.31.0' and not e0 and not e1 and not me0 and not me1 and t0['btnN'] >= 3
+    if (ver == '1.32.0' and not e0 and not e1 and not me0 and not me1 and t0['btnN'] >= 3
             and pm_btn and pm_btn['key'].startswith(sd['pm'] + '-') and t1['month'] == sd['pm'] and not errs
             and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.31.0 · 이번 달 버튼 %d개 탭 → 시트(%s) · ‹ 지난달 버튼 탭 → 시트(%s) · 오류 0 (assets 없이)'
+        ok('dist 단일 파일: 버전 1.32.0 · 이번 달 버튼 %d개 탭 → 시트(%s) · ‹ 지난달 버튼 탭 → 시트(%s) · 오류 0 (assets 없이)'
            % (t0['btnN'], cell['key'], pm_btn['key']))
     else:
         bad('dist 단일 파일 이상: ver %s / e0 %s / e1 %s / me0 %s / me1 %s / err %s %s'
@@ -1062,4 +1062,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.29.0(1.31.0 갱신) 기분 달력 날짜 눌러 그날 기록 열기 검증 통과 (%d개)' % len(checks))
+    print('1.29.0(1.32.0 갱신) 기분 달력 날짜 눌러 그날 기록 열기 검증 통과 (%d개)' % len(checks))
