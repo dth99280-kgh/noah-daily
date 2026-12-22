@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.21.0 신규 검증: 습관 상세 오늘 체크 · 습관 리포트 공유 카드. (1.33.0에서 버전·캐시·dist 단언을 새 버전에 맞춰 갱신)
+"""NOAH Daily 1.21.0 신규 검증: 습관 상세 오늘 체크 · 습관 리포트 공유 카드. (1.34.0에서 버전·캐시·dist 단언을 새 버전에 맞춰 갱신)
 
 확인 항목
-  · 정적: 버전 1.33.0 · sw 캐시 noah-daily-v1.33.0-1 · data(새 저장 필드 없음 · schemaVersion 2) ·
+  · 정적: 버전 1.34.0 · sw 캐시 noah-daily-v1.34.0-1 · data(새 저장 필드 없음 · schemaVersion 2) ·
     app(habit-detail-toggle · habit-share-open/save/system · habitshare 디스패치 · openHabitShare·modalHabitShare·commitHabitDetail ·
         오늘 상태 칩 button(hd-today--btn · aria-pressed · aria-label) · #habit-today-hint · 하단 「공유 카드」) ·
     sharecard(habitStats·buildHabit·habitPng·habitFileName·habitSystemShare · 내보내기) ·
-    css(1.33.0 블록 · hd-today--btn 44px · hd-head__hint · keep-all) · docs 2개 · README · dist 1.33.0/data URI 93/용량
+    css(1.34.0 블록 · hd-today--btn 44px · hd-head__hint · keep-all) · docs 2개 · README · dist 1.34.0/data URI 93/용량
   · 로직(ShareCard): habitStats가 habitDetail과 일치 · buildHabit 1080×1440 카드 구성(습관 이름·카테고리·반복 요일·
     현재/최고 연속·최근 30일·12주 잔디밭 84칸·요일별 7칸·캐릭터·푸터) · 빈 상태·쉬는 날 습관 · 없는 습관 null · 파일 이름 `noah-daily-habit-YYYYMMDD.png` ·
     읽기 전용(상태 불변)
@@ -15,7 +15,7 @@
     홈·캘린더(과거 날짜 선택)에서 연 상세도 오늘만 토글(과거 기록 불변) ·
     「공유 카드」 → 미리보기 시트(1080×1440 PNG · 칩 5개 · 안내) · 카드 SVG · PNG 저장 파일 이름 · 기기 공유(흉내) ·
     공유 시트 닫으면 상세로 복귀 · 빈 상태 카드 · 390/320 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 콘솔·페이지·요청 오류 0
-  · dist 단일 파일(assets 없이): 1.33.0 실행 · 상세 오늘 토글 · 공유 카드 1080×1440 · PNG 저장 파일 이름 · 오류 0
+  · dist 단일 파일(assets 없이): 1.34.0 실행 · 상세 오늘 토글 · 공유 카드 1080×1440 · PNG 저장 파일 이름 · 오류 0
 """
 import functools
 import http.server
@@ -213,13 +213,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.33.0'" in data:
-        ok('앱 버전 1.33.0')
+    if "version: '1.34.0'" in data:
+        ok('앱 버전 1.34.0')
     else:
-        bad('data.js 버전이 1.33.0이 아님')
+        bad('data.js 버전이 1.34.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.33.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.33.0-1')
+    if m and m.group(1) == 'noah-daily-v1.34.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.34.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if 'schemaVersion: 2' in data and 'habitShare' not in storage and 'habit-habit' not in storage and 'habitDetail' not in storage:
@@ -263,9 +263,9 @@ def static_checks():
                 'overflow-wrap: anywhere', '.hd-share-btn']
     miss_css = [x for x in css_need if x not in block]
     if not miss_css and css.find('1.21.0: 습관 상세 오늘 체크') > css.find('1.20.0: 습관 상세') > css.find('1.19.0: 주간 리포트') > 0:
-        ok('style.css: 1.33.0 블록(.hd-today--btn 44px 버튼 · :active/:focus-visible · .hd-head__hint keep-all · .hd-share-btn)')
+        ok('style.css: 1.34.0 블록(.hd-today--btn 44px 버튼 · :active/:focus-visible · .hd-head__hint keep-all · .hd-share-btn)')
     else:
-        bad('style.css 1.33.0 블록 부족: %s' % miss_css)
+        bad('style.css 1.34.0 블록 부족: %s' % miss_css)
 
     doc_path = os.path.join(ROOT, 'docs', 'v1.21.0.md')
     ref_path = os.path.join(ROOT, 'docs', 'v1.21.0-references.md')
@@ -290,19 +290,19 @@ def static_checks():
     else:
         bad('docs/v1.21.0-references.md 없음/작음')
 
-    if ('1.33.0' in readme and 'docs/v1.21.0.md' in readme and 'v1.21.0-references.md' in readme
+    if ('1.34.0' in readme and 'docs/v1.21.0.md' in readme and 'v1.21.0-references.md' in readme
             and 'v1210test.py' in readme and 'verify_live_v1210.py' in readme
             and 'docs/v1.20.0.md' in readme and '12주 잔디밭' in readme and '습관 리포트 공유 카드' in readme):
-        ok('README.md: 1.33.0·습관 리포트 공유 카드·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.34.0·습관 리포트 공유 카드·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.33.0 반영 부족')
+        bad('README.md 1.34.0 반영 부족')
 
-    if ("version: '1.33.0'" in dist and 'habitStats' in dist and 'buildHabit' in dist and 'habitPng' in dist
+    if ("version: '1.34.0'" in dist and 'habitStats' in dist and 'buildHabit' in dist and 'habitPng' in dist
             and 'habit-detail-toggle' in dist and 'hd-today--btn' in dist and 'habitshare' in dist
             and 'noah-daily-habit' in dist):
         ok('dist 단일 파일 1.22.0: 오늘 체크 토글·습관 리포트 공유 카드 코드·스타일 포함')
     else:
-        bad('dist 에 1.33.0 기능이 없음')
+        bad('dist 에 1.34.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2763 < dkb < 3050:
@@ -979,7 +979,7 @@ def dist_checks():
         with page.expect_download(timeout=8000) as dl_info:
             page.click('.modal__foot [data-act="habit-share-save"]')
         dlname = dl_info.value.suggested_filename
-        if (ver == '1.33.0' and d0['chip']['tag'] == 'BUTTON' and d0['chip']['txt'] == '오늘 완료'
+        if (ver == '1.34.0' and d0['chip']['tag'] == 'BUTTON' and d0['chip']['txt'] == '오늘 완료'
                 and d1['chip']['txt'] == '오늘 미완료' and d1['logic']['counts']['done'] == 8
                 and d2['chip']['txt'] == '오늘 완료' and d2['logic']['counts']['done'] == 9
                 and d2['state']['xp'] == seed['xp0'] + 10 and d2['state']['points'] == seed['points0'] + 5
@@ -988,7 +988,7 @@ def dist_checks():
                 and info['chips'] == ['🌿 아침 스트레칭', '🔥 현재 6일 연속', '🏆 최고 6일', '📊 최근 30일 43%', '🐾 나비 Lv.7']
                 and info['file'] == dlname and re.match(r'^noah-daily-habit-\d{8}\.png$', dlname)
                 and info['svgCells'] == 84 and info['svgOk'] and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.33.0 · 상세 오늘 체크 토글(완료→미완료→완료 · +10 XP·별 +5) → 공유 카드 1080×1440 PNG 미리보기 · 칩 5개 · PNG 저장 %s · 84칸 카드 · 오류 0 (assets 없이)' % dlname)
+            ok('dist 단일 파일: 버전 1.34.0 · 상세 오늘 체크 토글(완료→미완료→완료 · +10 XP·별 +5) → 공유 카드 1080×1440 PNG 미리보기 · 칩 5개 · PNG 저장 %s · 84칸 카드 · 오류 0 (assets 없이)' % dlname)
         else:
             bad('dist 단일 파일 이상: ver %s / %s / %s / %s / %s / err %s %s' % (ver, d0['chip'], d1['chip'], d2['chip'], info, derr[:2], dfail[:2]))
         ctx.close()
@@ -1006,7 +1006,7 @@ def main():
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.33.0 습관 상세 오늘 체크·습관 리포트 공유 카드 검증 통과 (%d개)' % len(checks))
+    print('1.34.0 습관 상세 오늘 체크·습관 리포트 공유 카드 검증 통과 (%d개)' % len(checks))
 
 
 if __name__ == '__main__':

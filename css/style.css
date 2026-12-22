@@ -5383,3 +5383,6 @@ html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-ca
 /* ── 1.33.0: 빈 달 카드에서 메모만 있는 날 요약 · 기분 미니 달력 ── */
 .month-mood--memo .month-mood__empty-title .month-mood__memo-only { white-space: nowrap; }
 .month-mood--memo .month-mood__empty-desc { color: var(--text-soft); }
+
+/* ── 1.34.0: 빈 달 카드에서 지난날 메모 남기기 — 미니 달력 · 빠른 버튼 ── */
+.month-mood__quick { justify-self: start; min-height: var(--tap); }

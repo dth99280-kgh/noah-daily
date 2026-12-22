@@ -1130,12 +1130,19 @@
         '</div></section>';
     }
     if (!d.total) {
+      /* 1.34.0: 진짜 빈 달 카드에도 미니 달력(지난날·오늘은 눌러 기록 추가 · 미래 날 불가)과 가장 최근 지난날 빠른 버튼을 둡니다 */
+      var tKey = L.todayKey(), tDay = Number(tKey.slice(8, 10));
+      var qKey = isCur ? (tDay > 1 ? L.addDays(tKey, -1) : tKey) : info.sel + '-' + L.pad2(d.days);
+      var emptyExtra = monthMoodCalendarHtml(info, d) +
+        '<button class="btn btn--soft btn--sm month-mood__quick" type="button" data-act="diary-open" data-key="' + qKey + '">' +
+        (d.month + 1) + '월 ' + Number(qKey.slice(8, 10)) + '일에 메모 남기기</button>';
       if (!isCur) {
         return html + '<div class="card card--pad month-mood is-empty month-mood--past" id="month-mood-empty">' +
           '<div class="month-mood__empty">' +
           '<span class="month-mood__empty-icon" aria-hidden="true">🗓️</span>' +
           '<span class="month-mood__empty-body"><b class="month-mood__empty-title">' + esc(monthLbl) + '에는 기분 기록이 없어요</b>' +
-          '<span class="month-mood__empty-desc">다른 달을 골라 보거나 이번 달로 돌아와 보세요.</span></span></div>' +
+          '<span class="month-mood__empty-desc">이 달 지난날에 기분이나 메모를 남길 수 있어요.</span></span></div>' +
+          emptyExtra +
           '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="mood-month-current">이번 달 보기</button>' +
           '</div></section>';
       }
@@ -1144,7 +1151,8 @@
         '<span class="month-mood__empty-icon" aria-hidden="true">🙂</span>' +
         '<span class="month-mood__empty-body"><b class="month-mood__empty-title">이번 달 기분 기록이 아직 없어요</b>' +
         '<span class="month-mood__empty-desc">오늘 기분을 남기면 이번 달 분포가 여기에 보여요.</span></span></div>' +
-        '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="diary-open" data-key="' + L.todayKey() + '">오늘 기분 남기기</button>' +
+        emptyExtra +
+        '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="diary-open" data-key="' + tKey + '">오늘 기분 남기기</button>' +
         '</div></section>';
     }
     var present = d.rows.filter(function (r) { return r.count > 0; });
@@ -1214,7 +1222,8 @@
   /* 1.28.0: 그 달의 기분 미니 달력 — 1일~말일 7열(일~토) · 기분 기록일은 그 기분 색+이모지 · 없는 날은 빈 칸 · 오늘은 테두리
    * 1.29.0: 기분 기록이 있는 날은 버튼(그날 기분·일기 시트 열기 — data-act="diary-open")
    * 1.30.0: 기록 없는 지난날·오늘도 버튼(그날 새 기록 추가 — aria-label "… · 기록 추가") · 미래 날은 장식 span(is-future)
-   * 1.31.0: 기분 없이 메모만 있는 날은 빈 칸에 작은 점(.mood-cal__memo-dot) + aria-label "… · 메모 있음 · 기록 보기" */
+   * 1.31.0: 기분 없이 메모만 있는 날은 빈 칸에 작은 점(.mood-cal__memo-dot) + aria-label "… · 메모 있음 · 기록 보기"
+   * 1.34.0: 빈 달 달력 aria "기록 없음" · 안내 "날짜를 눌러 그날 기록을 남겨요" (기분·메모 0일일 때) */
   function monthMoodCalendarHtml(info, d) {
     var y = d.year, m = d.month, last = d.days;
     var today = L.todayKey();
@@ -1251,12 +1260,14 @@
     var present = d.rows.filter(function (r) { return r.count > 0; });
     var todayDay = info.sel === today.slice(0, 7) ? Number(today.slice(8, 10)) : 0;
     var aria = d.year + '년 ' + (d.month + 1) + '월 기분 달력: ' +
-      (d.total ? d.total + '일 기록' + (present.length ? ' (' + present.map(function (r) { return r.short + ' ' + r.count + '일'; }).join(', ') + ')' : '') : '메모만 ' + memoN + '일') +
+      (d.total ? d.total + '일 기록' + (present.length ? ' (' + present.map(function (r) { return r.short + ' ' + r.count + '일'; }).join(', ') + ')' : '') : (memoN ? '메모만 ' + memoN + '일' : '기록 없음')) +
       (todayDay ? ' · 오늘 ' + todayDay + '일' : '');
+    /* 1.34.0: 기분·메모가 모두 없는 빈 달 달력은 점 안내 대신 날짜를 눌러 기록을 남기라고 안내합니다 */
+    var hintTxt = (d.total || memoN) ? '점(•)은 메모만 있는 날 · 날짜를 눌러 보거나 남겨요' : '날짜를 눌러 그날 기록을 남겨요';
     return '<div class="mood-cal" id="month-mood-cal" role="group" data-month="' + esc(info.sel) + '" data-total="' + d.total + '" aria-label="' + esc(aria) + '">' +
       '<div class="mood-cal__dows" aria-hidden="true">' + dows + '</div>' +
       '<div class="mood-cal__grid">' + cells.join('') + '</div>' +
-      '<span class="mood-cal__hint" aria-hidden="true">점(•)은 메모만 있는 날 · 날짜를 눌러 보거나 남겨요</span>' +
+      '<span class="mood-cal__hint" aria-hidden="true">' + hintTxt + '</span>' +
       '</div>';
   }
 
