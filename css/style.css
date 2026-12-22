@@ -5373,3 +5373,6 @@ html[data-font="large"] .mood-cal__hint { font-size: 11.8125px; }
 .topbar { background: var(--bg); }
 #month-mood-mini, button.mood-cal__cell { scroll-margin-top: 88px; }
 html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-cal__cell { scroll-margin-top: 94px; }
+
+/* ── 1.31.0: 메모만 있는 날 작은 점 · 빈 날 시트 삭제 버튼 숨김 ── */
+.mood-cal__memo-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-soft); }

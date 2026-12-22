@@ -1189,7 +1189,8 @@
 
   /* 1.28.0: 그 달의 기분 미니 달력 — 1일~말일 7열(일~토) · 기분 기록일은 그 기분 색+이모지 · 없는 날은 빈 칸 · 오늘은 테두리
    * 1.29.0: 기분 기록이 있는 날은 버튼(그날 기분·일기 시트 열기 — data-act="diary-open")
-   * 1.30.0: 기록 없는 지난날·오늘도 버튼(그날 새 기록 추가 — aria-label "… · 기록 추가") · 미래 날은 장식 span(is-future) */
+   * 1.30.0: 기록 없는 지난날·오늘도 버튼(그날 새 기록 추가 — aria-label "… · 기록 추가") · 미래 날은 장식 span(is-future)
+   * 1.31.0: 기분 없이 메모만 있는 날은 빈 칸에 작은 점(.mood-cal__memo-dot) + aria-label "… · 메모 있음 · 기록 보기" */
   function monthMoodCalendarHtml(info, d) {
     var y = d.year, m = d.month, last = d.days;
     var today = L.todayKey();
@@ -1202,15 +1203,16 @@
       var key = y + '-' + pad2(m + 1) + '-' + pad2(day);
       var rec = logs[key];
       var mo = (key <= today && rec && rec.mood) ? ND.moodByValue(Number(rec.mood)) : null;
-      var cls = 'mood-cal__cell ' + (mo ? 'is-filled' : 'is-empty') + (key === today ? ' is-today' : '');
-      var inner = '<span class="mood-cal__num">' + day + '</span>' + (mo ? '<span class="mood-cal__emoji">' + mo.emoji + '</span>' : '');
+      var memo = !mo && key <= today && rec && rec.note && String(rec.note).trim();
+      var cls = 'mood-cal__cell ' + (mo ? 'is-filled' : (memo ? 'is-empty is-memo' : 'is-empty')) + (key === today ? ' is-today' : '');
+      var inner = '<span class="mood-cal__num">' + day + '</span>' + (mo ? '<span class="mood-cal__emoji">' + mo.emoji + '</span>' : (memo ? '<span class="mood-cal__memo-dot" aria-hidden="true"></span>' : ''));
       var cur = key === today ? ' aria-current="date"' : '';
       if (mo) {
         var lbl = (m + 1) + '월 ' + day + '일 · ' + mo.label + ' · 기록 보기';
         cells.push('<button type="button" class="' + cls + '" data-act="diary-open" data-key="' + key + '" data-day="' + day + '" data-mood="' + mo.value + '"' +
           ' aria-label="' + esc(lbl) + '"' + cur + ' style="background:' + mo.color + '">' + inner + '</button>');
       } else if (key <= today) {
-        var addLbl = (m + 1) + '월 ' + day + '일 · 기록 추가';
+        var addLbl = (m + 1) + '월 ' + day + '일 · ' + (memo ? '메모 있음 · 기록 보기' : '기록 추가');
         cells.push('<button type="button" class="' + cls + '" data-act="diary-open" data-key="' + key + '" data-day="' + day + '" data-mood=""' +
           ' aria-label="' + esc(addLbl) + '"' + cur + '>' + inner + '</button>');
       } else {
@@ -3592,6 +3594,8 @@
   function modalDiary() {
     var key = ui.modal.data.key || L.todayKey();
     var log = state.logs[key] || null;
+    /* 1.31.0: 기분·메모가 하나도 없는 진짜 빈 날은 지울 기록이 없어 「기록 삭제」를 숨긴다 */
+    var hasRec = !!(log && ((log.mood && ND.moodByValue(Number(log.mood))) || (log.note && String(log.note).trim())));
     var body = '<div class="form-stack">' +
       '<div class="field"><span class="field__label">' + esc(L.longDate(key)) + '의 기분</span>' +
       moodRowHtml(log ? log.mood : null, key) + '</div>' +
@@ -3599,7 +3603,7 @@
       '<textarea class="textarea" id="d-note" data-field="note" placeholder="오늘 하루는 어땠나요? (선택)" maxlength="500">' + esc(log ? log.note : '') + '</textarea>' +
       '<span class="field__hint">기분과 일기는 남기지 않아도 괜찮아요.</span></div>' +
       '</div>';
-    var foot = '<button class="btn btn--danger-ghost" type="button" data-act="diary-clear">기록 삭제</button>' +
+    var foot = (hasRec ? '<button class="btn btn--danger-ghost" type="button" data-act="diary-clear">기록 삭제</button>' : '') +
       '<button class="btn btn--ghost" type="button" data-act="modal-close">닫기</button>' +
       '<button class="btn btn--primary" type="button" data-act="diary-save">저장</button>';
     return modalShell({ title: '기분과 한 줄 일기', sub: esc(L.relativeDay(key)), body: body, foot: foot });
