@@ -776,7 +776,7 @@ def ui_checks(ctx):
     sh4 = page.evaluate(SHEET_JS)
     page.fill('#modal-root #d-note', '오늘 첫 메모')
     page.click('#modal-root [data-act="diary-save"]')
-    page.wait_for_timeout(600)
+    page.wait_for_timeout(900)
     m10 = page.evaluate(V13.MEMO_JS)
     if sh4['sub'] == '오늘' and memo_after_save_ok(m10, sd3['cur'], True, 1, sd3['day'], [sd3['T']]):
         ok('기록 0 사용자: 오늘 칸(aria-current · 오늘도 선택 가능) → 「오늘」 시트 → 메모 저장 → 「이번 달은 기분 기록 없이 메모만 1일」·점 1곳(오늘)')

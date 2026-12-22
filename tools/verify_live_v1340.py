@@ -338,14 +338,12 @@ def live_browser():
         page.screenshot(path=os.path.join(OUT, 'noah-daily-v1340-live-dark.png'))
         page.click('#month-mood-mini [data-act="mood-month-prev"]')
         page.wait_for_timeout(480)
-        page.click('#month-mood-mini [data-act="mood-month-prev"]')
-        page.wait_for_timeout(480)
         r = page.evaluate(VT.AUDIT_JS, {'root': '#screen'})
-        s6 = page.evaluate(V14.EMPTY_JS)
-        if not r['textItems'] and not r['borderItems'] and s6['hasPastId'] and V14.empty_card_ok(s6, pm2, False, day):
-            ok('라이브 다크 대비 두 달 전 빈 달 카드 — 4.5:1 미만 0')
+        s6 = page.evaluate(V13.MEMO_JS)
+        if not r['textItems'] and not r['borderItems'] and s6['month'] == pm_lbl and V13.card_ok(s6, pm_lbl, 1, False):
+            ok('라이브 다크 대비 지난달 메모 카드 — 4.5:1 미만 0')
         else:
-            bad('라이브 다크 두 달 전 빈 달 — %s / %s' % (V11.fmt_fails(r), s6.get('title')))
+            bad('라이브 다크 지난달 메모 카드 — %s / %s' % (V11.fmt_fails(r), s6.get('title')))
         page.click('#month-mood-mini [data-act="mood-month-current"]')
         page.wait_for_timeout(460)
 
