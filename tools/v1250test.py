@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.29.0 신규 검증: 기록 탭 기분 필터·이번 달 기분 요약 · 집중 최근 30일 카테고리 분포.
+"""NOAH Daily 1.30.0 신규 검증: 기록 탭 기분 필터·이번 달 기분 요약 · 집중 최근 30일 카테고리 분포.
 
 확인 항목
-  · 정적: 버전 1.29.0 · sw 캐시 noah-daily-v1.29.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(새 저장 필드 0) ·
+  · 정적: 버전 1.30.0 · sw 캐시 noah-daily-v1.30.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(새 저장 필드 0) ·
     logic(focusRangeStats · moodRangeStats · searchRecords opts.mood) · app(기분 필터 칩 · 결과 개수 · 빈 상태 · 월별 기분 요약 미니 카드 ·
-    focus-30 최근 30일 합계·카테고리 분포·가장 집중한 요일) · css(px font-size 규칙 전부 html[data-font="large"] ×1.125 짝 · 1.29.0 규칙) ·
-    docs 2개 · README · dist 1.29.0/data URI 93/용량
+    focus-30 최근 30일 합계·카테고리 분포·가장 집중한 요일) · css(px font-size 규칙 전부 html[data-font="large"] ×1.125 짝 · 1.30.0 규칙) ·
+    docs 2개 · README · dist 1.30.0/data URI 93/용량
   · 로직: moodRangeStats(45일 범위·경계·있는 기분만·비율) · focusRangeStats(최근 30일만·연결 할 일 카테고리·없으면 일반 집중·
     휴식/0분 제외·요일별 최고 요일·상태 불변) · searchRecords mood 옵션(조합·범위·잘못된 값 무시·기존 동작 그대로)
   · 화면(390×844):
@@ -17,7 +17,7 @@
     - 다크 모드 대비: 기록(필터·요약·목록·기분 선택) · 검색 결과·빈 결과 · 통계(집중 30일) — 글자·테두리 4.5:1 미만 0 (보통·크게)
     - 레이아웃(390·320, 글자 크게): 탭 5개 + 기록 필터·빈 상태·검색 상태 + 통계 + 월별 요약 빈 상태 — 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0
     - 스크린샷: .tmp/v1250test/records-mood-390.png · records-empty-390.png · focus-30-390.png · records-mood-320.png · search-mood-empty-320.png
-  · dist 단일 파일(assets 없이): 1.29.0 실행 · 기분 필터·월별 요약·집중 30일 · 오류 0
+  · dist 단일 파일(assets 없이): 1.30.0 실행 · 기분 필터·월별 요약·집중 30일 · 오류 0
 """
 import functools
 import http.server
@@ -328,13 +328,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.29.0'" in data:
-        ok('앱 버전 1.29.0')
+    if "version: '1.30.0'" in data:
+        ok('앱 버전 1.30.0')
     else:
-        bad('data.js 버전이 1.29.0이 아님')
+        bad('data.js 버전이 1.30.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.29.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.29.0-1')
+    if m and m.group(1) == 'noah-daily-v1.30.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.30.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -344,9 +344,9 @@ def static_checks():
     else:
         bad('data.js 저장 키/스키마 이상')
     if 'moodFilter' not in data and 'focus30' not in data and 'moodRangeStats' not in data:
-        ok('data.js: 1.29.0에서 기본 상태·설정 필드 추가 없음')
+        ok('data.js: 1.30.0에서 기본 상태·설정 필드 추가 없음')
     else:
-        bad('data.js 에 1.29.0 저장 필드가 생김')
+        bad('data.js 에 1.30.0 저장 필드가 생김')
 
     lg_need = ['focusRangeStats: function', 'moodRangeStats: function', "catLabel = '일반 집중'",
                "opts.mood", 'moodOpt', 'ND.WEEKDAYS_FULL[d]', 'weekMinutes', 'ratio: totalMinutes ? c.minutes / totalMinutes : 0',
@@ -373,7 +373,7 @@ def static_checks():
     if not miss:
         ok('app.js: 기록 탭 기분 필터 칩·결과 개수·빈 상태(필터 지우기) · 검색어+기분 필터 조합 · 이번 달 기분 요약 미니 카드 · 집중 최근 30일 블록')
     else:
-        bad('app.js 1.29.0 누락: %s' % miss)
+        bad('app.js 1.30.0 누락: %s' % miss)
     if 'records-rest" id="records-rest"' in app and 'recordsRestHtml()' in app:
         ok('app.js: 기존 .records-rest 구조 유지(검색 중 숨김·id 추가)')
     else:
@@ -387,7 +387,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) >= 385 and expect == got:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.29.0 새 규칙 20쌍 포함' % (len(orig), len(large)))
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.30.0 새 규칙 20쌍 포함' % (len(orig), len(large)))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / 차이 %s' % (len(orig), len(large), sorted(set(expect) ^ set(got))[:6]))
     css_need = ['1.25.0: 기록 탭 기분 필터', '.mood-filter-row .opt { flex: 0 0 auto; white-space: nowrap; }',
@@ -405,9 +405,9 @@ def static_checks():
                 '.fc-row[data-cat="general"] .fc-row__bar > i']
     miss = [x for x in css_need if x not in css]
     if not miss:
-        ok('style.css: 1.29.0 규칙(기분 칩 nowrap · 월별 요약·색 분포 막대 · 결과 개수 · 검색 기분 칩 44px · 집중 30일·카테고리 막대·일반 집중) + 크게 짝')
+        ok('style.css: 1.30.0 규칙(기분 칩 nowrap · 월별 요약·색 분포 막대 · 결과 개수 · 검색 기분 칩 44px · 집중 30일·카테고리 막대·일반 집중) + 크게 짝')
     else:
-        bad('style.css 1.29.0 규칙 누락: %s' % miss)
+        bad('style.css 1.30.0 규칙 누락: %s' % miss)
     if '1.24.0: 글자 크기 선택' in css and 'html[data-mode="dark"] .mood-dist__row.is-zero { opacity: 0.88; }' in css:
         ok('style.css: 1.24.0 글자 크게 블록·1.23.0 다크 보정 그대로 유지')
     else:
@@ -437,19 +437,19 @@ def static_checks():
     else:
         bad('docs/v1.25.0-references.md 없음/작음')
 
-    if ('1.29.0' in readme and 'docs/v1.25.0.md' in readme and 'v1.25.0-references.md' in readme
+    if ('1.30.0' in readme and 'docs/v1.25.0.md' in readme and 'v1.25.0-references.md' in readme
             and 'v1250test.py' in readme and 'verify_live_v1250.py' in readme
             and 'docs/v1.24.0.md' in readme and '기분 필터' in readme and '최근 30일' in readme):
-        ok('README.md: 1.29.0·기분 필터·집중 최근 30일·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.30.0·기분 필터·집중 최근 30일·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.29.0 반영 부족')
+        bad('README.md 1.30.0 반영 부족')
 
-    if ("version: '1.29.0'" in dist and 'mood-filter-row' in dist and 'month-mood-mini' in dist and 'focus-30' in dist
+    if ("version: '1.30.0'" in dist and 'mood-filter-row' in dist and 'month-mood-mini' in dist and 'focus-30' in dist
             and '일반 집중' in dist and 'moodRangeStats' in dist and 'focusRangeStats' in dist
             and '1.24.0: 글자 크기 선택' in dist and 'snapshot-open' in dist):
-        ok('dist 단일 파일 1.29.0: 기분 필터·월별 요약·집중 30일 코드·스타일 포함(1.24.0 글자 크기·스냅샷 유지)')
+        ok('dist 단일 파일 1.30.0: 기분 필터·월별 요약·집중 30일 코드·스타일 포함(1.24.0 글자 크기·스냅샷 유지)')
     else:
-        bad('dist 에 1.29.0 기능이 없음')
+        bad('dist 에 1.30.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2850 < dkb < 2900:
@@ -464,8 +464,8 @@ def static_checks():
 def logic_checks(page):
     print('· 2. 로직 (moodRangeStats · focusRangeStats · searchRecords mood)')
     d = page.evaluate(LOGIC_JS)
-    if d['version'] == '1.29.0' and d['schema'] == 2:
-        ok('실행 중 앱 버전 1.29.0 · schemaVersion 2')
+    if d['version'] == '1.30.0' and d['schema'] == 2:
+        ok('실행 중 앱 버전 1.30.0 · schemaVersion 2')
     else:
         bad('버전/스키마 이상: %s %s' % (d['version'], d['schema']))
     want_keys = ['achievements', 'app', 'createdAt', 'focusLog', 'goals', 'habitLog', 'habits', 'inventory', 'ledger', 'logs',
@@ -996,12 +996,12 @@ def dist_checks(browser):
     page.wait_for_timeout(450)
     stt = page.evaluate(STATS_JS)
     f = stt['f30']
-    if (ver == '1.29.0' and len(r0['chips']) == 6 and r4['result'] == '결과 2개 최근 45일 · 🙂 좋음' and len(r4['cards']) == 2
+    if (ver == '1.30.0' and len(r0['chips']) == 6 and r4['result'] == '결과 2개 최근 45일 · 🙂 좋음' and len(r4['cards']) == 2
             and mn and mn['total'] == '%d일' % r0['expected']['total'] and len(mn['segs']) == len(r0['expected']['present'])
             and f and f['total'] == '2시간 20분' and len(f['cats']) == 4 and f['cats'][2]['cat'] == 'general'
             and f['best'] and f['best'].startswith('가장 집중한 요일은 ')
             and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.29.0 · 기분 칩 6개 → 좋음 2개 · 월별 요약 %s/%d색 · 집중 30일 2시간 20분·4줄(일반 집중 포함) · 오류 0 (assets 없이)' % (mn['total'], len(mn['segs'])))
+        ok('dist 단일 파일: 버전 1.30.0 · 기분 칩 6개 → 좋음 2개 · 월별 요약 %s/%d색 · 집중 30일 2시간 20분·4줄(일반 집중 포함) · 오류 0 (assets 없이)' % (mn['total'], len(mn['segs'])))
     else:
         bad('dist 단일 파일 이상: ver %s / chips %d / r4 %s / mini %s / f30 %s / err %s %s'
             % (ver, len(r0['chips']), r4['result'], mn, f, errs[:2], failed[:2]))
@@ -1051,4 +1051,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.29.0 기분 필터·집중 카테고리 통계 검증 통과 (%d개)' % len(checks))
+    print('1.30.0 기분 필터·집중 카테고리 통계 검증 통과 (%d개)' % len(checks))

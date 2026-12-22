@@ -1188,7 +1188,8 @@
   }
 
   /* 1.28.0: 그 달의 기분 미니 달력 — 1일~말일 7열(일~토) · 기분 기록일은 그 기분 색+이모지 · 없는 날은 빈 칸 · 오늘은 테두리
-   * 1.29.0: 기분 기록이 있는 날은 버튼(그날 기분·일기 시트 열기 — data-act="diary-open") · 기록 없는 날은 장식(버튼 아님) */
+   * 1.29.0: 기분 기록이 있는 날은 버튼(그날 기분·일기 시트 열기 — data-act="diary-open")
+   * 1.30.0: 기록 없는 지난날·오늘도 버튼(그날 새 기록 추가 — aria-label "… · 기록 추가") · 미래 날은 장식 span(is-future) */
   function monthMoodCalendarHtml(info, d) {
     var y = d.year, m = d.month, last = d.days;
     var today = L.todayKey();
@@ -1203,13 +1204,17 @@
       var mo = (key <= today && rec && rec.mood) ? ND.moodByValue(Number(rec.mood)) : null;
       var cls = 'mood-cal__cell ' + (mo ? 'is-filled' : 'is-empty') + (key === today ? ' is-today' : '');
       var inner = '<span class="mood-cal__num">' + day + '</span>' + (mo ? '<span class="mood-cal__emoji">' + mo.emoji + '</span>' : '');
+      var cur = key === today ? ' aria-current="date"' : '';
       if (mo) {
         var lbl = (m + 1) + '월 ' + day + '일 · ' + mo.label + ' · 기록 보기';
         cells.push('<button type="button" class="' + cls + '" data-act="diary-open" data-key="' + key + '" data-day="' + day + '" data-mood="' + mo.value + '"' +
-          ' aria-label="' + esc(lbl) + '"' + (key === today ? ' aria-current="date"' : '') +
-          ' style="background:' + mo.color + '">' + inner + '</button>');
+          ' aria-label="' + esc(lbl) + '"' + cur + ' style="background:' + mo.color + '">' + inner + '</button>');
+      } else if (key <= today) {
+        var addLbl = (m + 1) + '월 ' + day + '일 · 기록 추가';
+        cells.push('<button type="button" class="' + cls + '" data-act="diary-open" data-key="' + key + '" data-day="' + day + '" data-mood=""' +
+          ' aria-label="' + esc(addLbl) + '"' + cur + '>' + inner + '</button>');
       } else {
-        cells.push('<span class="' + cls + '" data-day="' + day + '" data-key="' + key + '" data-mood="" aria-hidden="true">' + inner + '</span>');
+        cells.push('<span class="' + cls + ' is-future" data-day="' + day + '" data-key="' + key + '" data-mood="" aria-hidden="true">' + inner + '</span>');
       }
     }
     for (b = (first + last) % 7; b && b < 7; b++) cells.push('<span class="mood-cal__cell is-blank" aria-hidden="true"></span>');
@@ -1224,7 +1229,7 @@
     return '<div class="mood-cal" id="month-mood-cal" role="group" data-month="' + esc(info.sel) + '" data-total="' + d.total + '" aria-label="' + esc(aria) + '">' +
       '<div class="mood-cal__dows" aria-hidden="true">' + dows + '</div>' +
       '<div class="mood-cal__grid">' + cells.join('') + '</div>' +
-      '<span class="mood-cal__hint" aria-hidden="true">기록이 있는 날을 누르면 그날 기록이 열려요</span>' +
+      '<span class="mood-cal__hint" aria-hidden="true">날짜를 누르면 그날 기록을 보거나 남길 수 있어요</span>' +
       '</div>';
   }
 
