@@ -2,7 +2,7 @@
 """NOAH Daily 1.16.0 신규 검증: 내 루틴 팩 (직접 만든 할 일 묶음 저장·원탭 추가).
 
 확인 항목
-  · 정적: 버전 1.32.0 · sw 캐시 noah-daily-v1.32.0-1 · data(한도 상수·routinePacks) ·
+  · 정적: 버전 1.33.0 · sw 캐시 noah-daily-v1.33.0-1 · data(한도 상수·routinePacks) ·
     logic(routinePack*·saveRoutinePack·deleteRoutinePack·addMyRoutinePack) · storage(검증·요약·내보내기) ·
     app(myPackSectionHtml·openPackEditor·readPackForm·modalPackEdit·packedit·my-pack-* 액션·가져오기 요약) ·
     css(내 루틴 팩 블록) · docs/v1.14.0.md·docs/v1.14.0-references.md·README · dist 1.18.0/data URI 93/용량
@@ -306,13 +306,13 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.32.0'" in data:
-        ok('앱 버전 1.32.0')
+    if "version: '1.33.0'" in data:
+        ok('앱 버전 1.33.0')
     else:
-        bad('data.js 버전이 1.32.0이 아님')
+        bad('data.js 버전이 1.33.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.32.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.32.0-1')
+    if m and m.group(1) == 'noah-daily-v1.33.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.33.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './assets/wearables/straw.webp' in sw and './assets/rooms/bg_night.webp' in sw and '/assets/wearables/cat/' not in sw:
@@ -395,10 +395,10 @@ def static_checks():
         ok('README.md: 1.18.0·내 루틴 팩·docs 링크(변경 설명·레퍼런스) 반영')
     else:
         bad('README.md 1.18.0 반영 부족')
-    if "version: '1.32.0'" in dist and 'saveRoutinePack' in dist and 'my-pack-add' in dist and 'modalPackEdit' in dist and '.pack-item__sel' in dist and 'routinePacks' in dist:
+    if "version: '1.33.0'" in dist and 'saveRoutinePack' in dist and 'my-pack-add' in dist and 'modalPackEdit' in dist and '.pack-item__sel' in dist and 'routinePacks' in dist:
         ok('dist 단일 파일 1.19.0: 내 루틴 팩 코드·스타일 포함')
     else:
-        bad('dist 에 1.32.0 내 루틴 팩이 없음')
+        bad('dist 에 1.33.0 내 루틴 팩이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2596.0 < dkb < 3000:
@@ -1151,8 +1151,8 @@ def browser_checks():
             added: ND.Logic.tasksForDate(s, '2027-01-05').map(x => x.title),
             title: (document.querySelector('#modal-title') || {}).innerText, done: !!document.querySelector('.my-pack.is-done'),
             toast: Array.from(document.querySelectorAll('.toast')).map(x => x.innerText.replace(/\\n/g, ' ')).join(' | ')}; }""")
-        if d['ver'] == '1.32.0' and dr['packs'] == ['단일 파일 팩:2'] and dr['tasks'] == 3 and len(dr['added']) == 2 and dr['title'] == '새 할 일' and dr['done'] and '2개를 추가했어요' in dr['toast'] and not derr and not dfail:
-            ok('dist 단일 파일: 버전 1.32.0 · 「오늘 할 일에서 담기」로 팩 저장 → 날짜를 바꿔 원탭 추가(2027-01-05에 2개) · 모달 유지 · 오류 0 (assets 없이)')
+        if d['ver'] == '1.33.0' and dr['packs'] == ['단일 파일 팩:2'] and dr['tasks'] == 3 and len(dr['added']) == 2 and dr['title'] == '새 할 일' and dr['done'] and '2개를 추가했어요' in dr['toast'] and not derr and not dfail:
+            ok('dist 단일 파일: 버전 1.33.0 · 「오늘 할 일에서 담기」로 팩 저장 → 날짜를 바꿔 원탭 추가(2027-01-05에 2개) · 모달 유지 · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s err=%s fail=%s' % (d, dr, derr[:2], dfail[:2]))
         dpage.close()

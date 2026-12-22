@@ -2,7 +2,7 @@
 """NOAH Daily 1.8.0 신규 검증: 계절 테마 쿼터뷰 픽셀 방 6종 + 창문 벽지 컷아웃 + 캐릭터별 히트 박스.
 
 확인 항목
-  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.32.0-1 · sw 캐시 목록에 방 9종·가구 40종 · dist 최신(데이터 URI 54개)
+  · 버전 1.8.0 · 서비스워커 캐시 noah-daily-v1.33.0-1 · sw 캐시 목록에 방 9종·가구 40종 · dist 최신(데이터 URI 54개)
   · assets/rooms/*.webp 9종(기본 3 + 계절 6): 1024×960 치비 셀 애니 일러스트 WebP(q90) · 표본 색 1500+ · 9종 서로 다름
   · 계절 6종(숲·바닷가 일몰·크리스마스·여름 바다·가을 단풍·카페): 서로·기본 방과 다른 이미지, 기본 방과 같은 방 실루엣(마스크 IoU ≥ 0.9)
   · tools/make_room_art_pixel.py 파이프라인이 9종을 재현(PALETTE_170/180)
@@ -181,13 +181,13 @@ def static_checks():
     js = open(os.path.join(ROOT, 'js', 'characters.js'), encoding='utf-8').read()
     bs = open(os.path.join(ROOT, 'tools', 'build_standalone.py'), encoding='utf-8').read()
     dist = open(os.path.join(ROOT, 'dist', 'noah-daily.html'), encoding='utf-8').read()
-    if "version: '1.32.0'" in data:
-        ok('앱 버전 1.32.0')
+    if "version: '1.33.0'" in data:
+        ok('앱 버전 1.33.0')
     else:
-        bad('data.js 버전이 1.32.0이 아님')
+        bad('data.js 버전이 1.33.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.32.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.32.0-1')
+    if m and m.group(1) == 'noah-daily-v1.33.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.33.0-1')
     else:
         bad('서비스워커 캐시 버전 이상: %s' % (m.group(1) if m else '없음'))
     miss = [r for r in ROOMS9 if ('./assets/rooms/%s.webp' % r) not in sw]
@@ -226,10 +226,10 @@ def static_checks():
         ok('캐릭터별 히트 박스(CHAR_HITS · charHitRect) 코드 존재')
     else:
         bad('캐릭터별 히트 박스 코드 누락')
-    if "version: '1.32.0'" in dist:
-        ok('dist 단일 파일 1.32.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
+    if "version: '1.33.0'" in dist:
+        ok('dist 단일 파일 1.33.0 (%0.0fKB)' % (os.path.getsize(os.path.join(ROOT, 'dist', 'noah-daily.html')) / 1024))
     else:
-        bad('dist 버전이 1.32.0이 아님')
+        bad('dist 버전이 1.33.0이 아님')
     embeds = dist.count('data:image/webp;base64,')
     need = 5 + len(ROOMS9) + len(furns)
     if embeds >= need:
@@ -325,8 +325,8 @@ def browser_checks():
         page.goto(base + 'index.html', wait_until='networkidle')
         page.wait_for_timeout(400)
         ver = page.evaluate('() => ND.APP.version')
-        if ver == '1.32.0':
-            ok('실행 중 앱 버전 1.32.0')
+        if ver == '1.33.0':
+            ok('실행 중 앱 버전 1.33.0')
         else:
             bad('실행 버전 이상: %s' % ver)
 
@@ -720,7 +720,7 @@ def browser_checks():
                       loaded: loaded.every(Boolean), furn: svg.querySelectorAll('.furni-hit__area').length, ver: ND.APP.version,
                       clip: !!svg.querySelector('clipPath[id$="_wpclip"] path[clip-rule="evenodd"]')};
             }""")
-            if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['furn'] == 6 and d['ver'] == '1.32.0' and d['clip']:
+            if d.get('ok') and d['n'] == 8 and d['dataUri'] and d['loaded'] and d['furn'] == 6 and d['ver'] == '1.33.0' and d['clip']:
                 d_ok.append(key)
             else:
                 bad('dist %s 이상: %s err=%s fail=%s' % (key, d, derr[:2], dfail[:2]))

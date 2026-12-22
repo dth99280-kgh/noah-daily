@@ -1401,7 +1401,7 @@
       };
     },
 
-    /* ── 월별 기분 기록 범위 (1.26.0) — 이번 달(current)과 기분 기록이 있는 첫 달(earliest, 없으면 null) ── */
+    /* ── 월별 기분 기록 범위 (1.26.0 · 1.33.0: 메모만 있는 달도 포함) — 이번 달(current)과 기분 또는 trim한 메모가 있는 첫 달(earliest, 없으면 null) ── */
     moodMonthBounds: function (state) {
       var logs = (state && state.logs) || {};
       var cur = todayKey().slice(0, 7);
@@ -1409,8 +1409,10 @@
       Object.keys(logs).forEach(function (k) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k.slice(0, 7) > cur) return;
         var rec = logs[k];
-        if (!rec || !rec.mood) return;
-        if (!ND.moodByValue(Number(rec.mood))) return;
+        if (!rec) return;
+        var hasMood = !!(rec.mood && ND.moodByValue(Number(rec.mood)));
+        var hasMemo = !!(rec.note && String(rec.note).trim());
+        if (!hasMood && !hasMemo) return;
         var mk = k.slice(0, 7);
         if (!earliest || mk < earliest) earliest = mk;
       });

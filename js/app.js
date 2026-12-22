@@ -1116,6 +1116,19 @@
       '<span class="muted month-mood__month" id="month-mood-month" aria-live="polite">' + esc(monthLbl) + '</span>' +
       '<button class="icon-btn month-mood__arrow" type="button" data-act="mood-month-next" aria-label="다음 달"' + (info.canNext ? '' : ' disabled') + '>' + icon('right') + '</button>' +
       '</div></div>';
+    /* 1.33.0: 기분 기록이 0일이어도 메모만 있는 날이 있으면 「메모만 N일」과 미니 달력(점만)을 보여 줍니다 */
+    if (!d.total && memoOnly) {
+      return html + '<div class="card card--pad month-mood month-mood--memo" id="month-mood-memo">' +
+        '<div class="month-mood__empty">' +
+        '<span class="month-mood__empty-icon" aria-hidden="true">📝</span>' +
+        '<span class="month-mood__empty-body"><b class="month-mood__empty-title">' + (isCur ? '이번 달은 ' : esc(monthLbl) + '에는 ') +
+        '기분 기록 없이 <span class="month-mood__memo-only" id="month-mood-memo-only">메모만 ' + memoOnly + '일</span></b>' +
+        '<span class="month-mood__empty-desc">메모만 있는 날짜를 눌러 그날 메모를 보거나 기분을 더해요.</span></span></div>' +
+        monthMoodCalendarHtml(info, d) +
+        (isCur ? '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="diary-open" data-key="' + L.todayKey() + '">오늘 기분 남기기</button>'
+          : '<button class="btn btn--soft btn--sm month-mood__cta" type="button" data-act="mood-month-current">이번 달 보기</button>') +
+        '</div></section>';
+    }
     if (!d.total) {
       if (!isCur) {
         return html + '<div class="card card--pad month-mood is-empty month-mood--past" id="month-mood-empty">' +
@@ -1208,13 +1221,14 @@
     var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
     var logs = (state && state.logs) || {};
     var first = new Date(y, m, 1).getDay();
-    var cells = [], b;
+    var cells = [], b, memoN = 0;
     for (b = 0; b < first; b++) cells.push('<span class="mood-cal__cell is-blank" aria-hidden="true"></span>');
     for (var day = 1; day <= last; day++) {
       var key = y + '-' + pad2(m + 1) + '-' + pad2(day);
       var rec = logs[key];
       var mo = (key <= today && rec && rec.mood) ? ND.moodByValue(Number(rec.mood)) : null;
       var memo = !mo && key <= today && rec && rec.note && String(rec.note).trim();
+      if (memo) memoN++;
       var cls = 'mood-cal__cell ' + (mo ? 'is-filled' : (memo ? 'is-empty is-memo' : 'is-empty')) + (key === today ? ' is-today' : '');
       var inner = '<span class="mood-cal__num">' + day + '</span>' + (mo ? '<span class="mood-cal__emoji">' + mo.emoji + '</span>' : (memo ? '<span class="mood-cal__memo-dot" aria-hidden="true"></span>' : ''));
       var cur = key === today ? ' aria-current="date"' : '';
@@ -1236,8 +1250,8 @@
     }).join('');
     var present = d.rows.filter(function (r) { return r.count > 0; });
     var todayDay = info.sel === today.slice(0, 7) ? Number(today.slice(8, 10)) : 0;
-    var aria = d.year + '년 ' + (d.month + 1) + '월 기분 달력: ' + d.total + '일 기록' +
-      (present.length ? ' (' + present.map(function (r) { return r.short + ' ' + r.count + '일'; }).join(', ') + ')' : '') +
+    var aria = d.year + '년 ' + (d.month + 1) + '월 기분 달력: ' +
+      (d.total ? d.total + '일 기록' + (present.length ? ' (' + present.map(function (r) { return r.short + ' ' + r.count + '일'; }).join(', ') + ')' : '') : '메모만 ' + memoN + '일') +
       (todayDay ? ' · 오늘 ' + todayDay + '일' : '');
     return '<div class="mood-cal" id="month-mood-cal" role="group" data-month="' + esc(info.sel) + '" data-total="' + d.total + '" aria-label="' + esc(aria) + '">' +
       '<div class="mood-cal__dows" aria-hidden="true">' + dows + '</div>' +
