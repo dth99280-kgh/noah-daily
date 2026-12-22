@@ -543,6 +543,7 @@ def ui_checks(ctx):
     else:
         bad('메모만 저장 결과 이상: %s / %s' % (sh5, s6))
     page.screenshot(path=os.path.join(OUT, 'memo-only-cal-390.png'))
+    page.wait_for_timeout(2400)
     page.click('#month-mood-cal button[data-key="%s"]' % k6)
     page.wait_for_timeout(420)
     sh6 = page.evaluate(SHEET_JS)
@@ -570,7 +571,7 @@ def ui_checks(ctx):
     else:
         bad('메모 삭제 뒤 시트 이상: %s' % sh7)
     page.click('#modal-root [data-act="modal-close"]')
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(2400)
 
     # (4) 메모만 있는 기존 날(12/14) · 기분만 있는 날(12/16) — 수정 모드 삭제 표시
     page.click('#month-mood-cal button[data-key="%s"]' % k14)

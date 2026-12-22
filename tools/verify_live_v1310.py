@@ -246,7 +246,7 @@ def live_browser():
         else:
             bad('라이브 지운 뒤 시트 이상: %s' % sh3)
         page.click('#modal-root [data-act="modal-close"]')
-        page.wait_for_timeout(320)
+        page.wait_for_timeout(2400)
 
         # 메모만 있는 날(12/14) 시트: 「기록 삭제」 표시
         page.click('#month-mood-cal button[data-key="%s"]' % k14)
