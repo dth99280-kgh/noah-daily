@@ -177,13 +177,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.36.0'" in data:
-        ok('앱 버전 1.36.0')
+    if "version: '1.37.0'" in data:
+        ok('앱 버전 1.37.0')
     else:
-        bad('data.js 버전이 1.36.0이 아님')
+        bad('data.js 버전이 1.37.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.36.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.36.0-1')
+    if m and m.group(1) == 'noah-daily-v1.37.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.37.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -193,14 +193,14 @@ def static_checks():
     else:
         bad('data.js 저장 키/스키마 이상')
     if not any(k in data for k in ('emptyAdd', 'emptyDay', 'addRefs', 'moodCal', 'calendarAdd')):
-        ok('data.js: 1.36.0에서 기본 상태·설정 필드 추가 없음 (빈 날 기록은 기존 logs·diary-open 재사용)')
+        ok('data.js: 1.37.0에서 기본 상태·설정 필드 추가 없음 (빈 날 기록은 기존 logs·diary-open 재사용)')
     else:
-        bad('data.js 에 1.36.0 저장 필드가 생김')
+        bad('data.js 에 1.37.0 저장 필드가 생김')
     if all(x in logic for x in ('moodMonthCompare: function', 'moodMonthStats: function (state, year, month, untilDay)',
                                 'moodMonthBounds: function', 'shiftMonthKey: function', 'moodRangeStats: function',
                                 'setMood: function', 'setNote: function', 'clearLog: function')) \
             and not any(k in logic for k in ('emptyAdd', 'emptyDay', 'record-add', 'addRefs')):
-        ok('logic.js: 1.36.0 로직 변경 0 (빈 날 기록은 기존 setMood·setNote·diary-open·state.logs 그대로)')
+        ok('logic.js: 1.37.0 로직 변경 0 (빈 날 기록은 기존 setMood·setNote·diary-open·state.logs 그대로)')
     else:
         bad('logic.js 기존 함수 누락/이상')
 
@@ -217,7 +217,7 @@ def static_checks():
         ok('app.js: 빈 날(지난날·오늘) 「기록 추가」 버튼(aria-label 「… · 기록 추가」 · data-mood="" · 오늘 aria-current) · '
            '미래 날 is-future span aria-hidden · 새 안내 문구')
     else:
-        bad('app.js 1.36.0 누락: %s' % miss)
+        bad('app.js 1.37.0 누락: %s' % miss)
     if '기록이 있는 날을 누르면 그날 기록이 열려요' not in app:
         ok('app.js: 1.29.0 안내 문구는 새 문구로 교체됨')
     else:
@@ -231,7 +231,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) == 392 and expect == got:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.36.0 새 글자 크기 규칙 0'
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.37.0 새 글자 크기 규칙 0'
            % (len(orig), len(large)))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / 차이 %s' % (len(orig), len(large), sorted(set(expect) ^ set(got))[:6]))
@@ -291,10 +291,10 @@ def static_checks():
 
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     dkb = os.path.getsize(dist_path) / 1024
-    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.36.0'" in dist
+    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.37.0'" in dist
             and '점(•)은 메모만 있는 날 · 날짜를 눌러 보거나 남겨요' in dist and "'메모 있음 · 기록 보기'" in dist
             and 'mood-cal__memo-dot' in dist and 'is-future' in dist and 'scroll-margin-top: 88px' in dist):
-        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.36.0 빈 날 기록 추가·메모 점·scroll-margin-top 포함' % (dkb, duri))
+        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.37.0 빈 날 기록 추가·메모 점·scroll-margin-top 포함' % (dkb, duri))
     else:
         bad('dist 용량/내용 이상: %.2fKB · dataURI %d' % (dkb, duri))
     if 'import-file' in index and 'js/logic.js' in index and 'js/app.js' in index:
@@ -340,8 +340,8 @@ LOGIC_JS = r"""() => {
 def logic_checks(page):
     print('· 2. 로직 — 1.30.0 변경 0 (기존 setMood·setNote로 빈 날 기록 · 새 저장 필드 0)')
     r = page.evaluate(LOGIC_JS)
-    if r['version'] == '1.36.0' and r['schema'] == 2:
-        ok('실행 중 앱 버전 1.36.0 · schemaVersion 2')
+    if r['version'] == '1.37.0' and r['schema'] == 2:
+        ok('실행 중 앱 버전 1.37.0 · schemaVersion 2')
     else:
         bad('버전/스키마 이상: %s / %s' % (r['version'], r['schema']))
     want_keys = ['achievements', 'app', 'createdAt', 'focusLog', 'goals', 'habitLog', 'habits', 'inventory', 'ledger',
@@ -711,7 +711,7 @@ def add_ui_checks(ctx):
     if (r6['cal'] and r6['cal']['total'] == '0' and r6['cal']['filledCount'] == 0 and r6['emptyCard'] and r6['shown'] == sd['pm2']
             and not t6.get('none') and t6['aria'].endswith('기분 달력: 기록 없음') and t6['btnN'] > 0
             and t6['hint'] and t6['hint']['txt'] == '날짜를 눌러 그날 기록을 남겨요' and not t6['overflowCells'] and t6['maxCellWHdiff'] <= 1.5):
-        ok('기록 없는 달: 1.36.0 빈 달 달력(기록 0 · 기록 추가 버튼 %d개 · 안내) · 빈 카드 그대로' % t6['btnN'])
+        ok('기록 없는 달: 1.37.0 빈 달 달력(기록 0 · 기록 추가 버튼 %d개 · 안내) · 빈 카드 그대로' % t6['btnN'])
     else:
         bad('기록 없는 달 이상: cal %s / empty %s / btnN %s' % (r6['cal'] is not None, r6.get('emptyCard'), t6.get('btnN')))
     page.evaluate(SEED_NO_MOOD, {})
@@ -720,7 +720,7 @@ def add_ui_checks(ctx):
     t7 = page.evaluate(TAP_PROBE_JS)
     if (r7['cal'] and r7['cal']['total'] == '0' and r7['cal']['filledCount'] == 0 and r7['isCur']
             and not t7.get('none') and t7['aria'].endswith('기분 달력: 기록 없음 · 오늘 %d일' % sd['day']) and t7['btnN'] > 0):
-        ok('기분 기록 0: 1.36.0 이번 달 빈 달 달력(버튼 %d개) · 빈 카드 그대로' % t7['btnN'])
+        ok('기분 기록 0: 1.37.0 이번 달 빈 달 달력(버튼 %d개) · 빈 카드 그대로' % t7['btnN'])
     else:
         bad('기분 기록 0 이상: cal %s / aria %s' % (r7['cal'] is not None, t7.get('aria')))
 
@@ -1027,10 +1027,10 @@ def dist_checks(browser):
     page.click('#month-mood-cal button[data-key="%s"]' % filled_cell['key'])
     page.wait_for_timeout(420)
     m1 = page.evaluate(MODAL_JS)
-    if (ver == '1.36.0' and not e0 and not me0 and empty_cell and str(added['mood']) == '3' and added['note'] == 'dist 빈 날 기록'
+    if (ver == '1.37.0' and not e0 and not me0 and empty_cell and str(added['mood']) == '3' and added['note'] == 'dist 빈 날 기록'
             and added['filled'] and added['aria'] == '%d월 %d일 · 보통 · 기록 보기' % (int(k[5:7]), int(k[8:10]))
             and m1.get('open') and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.36.0 · 빈 날(%s) 「기록 추가」 탭 → 기분 3·메모 저장 → 채운 버튼 「%s」 · 채운 날 다시 열기 OK · 오류 0'
+        ok('dist 단일 파일: 버전 1.37.0 · 빈 날(%s) 「기록 추가」 탭 → 기분 3·메모 저장 → 채운 버튼 「%s」 · 채운 날 다시 열기 OK · 오류 0'
            % (k, added['aria']))
     else:
         bad('dist 단일 파일 이상: ver %s / e0 %s / me0 %s / added %s / m1 %s / err %s %s'
@@ -1078,4 +1078,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.30.0(1.36.0 갱신) 빈 날 기록 추가·상단 여백 검증 통과 (%d개)' % len(checks))
+    print('1.30.0(1.37.0 갱신) 빈 날 기록 추가·상단 여백 검증 통과 (%d개)' % len(checks))

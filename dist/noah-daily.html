@@ -5418,6 +5418,12 @@ html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-ca
   .mood-cal__dows, .mood-cal__grid { column-gap: 1px; }
 }
 
+/* ── 1.37.0: 빈 달 CTA 전체 폭 정렬 · 376~385px 달력 칸 44px 정사각형 유지 ── */
+.month-mood__cta { justify-self: stretch; width: 100%; }
+@media (max-width: 385px) {
+  .mood-cal__dows, .mood-cal__grid { column-gap: clamp(1px, calc((100vw - 370px) / 6), 2.5px); }
+}
+
 </style>
 </head>
 <body>
@@ -5527,7 +5533,7 @@ html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-ca
     name: 'NOAH Daily',
     shortName: 'NOAH',
     tagline: '오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다',
-    version: '1.36.0',
+    version: '1.37.0',
     schemaVersion: 2,
     storageKey: 'noah-daily.state.v1',
     backupKey: 'noah-daily.backup.v1',

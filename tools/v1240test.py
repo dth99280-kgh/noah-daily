@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.36.0 신규 검증: 글자 크기 선택(보통/크게) · 복원 직전 스냅샷 되돌리기.
+"""NOAH Daily 1.37.0 신규 검증: 글자 크기 선택(보통/크게) · 복원 직전 스냅샷 되돌리기.
 
 확인 항목
-  · 정적: 버전 1.36.0 · sw 캐시 noah-daily-v1.36.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(글자 크기는 별도 키) ·
+  · 정적: 버전 1.37.0 · sw 캐시 noah-daily-v1.37.0-1 · schemaVersion 2 유지 · 상태 구조·DEFAULT_SETTINGS 그대로(글자 크기는 별도 키) ·
     data(fontKey noah-daily.font.v1 별도 키) · storage(getFontPref·setFontPref·getSnapshotInfo·clearSnapshot·clear 정리) ·
     app(applyTheme data-font · 설정 글자 크기 보통/크게 44px · 설정 데이터 「직전 기록으로 되돌리기」 있음/없음 · modalSnapUndo 확인 시트 · set-font·snapshot-open·snap-undo-apply) ·
     css(365개 font-size px 규칙마다 html[data-font="large"] ×1.125 짝 · 대표 규칙 · 크게 보정) ·
-    docs 2개 · README · dist 1.36.0/data URI 93/용량
+    docs 2개 · README · dist 1.37.0/data URI 93/용량
   · 로직: 글자 크기 별도 키(기본 보통 · large 저장 · normal 키 제거 · 잘못된 값 보통) · state·백업에 글자 크기 없음(state 문자열 불변) ·
     clear(true) 유지 / clear(false) 정리 · 스냅샷 없음 null · 저장 → {at, state, summary} · 깨진/잘못된 스냅샷 null · clearSnapshot
   · 화면(390×844):
@@ -19,7 +19,7 @@
     - 다크 모드 대비: 다크 홈(크게) · 설정(스냅샷 있음/없음) · 되돌리기 확인 시트 · 빈 시트 — 글자·테두리 4.5:1 미만 0
     - 레이아웃(390·320, 글자 크게): 12개 화면·시트 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 하단 버튼 44px 한 줄
     - 스크린샷: .tmp/v1240test/settings-large-390.png · snapundo-sheet-390.png · settings-large-320.png
-  · dist 단일 파일(assets 없이): 1.36.0 실행 · 글자 크게 즉시·새로고침 유지 · 백업 → 스냅샷 → 되돌리기 · 글자 크기 유지 · 오류 0
+  · dist 단일 파일(assets 없이): 1.37.0 실행 · 글자 크게 즉시·새로고침 유지 · 백업 → 스냅샷 → 되돌리기 · 글자 크기 유지 · 오류 0
 """
 import functools
 import http.server
@@ -182,13 +182,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.36.0'" in data:
-        ok('앱 버전 1.36.0')
+    if "version: '1.37.0'" in data:
+        ok('앱 버전 1.37.0')
     else:
-        bad('data.js 버전이 1.36.0이 아님')
+        bad('data.js 버전이 1.37.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.36.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.36.0-1')
+    if m and m.group(1) == 'noah-daily-v1.37.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.37.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
 
@@ -203,7 +203,7 @@ def static_checks():
     else:
         bad('DEFAULT_SETTINGS 에 font 필드가 들어감')
     if 'schedule' not in storage and 'font' not in storage[storage.find('/* settings */'):storage.find('/* progress */')]:
-        ok('storage.js validate: 1.36.0에서 settings 정리 로직 변경 없음 (기존 백업 호환 그대로)')
+        ok('storage.js validate: 1.37.0에서 settings 정리 로직 변경 없음 (기존 백업 호환 그대로)')
     else:
         bad('storage.js settings 검증이 바뀜')
 
@@ -248,7 +248,7 @@ def static_checks():
         ok('app.js: 기존 모달·확인 시트 구조 유지')
 
     if 'function unlock' not in logic and 'ND.REWARDS' in data:
-        ok('logic.js: 보상·XP·밸런스 규칙 변경 없음 (1.36.0 logic 수정 없음)')
+        ok('logic.js: 보상·XP·밸런스 규칙 변경 없음 (1.37.0 logic 수정 없음)')
     else:
         bad('logic.js 변경 감지')
 
@@ -280,9 +280,9 @@ def static_checks():
     else:
         bad('style.css 대표 규칙 누락: %s' % miss)
     if 'data-font="normal"' not in css and '1.24.0: 글자 크기 선택' in css:
-        ok('style.css: 1.36.0 블록 · 보통 모드에 새는 규칙 없음(html[data-font="large"] 한정)')
+        ok('style.css: 1.37.0 블록 · 보통 모드에 새는 규칙 없음(html[data-font="large"] 한정)')
     else:
-        bad('style.css 1.36.0 블록/보통 누출 이상')
+        bad('style.css 1.37.0 블록/보통 누출 이상')
     if '1.23.0 — 다크 모드 대비 보정' in css and '--text-mute: #B2A097;' in css and '--text-mute: #9E8D82;' in css:
         ok('style.css: 1.23.0 다크 대비 보정·라이트 토큰 그대로')
 
@@ -310,19 +310,19 @@ def static_checks():
     else:
         bad('docs/v1.24.0-references.md 없음/작음')
 
-    if ('1.36.0' in readme and 'docs/v1.24.0.md' in readme and 'v1.24.0-references.md' in readme
+    if ('1.37.0' in readme and 'docs/v1.24.0.md' in readme and 'v1.24.0-references.md' in readme
             and 'v1240test.py' in readme and 'verify_live_v1240.py' in readme
             and 'docs/v1.23.0.md' in readme and '글자 크기' in readme and '직전 기록으로 되돌리기' in readme):
-        ok('README.md: 1.36.0·글자 크기·직전 기록으로 되돌리기·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
+        ok('README.md: 1.37.0·글자 크기·직전 기록으로 되돌리기·docs 링크·테스트 안내 반영 · 이전 문서 링크 유지')
     else:
-        bad('README.md 1.36.0 반영 부족')
+        bad('README.md 1.37.0 반영 부족')
 
-    if ("version: '1.36.0'" in dist and 'noah-daily.font.v1' in dist and 'data-font' in dist
+    if ("version: '1.37.0'" in dist and 'noah-daily.font.v1' in dist and 'data-font' in dist
             and 'snapshot-open' in dist and 'snap-undo-apply' in dist and '직전 기록으로 되돌리기' in dist
             and '1.23.0 — 다크 모드 대비 보정' in dist and '--text-mute: #B2A097' in dist):
         ok('dist 단일 파일 1.24.0: 글자 크기·스냅샷 되돌리기 코드·스타일 포함(1.23.0 다크 보정 유지)')
     else:
-        bad('dist 에 1.36.0 기능이 없음')
+        bad('dist 에 1.37.0 기능이 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2828 < dkb < 3100:
@@ -923,12 +923,12 @@ def dist_checks(browser):
     page.reload(wait_until='networkidle')
     page.wait_for_timeout(800)
     rel = page.evaluate("() => ({attr: document.documentElement.getAttribute('data-font'), body: parseFloat(getComputedStyle(document.body).fontSize)})")
-    if (ver == '1.36.0' and large['attr'] == 'large' and large['body'] == 16.875
+    if (ver == '1.37.0' and large['attr'] == 'large' and large['body'] == 16.875
             and row['row'] and '할 일 1개 · 습관 1개' in row['desc']
             and undone['tasks'] == seedA['tasks'] and undone['name'] == '나비' and undone['font'] == 'large' and undone['snap'] is None
             and '직전 기록으로 되돌렸어요' in undone['toasts']
             and rel['attr'] == 'large' and rel['body'] == 16.875 and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.36.0 · 글자 크게 즉시(body 16.875px) · 백업 → 스냅샷 줄 · 되돌리기(나비·할 일 1·토스트) · 새로고침 유지(body 16.875px) · 오류 0 (assets 없이)')
+        ok('dist 단일 파일: 버전 1.37.0 · 글자 크게 즉시(body 16.875px) · 백업 → 스냅샷 줄 · 되돌리기(나비·할 일 1·토스트) · 새로고침 유지(body 16.875px) · 오류 0 (assets 없이)')
     else:
         bad('dist 단일 파일 이상: ver %s / large %s / row %s / undone %s / rel %s / err %s %s'
             % (ver, large['attr'], row, {k: undone[k] for k in ('tasks', 'name', 'font', 'toasts')}, rel, errs[:2], failed[:2]))
@@ -978,4 +978,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.36.0 글자 크기·스냅샷 되돌리기 검증 통과 (%d개)' % len(checks))
+    print('1.37.0 글자 크기·스냅샷 되돌리기 검증 통과 (%d개)' % len(checks))

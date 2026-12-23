@@ -5400,3 +5400,9 @@ html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-ca
   .mood-cal { padding-left: 0; padding-right: 0; }
   .mood-cal__dows, .mood-cal__grid { column-gap: 1px; }
 }
+
+/* ── 1.37.0: 빈 달 CTA 전체 폭 정렬 · 376~385px 달력 칸 44px 정사각형 유지 ── */
+.month-mood__cta { justify-self: stretch; width: 100%; }
+@media (max-width: 385px) {
+  .mood-cal__dows, .mood-cal__grid { column-gap: clamp(1px, calc((100vw - 370px) / 6), 2.5px); }
+}

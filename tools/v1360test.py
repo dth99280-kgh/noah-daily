@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.36.0 신규 검증: 빈 달 빠른 버튼 2개(어제·그제) · 320px 달력 칸 폭 최대화.
+"""NOAH Daily 1.37.0 신규 검증: 빈 달 빠른 버튼 2개(어제·그제) · 320px 달력 칸 폭 최대화.
 
 확인 항목
-  · 정적: 버전 1.36.0 · sw 캐시 noah-daily-v1.36.0-1 · schemaVersion 2 유지(새 저장 필드 0) ·
+  · 정적: 버전 1.37.0 · sw 캐시 noah-daily-v1.37.0-1 · schemaVersion 2 유지(새 저장 필드 0) ·
     logic 변경 0(1.33.0 moodMonthBounds 그대로) ·
     app(이번 달 빈 카드 quicks — 어제·그제(달 안의 지난날만) · 2일이면 어제 하나 · 1일이면 오늘 하나 · 과거 달은 말일 하나 ·
     .month-mood__quicks 래퍼 · 기존 diary-open 재사용 · 새 data-act 0 · 1.35.0 설명·1.34.0 달력/aria 유지) ·
-    css(1.36.0 블록 — .month-mood__quicks flex-wrap · .month-mood__quicks .month-mood__quick flex 1 1 auto ·
+    css(1.37.0 블록 — .month-mood__quicks flex-wrap · .month-mood__quicks .month-mood__quick flex 1 1 auto ·
     @media (max-width: 385px) .mood-cal 좌우 패딩 0 · .mood-cal__dows/.mood-cal__grid column-gap 1px ·
-    1.35.0 aspect-ratio auto/min-height var(--tap) 규칙 유지 · 1.36.0 블록에 font-size 0 → px font-size 392쌍 · large 396줄 유지) ·
-    docs/v1.36.0.md · README · 레퍼런스 메모 · dist 1.36.0/data URI 93/2,900KB 미만
-  · 로직: 실행 중 버전 1.36.0 · schemaVersion 2 · 상태 키 22개 그대로 · moodMonthBounds 그대로 · 새 필드 0
+    1.35.0 aspect-ratio auto/min-height var(--tap) 규칙 유지 · 1.37.0 블록에 font-size 0 → px font-size 392쌍 · large 396줄 유지) ·
+    docs/v1.37.0.md · README · 레퍼런스 메모 · dist 1.37.0/data URI 93/2,900KB 미만
+  · 로직: 실행 중 버전 1.37.0 · schemaVersion 2 · 상태 키 22개 그대로 · moodMonthBounds 그대로 · 새 필드 0
   · 화면(390×844, 시드: 이번 달 빈 달 · 지난달 메모만 1일 · 두 달 전 빈 달 · 세 달 전 기분 1일):
     - 이번 달 빈 달 카드: 빠른 버튼 개수·순서·키·라벨(오늘 3일 이후 어제(12월 22일)·그제(12월 21일) / 2일이면 어제 하나 / 1일이면 오늘 하나) ·
       각 44px↑·한 줄·같은 폭·카드 안·달력 아래 CTA 앞 · 대비 ≥4.5 · 390 달력 칸 44.56×44.56px 정사각형(385px 규칙 밖: 패딩 2px·간격 2px)
@@ -21,9 +21,9 @@
     - 390: 칸 44.56px 정사각형 · 빠른 버튼 두 줄 같은 폭·각 44px·글자 한 줄 · 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0
     - 320: 칸 36.84×44.00px(폭 ≥36.5 · 이론치 264÷7=37.71px의 97.7%↑) · column-gap 1px · 달력 좌우 패딩 0 · 격자 264px ·
       행 높이 44 · 겹침 0 · 넘침 0 · 숫자 가운데 0.00px · 빠른 버튼 각 44px·한 줄·같은 폭
-    - 경계: 385(45.28×44 · 385px 규칙 적용) · 386(44×44 · 규칙 밖 패딩 2px·간격 2px) · 390(44.56×44.56 · 규칙 밖)
+    - 경계: 385(44.00×44.00 · 385px 규칙 적용 · gap 2.5px 유동) · 386(44×44 · 규칙 밖 패딩 2px·간격 2px) · 390(44.56×44.56 · 규칙 밖)
   · 날짜 고정: NOAH_FAKE_TODAY=2027-03-01(1일 → 오늘 하나) · 2027-03-02(2일 → 어제 하나) · 2027-03-03(3일 → 둘) 모두 같은 스크립트로 통과
-  · dist 단일 파일(assets 없이): 1.36.0 · 390 빠른 버튼 → 메모 저장 → 「메모만 1일」 → 삭제 → 빈 달 카드 · 320 글자 크게 칸 36.84×44 · 오류 0
+  · dist 단일 파일(assets 없이): 1.37.0 · 390 빠른 버튼 → 메모 저장 → 「메모만 1일」 → 삭제 → 빈 달 카드 · 320 글자 크게 칸 36.84×44 · 오류 0
 """
 import functools
 import http.server
@@ -101,7 +101,7 @@ def quicks_info(s):
 
 
 def quicks_ok(s, ym, is_cur, day, fs=12.5):
-    """1.36.0 빠른 버튼 목록 검증: 개수·순서·키·라벨·44px↑·한 줄 글자·카드 안·같은 폭·미래 없음."""
+    """1.37.0 빠른 버튼 목록 검증: 개수·순서·키·라벨·44px↑·한 줄 글자·카드 안·같은 폭·미래 없음."""
     qexp = V14.expect_quicks({'day': day}, ym, is_cur)
     qs = quicks_info(s)
     got = [(q['key'], q['txt']) for q in qs]
@@ -167,13 +167,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.36.0'" in data:
-        ok('앱 버전 1.36.0')
+    if "version: '1.37.0'" in data:
+        ok('앱 버전 1.37.0')
     else:
-        bad('data.js 버전이 1.36.0이 아님')
+        bad('data.js 버전이 1.37.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.36.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.36.0-1')
+    if m and m.group(1) == 'noah-daily-v1.37.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.37.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -192,9 +192,9 @@ def static_checks():
                'function relativeDay(key)', 'if (diff === -2) return \'그제\';']
     miss = [x for x in lg_need if x not in logic]
     if not miss and not any(k in logic for k in ('emptyDesc', 'descTone', 'cellTall', 'month-mood__quicks', 'quicks.push')):
-        ok('logic.js: 1.36.0 변경 0 — 1.33.0 moodMonthBounds(hasMood·hasMemo)·relativeDay(어제/그제)와 기존 기분·일기 함수 그대로')
+        ok('logic.js: 1.37.0 변경 0 — 1.33.0 moodMonthBounds(hasMood·hasMemo)·relativeDay(어제/그제)와 기존 기분·일기 함수 그대로')
     else:
-        bad('logic.js 1.36.0 이상: %s' % miss)
+        bad('logic.js 1.37.0 이상: %s' % miss)
 
     app_need = [
         '1.36.0: 이번 달 빈 카드 빠른 버튼을 최근 지난날 2개(어제·그제)로 넓힘',
@@ -226,7 +226,7 @@ def static_checks():
     if not miss and CUR_DESC_OLD not in app and old_q not in app and app.count('emptyExtra +') >= 2:
         ok('app.js: quicks 목록(어제·그제 · 1일이면 오늘 · 과거 달 말일) + .month-mood__quicks 래퍼 + 기존 diary-open · 옛 qKey 없음 · 1.35.0 설명·1.34.0 달력 유지')
     else:
-        bad('app.js 1.36.0 누락/이상: %s / old qKey %s / emptyExtra %d' % (miss, old_q in app, app.count('emptyExtra +')))
+        bad('app.js 1.37.0 누락/이상: %s / old qKey %s / emptyExtra %d' % (miss, old_q in app, app.count('emptyExtra +')))
     if not any(x in app for x in ('data-act="memo-quick"', 'data-act="quick-memo"', 'data-act="empty-memo"', 'data-act="memo-add"', 'data-act="quick-yesterday"')):
         ok('app.js: 새 data-act 0 — 빠른 버튼·달력 칸 모두 기존 diary-open 재사용')
     else:
@@ -240,7 +240,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) == 392 and expect == got and large_n == 396:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) · large %d줄 — 1.36.0 새 글자 크기 규칙 0'
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) · large %d줄 — 1.37.0 새 글자 크기 규칙 0'
            % (len(orig), len(got), large_n))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / large줄 %d / 차이 %s' % (len(orig), len(large), large_n, sorted(set(expect) ^ set(got))[:6]))
@@ -266,21 +266,21 @@ def static_checks():
                 '1.30.0: 빈 날 기록 추가 · 상단 바에 가리지 않는 스크롤 여백',
                 '1.28.0: 그 달의 기분 미니 달력']
     miss = [x for x in css_need if x not in css]
-    blk = css.split('1.36.0: 빈 달 빠른 버튼 2개(어제·그제) · 320 달력 칸 폭 최대화')[1] if '1.36.0: 빈 달 빠른 버튼 2개(어제·그제) · 320 달력 칸 폭 최대화' in css else ''
+    blk = css.split('1.36.0: 빈 달 빠른 버튼 2개(어제·그제) · 320 달력 칸 폭 최대화')[1].split('1.37.0:')[0] if '1.36.0: 빈 달 빠른 버튼 2개(어제·그제) · 320 달력 칸 폭 최대화' in css else ''
     if (not miss and 'font-size' not in blk and blk.count('{') == 5 and blk.count('}') >= 5
             and css.rstrip().endswith('}')):
-        ok('style.css: 1.36.0 블록 — .month-mood__quicks 2줄 + @media(max-width:385px) `.mood-cal` 좌우 패딩 0 · column-gap 1px 2줄 (font-size 0 · 파일 끝) · 1.35.0~1.28.0 블록 그대로')
+        ok('style.css: 1.37.0 블록 — .month-mood__quicks 2줄 + @media(max-width:385px) `.mood-cal` 좌우 패딩 0 · column-gap 1px 2줄 (font-size 0 · 파일 끝) · 1.35.0~1.28.0 블록 그대로')
     else:
-        bad('style.css 1.36.0 규칙 누락/이상: %s / blk{ %d / font-size %s' % (miss, blk.count('{'), 'font-size' in blk))
+        bad('style.css 1.37.0 규칙 누락/이상: %s / blk{ %d / font-size %s' % (miss, blk.count('{'), 'font-size' in blk))
     if blk and blk.index('.month-mood__quicks {') < blk.index('@media (max-width: 385px)') and 'column-gap: 1px' in blk:
-        ok('style.css: 1.36.0 규칙 순서 — 빠른 버튼 flex 먼저, 385px 달력 칸 조정은 @media 안')
+        ok('style.css: 1.37.0 규칙 순서 — 빠른 버튼 flex 먼저, 385px 달력 칸 조정은 @media 안')
     else:
-        bad('style.css 1.36.0 블록 구조 이상')
+        bad('style.css 1.37.0 블록 구조 이상')
 
-    doc_path = os.path.join(ROOT, 'docs', 'v1.36.0.md')
+    doc_path = os.path.join(ROOT, 'docs', 'v1.37.0.md')
     if os.path.exists(doc_path) and os.path.getsize(doc_path) >= 5000:
         dd = open(doc_path, encoding='utf-8').read()
-        need_d = ['1.36.0', 'noah-daily-v1.36.0-1', 'month-mood__quicks', 'month-mood__quick', '어제(12월 22일)에 메모 남기기',
+        need_d = ['1.37.0', 'noah-daily-v1.37.0-1', 'month-mood__quicks', 'month-mood__quick', '어제(12월 22일)에 메모 남기기',
                   '그제(12월 21일)에 메모 남기기', '3월 1일에 메모 남기기', '빈 달', '기록 없음',
                   '날짜를 눌러 그날 기록을 남겨요', '이 달 지난날에 기분이나 메모를 남길 수 있어요.', CUR_DESC_NEW,
                   'aspect-ratio: auto', 'min-height: var(--tap)', 'max-width: 385px', 'column-gap', '35.42', '36.84', '37.71',
@@ -289,11 +289,11 @@ def static_checks():
                   '5.76', '7.62', '5.30', '6.87', '6.12', '8.40', 'schemaVersion 2',
                   'v1320test', 'v1330test', 'v1340test', 'v1350test', 'v1360test', '한계']
         if all(x in dd for x in need_d):
-            ok('docs/v1.36.0.md: %.1fKB · 빠른 버튼 2개·320 폭 실측·경계·대비·검증 절차·한계' % (os.path.getsize(doc_path) / 1024))
+            ok('docs/v1.37.0.md: %.1fKB · 빠른 버튼 2개·320 폭 실측·경계·대비·검증 절차·한계' % (os.path.getsize(doc_path) / 1024))
         else:
-            bad('docs/v1.36.0.md 내용 부족: %s' % [x for x in need_d if x not in dd])
+            bad('docs/v1.37.0.md 내용 부족: %s' % [x for x in need_d if x not in dd])
     else:
-        bad('docs/v1.36.0.md 없음/작음')
+        bad('docs/v1.37.0.md 없음/작음')
     if os.path.exists(RESEARCH) and os.path.getsize(RESEARCH) >= 1500:
         rs = open(RESEARCH, encoding='utf-8').read()
         links = re.findall(r'https?://[^\s)]+', rs)
@@ -305,26 +305,26 @@ def static_checks():
     else:
         bad('research/noah-daily-empty-quick-refs.md 없음/작음')
 
-    if ('1.36.0' in readme and 'docs/v1.36.0.md' in readme and 'docs/v1.35.0.md' in readme
+    if ('1.37.0' in readme and 'docs/v1.37.0.md' in readme and 'docs/v1.35.0.md' in readme
             and 'docs/v1.34.0.md' in readme and CUR_DESC_NEW in readme and 'month-mood__quicks' in readme
             and '어제(12월 22일)에 메모 남기기' in readme and '36.84' in readme
             and 'v1360test.py' in readme and 'verify_live_v1360.py' in readme
             and 'v1350test.py' in readme and 'noah-daily-empty-quick-refs.md' in readme
             and 'noah-daily-empty-polish-refs.md' in readme):
-        ok('README.md: 1.36.0·빠른 버튼 2개(어제·그제)·320 36.84px·docs 링크(1.36.0·1.35.0·1.34.0 유지)·테스트 안내 반영')
+        ok('README.md: 1.37.0·빠른 버튼 2개(어제·그제)·320 36.84px·docs 링크(1.37.0·1.35.0·1.34.0 유지)·테스트 안내 반영')
     else:
-        bad('README.md 1.36.0 반영 부족')
+        bad('README.md 1.37.0 반영 부족')
 
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     dkb = os.path.getsize(dist_path) / 1024
-    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.36.0'" in dist
+    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.37.0'" in dist
             and '1.36.0: 빈 달 빠른 버튼 2개(어제·그제) · 320 달력 칸 폭 최대화' in dist
             and '.month-mood__quicks { display: flex; flex-wrap: wrap; gap: 6px; }' in dist
             and '.mood-cal__dows, .mood-cal__grid { column-gap: 1px; }' in dist
             and '.mood-cal__cell { aspect-ratio: auto; min-height: var(--tap); }' in dist
             and "'<div class=\"month-mood__quicks\">'" in dist and "rel: '그제'" in dist
             and 'month-mood__quick' in dist and 'month-mood--memo' in dist and HINT_TEXT in dist and EMPTY_HINT in dist):
-        ok('dist: %.2fKB(%dB) · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.36.0 빠른 버튼 2개·320 달력 CSS 포함'
+        ok('dist: %.2fKB(%dB) · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.37.0 빠른 버튼 2개·320 달력 CSS 포함'
            % (dkb, os.path.getsize(dist_path), duri))
     else:
         bad('dist 용량/내용 이상: %.2fKB · dataURI %d' % (dkb, duri))
@@ -358,12 +358,12 @@ LOGIC_JS = r"""() => {
 
 
 def logic_checks(page):
-    print('· 2. 로직 — 1.36.0 변경 0 (moodMonthBounds·relativeDay·setNote 그대로 · 새 state 필드 0)')
+    print('· 2. 로직 — 1.37.0 변경 0 (moodMonthBounds·relativeDay·setNote 그대로 · 새 state 필드 0)')
     page.goto(BASE + 'index.html', wait_until='networkidle')
     page.wait_for_timeout(700)
     r = page.evaluate(LOGIC_JS)
-    if r['version'] == '1.36.0' and r['schema'] == 2:
-        ok('실행 중 앱 버전 1.36.0 · schemaVersion 2')
+    if r['version'] == '1.37.0' and r['schema'] == 2:
+        ok('실행 중 앱 버전 1.37.0 · schemaVersion 2')
     else:
         bad('실행 버전/스키마 이상: %s / %s' % (r.get('version'), r.get('schema')))
     if len(r['stateKeys']) == 22 and 'logs' in r['stateKeys'] and r['keysAfter'] == r['keysBefore'] and r['quicksInLogic'] == 'undefined':
@@ -397,7 +397,7 @@ def ui_checks(ctx):
     s0 = page.evaluate(V14.EMPTY_JS)
     c0 = page.evaluate(CELL_JS)
     qok, qmsg = quicks_ok(s0, cur, True, day)
-    if (s0['ver'] == '1.36.0' and s0['month'] == cur_lbl and s0['title'] == EMPTY_CUR_TITLE
+    if (s0['ver'] == '1.37.0' and s0['month'] == cur_lbl and s0['title'] == EMPTY_CUR_TITLE
             and s0['desc'] == CUR_DESC_NEW and V14.empty_card_ok(s0, cur, True, day) and qok):
         ok('이번 달 빈 달 카드(오늘 %d일): 제목·설명 그대로 · 빠른 버튼 %d개 [%s] · 44px↑·한 줄·같은 폭·카드 안 · CTA 앞 · 달력(버튼 %d · 미래 %d · aria 「%s」)'
            % (day, len(qexp), qmsg, s0['nBtn'], s0['nFut'], s0['calAria']))
@@ -710,15 +710,16 @@ def layout_checks(browser):
         bounds[w] = page.evaluate(CELL_JS)
         ctx.close()
     b360, b375, b385, b386, b390 = (bounds[k] for k in (360, 375, 385, 386, 390))
-    in_rule = lambda c: c['calPad'] == '8px 0px 6px' and c['gridGap'] == '2px 1px'
+    in_rule = lambda c: c['calPad'] == '8px 0px 6px'
     out_rule = lambda c: c['calPad'] == '8px 2px 6px' and c['gridGap'] == '2px'
     if (in_rule(b360) and in_rule(b375) and in_rule(b385) and out_rule(b386) and out_rule(b390)
+            and b360['gridGap'] == '2px 1px' and b375['gridGap'] == '2px 1px' and b385['gridGap'] == '2px 2.5px'
             and abs(b360['cellMinW'] - 42.56) <= 0.1 and abs(b375['cellMinW'] - 43.84) <= 0.1
-            and 44.5 <= b385['cellMinW'] <= 46.0 and abs(b385['cellMinH'] - 44) <= 0.6
+            and abs(b385['cellMinW'] - 44.0) <= 0.05 and abs(b385['cellMinH'] - 44.0) <= 0.05
             and abs(b386['cellMinW'] - 44) <= 0.05 and abs(b386['cellMinH'] - 44) <= 0.05
             and abs(b390['cellMinW'] - 44.56) <= 0.05 and abs(b390['cellMinH'] - 44.56) <= 0.05
             and all(c['overlap'] == 0 and c['inside'] for c in bounds.values())):
-        ok('경계 실측: 360 %.2f×%.2f · 375 %.2f×%.2f · 385 %.2f×%.2f(385px 규칙 적용: 패딩 0 · gap 1) · 386 %.2f×%.2f · 390 %.2f×%.2f(규칙 밖: 패딩 2 · gap 2) · 높이 44 유지 · 겹침 0 · 넘침 0'
+        ok('경계 실측: 360 %.2f×%.2f · 375 %.2f×%.2f · 385 %.2f×%.2f(385px 규칙 적용: 패딩 0 · gap 2.5px) · 386 %.2f×%.2f · 390 %.2f×%.2f(규칙 밖: 패딩 2 · gap 2) · 높이 44 유지 · 겹침 0 · 넘침 0'
            % (b360['cellMinW'], b360['cellMinH'], b375['cellMinW'], b375['cellMinH'], b385['cellMinW'], b385['cellMinH'],
               b386['cellMinW'], b386['cellMinH'], b390['cellMinW'], b390['cellMinH']))
     else:
@@ -764,11 +765,11 @@ def dist_checks(browser):
     page.wait_for_timeout(600)
     s2 = page.evaluate(V14.EMPTY_JS)
     dl = desc_lines_ok(s0['descLines'])
-    if (s0['ver'] == '1.36.0' and s0['desc'] == CUR_DESC_NEW and dl[0] and desc_contrast(s0) >= 4.5
+    if (s0['ver'] == '1.37.0' and s0['desc'] == CUR_DESC_NEW and dl[0] and desc_contrast(s0) >= 4.5
             and V14.empty_card_ok(s0, cur, True, day) and qok and square390_ok(c0) and abs(c0['cellMinH'] - 44.56) <= 0.6
             and V14.memo_after_save_ok(m1, cur, True, 1, day, [qkey]) and V14.empty_card_ok(s2, cur, True, day)
             and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일(390): 1.36.0 · 빠른 버튼 %d개 [%s] · 마지막 버튼 → 저장 → 「메모만 1일」·점 1곳 → 삭제 복귀 · 칸 %.2f×%.2fpx 정사각형 · 오류 0'
+        ok('dist 단일 파일(390): 1.37.0 · 빠른 버튼 %d개 [%s] · 마지막 버튼 → 저장 → 「메모만 1일」·점 1곳 → 삭제 복귀 · 칸 %.2f×%.2fpx 정사각형 · 오류 0'
            % (len(qexp), qmsg, c0['cellMinW'], c0['cellMinH']))
     else:
         bad('dist 390 이상: ver %s / desc %r / quicks %s / cells %s / m1 %r / err %s' % (s0.get('ver'), s0.get('desc'), qmsg, c0.get('cellMinH'), m1.get('title'), errs[:2]))
@@ -835,4 +836,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.36.0 빈 달 빠른 버튼 2개·320 달력 칸 폭 최대화 검증 통과 (%d개)' % len(checks))
+    print('1.37.0 빈 달 빠른 버튼 2개·320 달력 칸 폭 최대화 검증 통과 (%d개)' % len(checks))
