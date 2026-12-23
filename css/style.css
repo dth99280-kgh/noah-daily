@@ -5392,3 +5392,11 @@ html[data-font="large"] #month-mood-mini, html[data-font="large"] button.mood-ca
 @media (max-width: 385px) {
   .mood-cal__cell { aspect-ratio: auto; min-height: var(--tap); }
 }
+
+/* ── 1.36.0: 빈 달 빠른 버튼 2개(어제·그제) · 320 달력 칸 폭 최대화 ── */
+.month-mood__quicks { display: flex; flex-wrap: wrap; gap: 6px; }
+.month-mood__quicks .month-mood__quick { flex: 1 1 auto; }
+@media (max-width: 385px) {
+  .mood-cal { padding-left: 0; padding-right: 0; }
+  .mood-cal__dows, .mood-cal__grid { column-gap: 1px; }
+}

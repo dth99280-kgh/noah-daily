@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""NOAH Daily 1.35.0 신규 검증: 빈 달(기분·메모 0일) 카드에서 지난날 메모 바로 남기기.
+"""NOAH Daily 1.36.0 신규 검증: 빈 달(기분·메모 0일) 카드에서 지난날 메모 바로 남기기.
 
 확인 항목
-  · 정적: 버전 1.35.0 · sw 캐시 noah-daily-v1.35.0-1 · schemaVersion 2 유지(새 저장 필드 0) ·
+  · 정적: 버전 1.36.0 · sw 캐시 noah-daily-v1.36.0-1 · schemaVersion 2 유지(새 저장 필드 0) ·
     logic 변경 0(1.33.0 moodMonthBounds hasMood/hasMemo 그대로) ·
     app(monthMoodMiniHtml 빈 달 두 분기 — 미니 달력 재사용 emptyExtra · month-mood__quick 빠른 버튼 · 가장 최근 지난날 qKey ·
     빈 달 달력 aria 「기록 없음」·안내 「날짜를 눌러 그날 기록을 남겨요」 · 1.33.0~1.28.0 유지 · 새 data-act 0) ·
-    css(1.35.0 블록 .month-mood__quick 1줄 · 새 font-size 규칙 0 → px font-size 392쌍 유지 · large 396줄) ·
-    docs/v1.35.0.md · README · 레퍼런스 메모 · dist 1.35.0/data URI 93/2,900KB 미만
-  · 로직: 실행 중 버전 1.35.0 · schemaVersion 2 · 상태 키 22개 그대로 · moodMonthBounds 그대로(빈 달 포함) ·
+    css(1.36.0 블록 .month-mood__quick 1줄 · 새 font-size 규칙 0 → px font-size 392쌍 유지 · large 396줄) ·
+    docs/v1.36.0.md · README · 레퍼런스 메모 · dist 1.36.0/data URI 93/2,900KB 미만
+  · 로직: 실행 중 버전 1.36.0 · schemaVersion 2 · 상태 키 22개 그대로 · moodMonthBounds 그대로(빈 달 포함) ·
     state에 새 필드 없음
   · 화면(390×844, 시드: 이번 달 빈 달(기분·메모 0일) · 지난달 메모만 1일 · 두 달 전 빈 달 · 세 달 전 기분 1일):
     - 이번 달 빈 달 카드: .month-mood.is-empty · 제목 「이번 달 기분 기록이 아직 없어요」 · 설명 그대로 ·
@@ -28,7 +28,7 @@
   · 기록 0 사용자: 이번 달 빈 달 달력(1일~오늘) · ‹ › 둘 다 비활성 · 오늘 칸(aria-current)으로 오늘 시트 → 메모 저장 → 「메모만 1일」 → 삭제 복귀
   · 다크 대비: 빈 달 카드(글자·테두리 · 안내 · 빠른 버튼 · 달력) — 4.5:1 미만 0 · 글자 크게(제목 14.0625px · 안내 11.8125px · 빠른 버튼 14.0625px)
   · 레이아웃(390×844·320×568, 글자 크게·일반): 넘침 0 · 고아 줄 0 · 단어 중간 줄바꿈 0 · 안내·빠른 버튼 한 줄 · 빈 달 두 종(이번 달·과거) · 콘솔 0
-  · dist 단일 파일(assets 없이): 1.35.0 · 빈 달 카드 · 빠른 버튼 → 메모 저장 → 「메모만 1일」 → 삭제 → 빈 달 카드 · 오류 0
+  · dist 단일 파일(assets 없이): 1.36.0 · 빈 달 카드 · 빠른 버튼 → 메모 저장 → 「메모만 1일」 → 삭제 → 빈 달 카드 · 오류 0
 """
 import calendar
 import functools
@@ -153,7 +153,9 @@ EMPTY_JS = r"""() => {
   const title = emptyCard ? emptyCard.querySelector('.month-mood__empty-title') : null;
   const desc = emptyCard ? emptyCard.querySelector('.month-mood__empty-desc') : null;
   const cal = q('#month-mood-cal'), hint = q('.mood-cal__hint');
-  const quick = mini ? mini.querySelector('.month-mood__quick') : null;
+  /* 1.36.0: 빠른 버튼이 2개(어제·그제)일 수 있어 모두 읽습니다 — quick 은 첫 번째 */
+  const quicks = mini ? Array.from(mini.querySelectorAll('.month-mood__quicks .month-mood__quick')) : [];
+  const quick = quicks[0] || null;
   const cta = mini ? mini.querySelector('.month-mood__cta') : null;
   const qcs = quick ? getComputedStyle(quick) : null, qr = quick ? quick.getBoundingClientRect() : null;
   const cs = card ? getComputedStyle(card) : null, mr = card ? card.getBoundingClientRect() : null;
@@ -195,6 +197,9 @@ EMPTY_JS = r"""() => {
     quick: quick ? {txt: txt(quick), key: quick.getAttribute('data-key'), act: quick.getAttribute('data-act'), type: quick.type,
       h: qr.height, w: qr.width, fs: parseFloat(qcs.fontSize), color: qcs.color, bg: qcs.backgroundColor, tag: quick.tagName,
       lines: lines(quick), inside: !!(mr && qr.left >= mr.left - 0.5 && qr.right <= mr.right + 0.5)} : null,
+    quicks: quicks.map(q => { const c = getComputedStyle(q), b = q.getBoundingClientRect(); return {txt: txt(q), key: q.getAttribute('data-key'), act: q.getAttribute('data-act'), type: q.type, tag: q.tagName, h: b.height, w: b.width, top: b.top, left: b.left, fs: parseFloat(c.fontSize), color: c.color, bg: c.backgroundColor, lines: lines(q), inside: !!(mr && b.left >= mr.left - 0.5 && b.right <= mr.right + 0.5)}; }),
+    quicksRowN: quicks.length ? new Set(quicks.map(q => Math.round(q.getBoundingClientRect().top))).size : 0,
+    quicksOrderOk: !!(mini && mini.querySelector('.month-mood__quicks') && quicks.length > 0 && mini.querySelector('.month-mood__quicks').contains(quicks[0]) && (cta && (quicks[quicks.length - 1].compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING))),
     cta: cta ? {txt: txt(cta), act: cta.getAttribute('data-act'), key: cta.getAttribute('data-key'), h: cta.getBoundingClientRect().height} : null,
     ctaCount: mini ? mini.querySelectorAll('.month-mood__cta').length : 0,
     memoOnly: txt(q('#month-mood-memo-only')), total: txt(q('#month-mood-total')),
@@ -240,10 +245,7 @@ def blend_over(fg, bg):
     return (fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1.0)
 
 
-def quick_contrast(s):
-    q = s.get('quick')
-    if not q:
-        return None
+def _one_quick_contrast(s, q):
     fg, bg = parse_rgb(q['color']), parse_rgb(q['bg'])
     if not fg or not bg:
         return None
@@ -255,15 +257,35 @@ def quick_contrast(s):
     return contrast(fg, bg)
 
 
-def expect_quick(sd, ym, is_cur):
-    """빠른 버튼 기대값: 이번 달은 어제(1일이면 오늘) · 과거 달은 그 달 말일."""
+def quick_contrast(s):
+    """빠른 버튼 대비 — 1.36.0부터 여러 개면 가장 낮은 값."""
+    qs = s.get('quicks') or ([s['quick']] if s.get('quick') else [])
+    vals = [v for v in (_one_quick_contrast(s, q) for q in qs) if v is not None]
+    return min(vals) if vals else None
+
+
+def expect_quicks(sd, ym, is_cur):
+    """1.36.0 빠른 버튼 기대값 목록.
+    이번 달: 어제·그제(달 안의 지난날만) · 오늘이 2일이면 어제 하나 · 1일이면 오늘 하나. 과거 달: 말일 하나."""
     y, m = int(ym[:4]), int(ym[5:7])
     dim = calendar.monthrange(y, m)[1]
+    out = []
     if is_cur:
-        d = sd['day'] - 1 if sd['day'] > 1 else sd['day']
+        day = sd['day']
+        if day > 1:
+            out.append((ym + '-%02d' % (day - 1), '어제(%d월 %d일)에 메모 남기기' % (m, day - 1)))
+        if day > 2:
+            out.append((ym + '-%02d' % (day - 2), '그제(%d월 %d일)에 메모 남기기' % (m, day - 2)))
+        if not out:
+            out.append((ym + '-%02d' % day, '%d월 %d%s' % (m, day, QUICK_SUFFIX)))
     else:
-        d = dim
-    return ym + '-%02d' % d, '%d월 %d%s' % (m, d, QUICK_SUFFIX)
+        out.append((ym + '-%02d' % dim, '%d월 %d%s' % (m, dim, QUICK_SUFFIX)))
+    return out
+
+
+def expect_quick(sd, ym, is_cur):
+    """첫 번째 빠른 버튼(어제 — 1일이면 오늘 · 과거 달은 말일)만 돌려줍니다."""
+    return expect_quicks(sd, ym, is_cur)[0]
 
 
 def empty_card_ok(s, ym, is_cur, day, fs=12.5):
@@ -276,7 +298,12 @@ def empty_card_ok(s, ym, is_cur, day, fs=12.5):
     want_btn = day if is_cur else dim
     want_fut = (dim - day) if is_cur else 0
     last_d = day if is_cur else dim
-    qkey, qlabel = expect_quick({'day': day}, ym, is_cur)
+    qexp = expect_quicks({'day': day}, ym, is_cur)
+    qgot = [(q['key'], q['txt']) for q in (s.get('quicks') or [])]
+    quicks_ok = (len(qgot) == len(qexp) and all(a == b for a, b in zip(qgot, qexp)) and len(set(k for k, _ in qgot)) == len(qgot)
+                 and all(q['tag'] == 'BUTTON' and q['type'] == 'button' and q['act'] == 'diary-open'
+                         and q['h'] >= 44 and q['inside'] and len(q['lines']) == 1
+                         and abs(q['fs'] - (14.0625 if fs > 13 else 12.5)) < 0.01 for q in (s.get('quicks') or [])))
     return bool(
         s['hasEmpty'] and not s['hasMemoCard'] and s['cardId'] == ('' if is_cur else 'month-mood-empty') and 'is-empty' in (s['cardCls'] or '')
         and s['title'] == title and s['desc'] == desc and abs(s['titleFs'] - fs) < 0.01 and s['descInside']
@@ -292,10 +319,7 @@ def empty_card_ok(s, ym, is_cur, day, fs=12.5):
         and (not is_cur or (s['todayBtn']['key'] == ym + '-%02d' % day and s['todayBtn']['act'] == 'diary-open'))
         and s['hint'] and s['hint']['txt'] == EMPTY_HINT and s['hint']['hidden'] == 'true' and s['hint']['inCal'] and s['hint']['inside']
         and abs(s['hint']['fs'] - (11.8125 if fs > 13 else 10.5)) < 0.01
-        and s['quick'] and s['quick']['tag'] == 'BUTTON' and s['quick']['type'] == 'button'
-        and s['quick']['txt'] == qlabel and s['quick']['key'] == qkey and s['quick']['act'] == 'diary-open'
-        and s['quick']['h'] >= 44 and s['quick']['inside'] and len(s['quick']['lines']) == 1
-        and abs(s['quick']['fs'] - (14.0625 if fs > 13 else 12.5)) < 0.01
+        and quicks_ok and s['quicksOrderOk']
         and s['cta'] and s['cta']['h'] >= 44 and s['ctaCount'] == 1 and s['quickBeforeCta']
         and s['memoOnly'] is None and s['total'] is None
     )
@@ -321,13 +345,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.35.0'" in data:
-        ok('앱 버전 1.35.0')
+    if "version: '1.36.0'" in data:
+        ok('앱 버전 1.36.0')
     else:
-        bad('data.js 버전이 1.35.0이 아님')
+        bad('data.js 버전이 1.36.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.35.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.35.0-1')
+    if m and m.group(1) == 'noah-daily-v1.36.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.36.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -345,16 +369,21 @@ def static_checks():
                'shiftMonthKey: function', 'setMood: function', 'setNote: function', 'clearLog: function']
     miss = [x for x in lg_need if x not in logic]
     if not miss and not any(k in logic for k in ('quickMemo', 'quickKey', 'emptyMemo', 'monthQuick', 'month-mood__quick')):
-        ok('logic.js: 1.35.0 변경 0 — 1.33.0 moodMonthBounds(hasMood·hasMemo)와 기존 기분·일기 함수 그대로 · 빠른 버튼 날짜 계산은 app.js')
+        ok('logic.js: 1.36.0 변경 0 — 1.33.0 moodMonthBounds(hasMood·hasMemo)와 기존 기분·일기 함수 그대로 · 빠른 버튼 날짜 계산은 app.js')
     else:
-        bad('logic.js 1.35.0 이상: %s' % miss)
+        bad('logic.js 1.36.0 이상: %s' % miss)
 
     app_need = ['1.34.0: 진짜 빈 달 카드에도 미니 달력',
                 'var tKey = L.todayKey(), tDay = Number(tKey.slice(8, 10));',
-                "var qKey = isCur ? (tDay > 1 ? L.addDays(tKey, -1) : tKey) : info.sel + '-' + L.pad2(d.days);",
+                # 1.36.0: 빠른 버튼 2개(어제·그제) — 달 안의 지난날만 · 1일이면 오늘 · 과거 달은 말일
+                "if (tDay > 1) quicks.push({ key: L.addDays(tKey, -1), rel: '어제' });",
+                "if (tDay > 2) quicks.push({ key: L.addDays(tKey, -2), rel: '그제' });",
+                "if (!quicks.length) quicks.push({ key: tKey, rel: '' });",
+                "quicks.push({ key: info.sel + '-' + L.pad2(d.days), rel: '' });",
                 'var emptyExtra = monthMoodCalendarHtml(info, d) +',
-                'class="btn btn--soft btn--sm month-mood__quick" type="button" data-act="diary-open" data-key="\' + qKey + \'">\' +',
-                "(d.month + 1) + '월 ' + Number(qKey.slice(8, 10)) + '일에 메모 남기기</button>';",
+                "'<div class=\"month-mood__quicks\">' + quicks.map(function (q) {",
+                'class="btn btn--soft btn--sm month-mood__quick" type="button" data-act="diary-open" data-key="\' + q.key + \'">\' +',
+                "'에 메모 남기기</button>';",
                 '이 달 지난날에 기분이나 메모를 남길 수 있어요.',
                 "(memoN ? '메모만 ' + memoN + '일' : '기록 없음')",
                 "var hintTxt = (d.total || memoN) ? '점(•)은 메모만 있는 날 · 날짜를 눌러 보거나 남겨요' : '날짜를 눌러 그날 기록을 남겨요';",
@@ -368,7 +397,7 @@ def static_checks():
         ok('app.js: 빈 달 두 분기에 미니 달력(emptyExtra)+빠른 버튼 month-mood__quick(diary-open 재사용 · qKey) · '
            '달력 aria 「기록 없음」·안내 「날짜를 눌러 그날 기록을 남겨요」 · 과거 빈 달 설명 갱신 · 1.33.0~1.28.0 유지')
     else:
-        bad('app.js 1.35.0 누락/이상: %s / emptyExtra %d' % (miss, app.count('emptyExtra +')))
+        bad('app.js 1.36.0 누락/이상: %s / emptyExtra %d' % (miss, app.count('emptyExtra +')))
     if not any(x in app for x in ('data-act="memo-quick"', 'data-act="quick-memo"', 'data-act="empty-memo"', 'data-act="memo-add"')):
         ok('app.js: 새 data-act 0 — 빠른 버튼·달력 칸 모두 기존 diary-open 재사용')
     else:
@@ -387,7 +416,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) == 392 and expect == got and large_n == 396:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) · large %d줄 — 1.35.0 새 글자 크기 규칙 0(기존 .btn--sm·.mood-cal__hint·.month-mood__empty-title 재사용)'
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) · large %d줄 — 1.36.0 새 글자 크기 규칙 0(기존 .btn--sm·.mood-cal__hint·.month-mood__empty-title 재사용)'
            % (len(orig), len(got), large_n))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / large줄 %d / 차이 %s' % (len(orig), len(large), large_n, sorted(set(expect) ^ set(got))[:6]))
@@ -406,24 +435,24 @@ def static_checks():
     miss = [x for x in css_need if x not in css]
     blk = css.split('1.34.0: 빈 달 카드에서 지난날 메모 남기기')[1] if '1.34.0: 빈 달 카드에서 지난날 메모 남기기' in css else ''
     if not miss and 'font-size' not in blk:
-        ok('style.css: 1.35.0 블록 1줄(.month-mood__quick · 새 font-size 0) + 1.33.0~1.28.0 블록 그대로 유지')
+        ok('style.css: 1.36.0 블록 1줄(.month-mood__quick · 새 font-size 0) + 1.33.0~1.28.0 블록 그대로 유지')
     else:
-        bad('style.css 1.35.0 규칙 누락: %s' % miss)
+        bad('style.css 1.36.0 규칙 누락: %s' % miss)
 
-    doc_path = os.path.join(ROOT, 'docs', 'v1.35.0.md')
+    doc_path = os.path.join(ROOT, 'docs', 'v1.36.0.md')
     if os.path.exists(doc_path) and os.path.getsize(doc_path) >= 5000:
         dd = open(doc_path, encoding='utf-8').read()
-        need_d = ['1.35.0', 'noah-daily-v1.35.0-1', 'month-mood__quick', '빈 달', '기록 없음',
+        need_d = ['1.36.0', 'noah-daily-v1.36.0-1', 'month-mood__quick', '빈 달', '기록 없음',
                   '날짜를 눌러 그날 기록을 남겨요', '이 달 지난날에 기분이나 메모를 남길 수 있어요.',
                   'month-mood--memo', 'month-mood-memo', 'month-mood__memo-only', 'monthMemoOnlyCount',
                   '메모만 1일', '메모만 2일', '점(•)은 메모만 있는 날', 'moodMonthBounds', 'hasMemo',
                   '5.76', '7.62', '5.30', '6.87', 'schemaVersion 2', 'v1330test', 'v1340test', '한계']
         if all(x in dd for x in need_d):
-            ok('docs/v1.35.0.md: %.1fKB · 빈 달 메모 진입·달력/빠른 버튼·대비·검증 절차·한계' % (os.path.getsize(doc_path) / 1024))
+            ok('docs/v1.36.0.md: %.1fKB · 빈 달 메모 진입·달력/빠른 버튼·대비·검증 절차·한계' % (os.path.getsize(doc_path) / 1024))
         else:
-            bad('docs/v1.35.0.md 내용 부족: %s' % [x for x in need_d if x not in dd])
+            bad('docs/v1.36.0.md 내용 부족: %s' % [x for x in need_d if x not in dd])
     else:
-        bad('docs/v1.35.0.md 없음/작음')
+        bad('docs/v1.36.0.md 없음/작음')
     if os.path.exists(RESEARCH) and os.path.getsize(RESEARCH) >= 1500:
         rs = open(RESEARCH, encoding='utf-8').read()
         links = re.findall(r'https?://[^\s)]+', rs)
@@ -435,23 +464,23 @@ def static_checks():
     else:
         bad('research/noah-daily-empty-month-add-refs.md 없음/작음')
 
-    if ('1.35.0' in readme and 'month-mood__quick' in readme and '이 달 지난날에 기분이나 메모를 남길 수 있어요.' in readme
+    if ('1.36.0' in readme and 'month-mood__quick' in readme and '이 달 지난날에 기분이나 메모를 남길 수 있어요.' in readme
             and '날짜를 눌러 그날 기록을 남겨요' in readme
-            and 'docs/v1.35.0.md' in readme and 'docs/v1.33.0.md' in readme
+            and 'docs/v1.36.0.md' in readme and 'docs/v1.33.0.md' in readme
             and 'v1340test.py' in readme and 'verify_live_v1340.py' in readme and 'v1330test.py' in readme):
-        ok('README.md: 1.35.0·빈 달 카드에서 지난날 메모 진입·docs 링크(1.35.0·1.33.0 유지)·테스트 안내 반영')
+        ok('README.md: 1.36.0·빈 달 카드에서 지난날 메모 진입·docs 링크(1.36.0·1.33.0 유지)·테스트 안내 반영')
     else:
-        bad('README.md 1.35.0 반영 부족')
+        bad('README.md 1.36.0 반영 부족')
 
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     dkb = os.path.getsize(dist_path) / 1024
-    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.35.0'" in dist
+    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.36.0'" in dist
             and 'month-mood__quick' in dist and '이 달 지난날에 기분이나 메모를 남길 수 있어요.' in dist
             and '날짜를 눌러 그날 기록을 남겨요' in dist and '기록 없음' in dist
             and '다른 달을 골라 보거나 이번 달로 돌아와 보세요.' not in dist
             and 'month-mood--memo' in dist and 'id="month-mood-memo"' in dist and 'monthMemoOnlyCount' in dist and HINT_TEXT in dist
             and 'mood-cal__memo-dot' in dist and 'var hasRec =' in dist and 'is-future' in dist):
-        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.35.0 빈 달 카드 달력·빠른 버튼 포함' % (dkb, duri))
+        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.36.0 빈 달 카드 달력·빠른 버튼 포함' % (dkb, duri))
     else:
         bad('dist 용량/내용 이상: %.2fKB · dataURI %d' % (dkb, duri))
     if ('<meta name="description" content="오늘의 작은 실천이 나와 캐릭터를 함께 성장시킨다.' in index
@@ -489,12 +518,12 @@ LOGIC_JS = r"""() => {
 
 
 def logic_checks(page):
-    print('· 2. 로직 — 1.35.0 변경 0 (moodMonthBounds·setNote 그대로 · 새 state 필드 0)')
+    print('· 2. 로직 — 1.36.0 변경 0 (moodMonthBounds·setNote 그대로 · 새 state 필드 0)')
     page.goto(BASE + 'index.html', wait_until='networkidle')
     page.wait_for_timeout(700)
     r = page.evaluate(LOGIC_JS)
-    if r['version'] == '1.35.0' and r['schema'] == 2:
-        ok('실행 중 앱 버전 1.35.0 · schemaVersion 2')
+    if r['version'] == '1.36.0' and r['schema'] == 2:
+        ok('실행 중 앱 버전 1.36.0 · schemaVersion 2')
     else:
         bad('실행 버전/스키마 이상: %s / %s' % (r.get('version'), r.get('schema')))
     if len(r['stateKeys']) == 22 and 'logs' in r['stateKeys'] and not any(k in r['stateKeys'] for k in ('quickMemo', 'emptyMemo', 'monthQuick')):
@@ -538,7 +567,7 @@ def ui_checks(ctx):
 
     # (1) 이번 달 빈 달 카드: 달력 · 빠른 버튼 · 기존 CTA
     s0 = page.evaluate(EMPTY_JS)
-    if (s0['ver'] == '1.35.0' and s0['month'] == cur_lbl and s0['heading'] == '이번 달 기분 요약'
+    if (s0['ver'] == '1.36.0' and s0['month'] == cur_lbl and s0['heading'] == '이번 달 기분 요약'
             and empty_card_ok(s0, cur, True, day)):
         ok('이번 달 빈 달 카드: .month-mood.is-empty · 「%s」 · 설명 그대로 · 달력(버튼 %d · 미래 span %d · 점 0 · aria 「%s」) · '
            '빠른 버튼 「%s」 44px(diary-open · data-key %s) · 기존 「오늘 기분 남기기」 44px 그대로'
@@ -982,9 +1011,9 @@ def dist_checks(browser):
     page.click('#modal-root [data-act="confirm-ok"]')
     page.wait_for_timeout(600)
     s2 = page.evaluate(EMPTY_JS)
-    if (s0['ver'] == '1.35.0' and empty_card_ok(s0, cur, True, day) and memo_after_save_ok(m1, cur, True, 1, day, [qkey])
+    if (s0['ver'] == '1.36.0' and empty_card_ok(s0, cur, True, day) and memo_after_save_ok(m1, cur, True, 1, day, [qkey])
             and empty_card_ok(s2, cur, True, day) and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.35.0 · 빈 달 카드+달력+빠른 버튼 → 저장 → 「메모만 1일」 → 삭제 → 빈 달 카드 복귀 · 오류 0')
+        ok('dist 단일 파일: 버전 1.36.0 · 빈 달 카드+달력+빠른 버튼 → 저장 → 「메모만 1일」 → 삭제 → 빈 달 카드 복귀 · 오류 0')
     else:
         bad('dist 단일 파일 이상: ver %s / s0 %s / m1 %s / s2 %s / err %s %s'
             % (s0.get('ver'), s0.get('title'), m1.get('title'), s2.get('title'), errs[:2], failed[:2]))
@@ -1027,4 +1056,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.35.0 빈 달 카드에서 지난날 메모 남기기 검증 통과 (%d개)' % len(checks))
+    print('1.36.0 빈 달 카드에서 지난날 메모 남기기 검증 통과 (%d개)' % len(checks))

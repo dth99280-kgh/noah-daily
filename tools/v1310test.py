@@ -192,13 +192,13 @@ def static_checks():
     dist = open(dist_path, encoding='utf-8').read()
     index = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 
-    if "version: '1.35.0'" in data:
-        ok('앱 버전 1.35.0')
+    if "version: '1.36.0'" in data:
+        ok('앱 버전 1.36.0')
     else:
-        bad('data.js 버전이 1.35.0이 아님')
+        bad('data.js 버전이 1.36.0이 아님')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.35.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.35.0-1')
+    if m and m.group(1) == 'noah-daily-v1.36.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.36.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if ('schemaVersion: 2' in data and "storageKey: 'noah-daily.state.v1'" in data
@@ -208,14 +208,14 @@ def static_checks():
     else:
         bad('data.js 저장 키/스키마 이상')
     if not any(k in data for k in ('memoDot', 'memoOnly', 'memo-dot', 'hideClear', 'hasRec', 'emptySheet', 'moodCal')):
-        ok('data.js: 1.35.0에서 기본 상태·설정 필드 추가 없음 (메모 점·삭제 숨김은 기존 logs 읽기만)')
+        ok('data.js: 1.36.0에서 기본 상태·설정 필드 추가 없음 (메모 점·삭제 숨김은 기존 logs 읽기만)')
     else:
-        bad('data.js 에 1.35.0 저장 필드가 생김')
+        bad('data.js 에 1.36.0 저장 필드가 생김')
     if all(x in logic for x in ('moodMonthCompare: function', 'moodMonthStats: function (state, year, month, untilDay)',
                                 'moodMonthBounds: function', 'shiftMonthKey: function', 'moodRangeStats: function',
                                 'setMood: function', 'setNote: function', 'clearLog: function')) \
             and not any(k in logic for k in ('memoDot', 'memo-dot', 'emptySheet', 'hideDiaryClear')):
-        ok('logic.js: 1.35.0 로직 변경 0 (메모 점·삭제 숨김은 기존 logs·setMood·setNote·clearLog 그대로)')
+        ok('logic.js: 1.36.0 로직 변경 0 (메모 점·삭제 숨김은 기존 logs·setMood·setNote·clearLog 그대로)')
     else:
         bad('logic.js 기존 함수 누락/이상')
 
@@ -237,7 +237,7 @@ def static_checks():
         ok('app.js: 메모만 있는 날 memo 분기·점 표시·aria-label 「메모 있음 · 기록 보기」 · 빈 날은 「기록 추가」 유지 · '
            'modalDiary hasRec로 「기록 삭제」 조건 표시')
     else:
-        bad('app.js 1.35.0 누락: %s' % miss)
+        bad('app.js 1.36.0 누락: %s' % miss)
     if '기록이 있는 날을 누르면 그날 기록이 열려요' not in app:
         ok('app.js: 1.29.0 안내 문구는 새 문구로 교체된 상태 유지')
     else:
@@ -251,7 +251,7 @@ def static_checks():
     expect = sorted('%g' % round(float(v) * 1.125, 4) for v in orig)
     got = sorted('%g' % float(v) for v in large)
     if len(orig) == 392 and expect == got:
-        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.35.0 새 글자 크기 규칙 0' % (len(orig), len(large)))
+        ok('style.css: px font-size %d개 규칙 전부 html[data-font="large"] ×1.125 짝(값 일치 %d개) — 1.36.0 새 글자 크기 규칙 0' % (len(orig), len(large)))
     else:
         bad('style.css 글자 크게 짝 이상: 원본 %d / 큰 %d / 차이 %s' % (len(orig), len(large), sorted(set(expect) ^ set(got))[:6]))
     css_need = ['1.31.0: 메모만 있는 날 작은 점 · 빈 날 시트 삭제 버튼 숨김',
@@ -272,7 +272,7 @@ def static_checks():
     if not miss:
         ok('style.css: 1.31.0 블록(.mood-cal__memo-dot 5×5px 원형 · --text-soft) + 1.30.0~1.24.0 블록 그대로 유지')
     else:
-        bad('style.css 1.35.0 규칙 누락: %s' % miss)
+        bad('style.css 1.36.0 규칙 누락: %s' % miss)
     if ('1.27.0: 과거 달 하루 기록 타임라인 · 전달 대비 기분 변화 한 줄' in css
             and '1.26.0: 기록 탭 월 이동 기분 요약' in css and '1.25.0: 기록 탭 기분 필터' in css
             and '1.24.0: 글자 크기 선택' in css):
@@ -306,19 +306,19 @@ def static_checks():
     else:
         bad('1.30.0 레퍼런스 메모 유실')
 
-    if ('1.35.0' in readme and '메모 있음 · 기록 보기' in readme and 'mood-cal__memo-dot' in readme
+    if ('1.36.0' in readme and '메모 있음 · 기록 보기' in readme and 'mood-cal__memo-dot' in readme
             and 'docs/v1.31.0.md' in readme and 'docs/v1.30.0.md' in readme
             and 'v1310test.py' in readme and 'verify_live_v1310.py' in readme):
-        ok('README.md: 1.35.0·메모 점·삭제 숨김·docs 링크(1.31.0·1.30.0 유지)·테스트 안내 반영')
+        ok('README.md: 1.36.0·메모 점·삭제 숨김·docs 링크(1.31.0·1.30.0 유지)·테스트 안내 반영')
     else:
-        bad('README.md 1.35.0 반영 부족')
+        bad('README.md 1.36.0 반영 부족')
 
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     dkb = os.path.getsize(dist_path) / 1024
-    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.35.0'" in dist
+    if (duri == 93 and 2820 < dkb < 2900 and "version: '1.36.0'" in dist
             and 'mood-cal__memo-dot' in dist and "'메모 있음 · 기록 보기'" in dist
             and "is-empty is-memo" in dist and 'var hasRec =' in dist and 'is-future' in dist):
-        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.35.0 메모 점·삭제 숨김 포함' % (dkb, duri))
+        ok('dist: %.2fKB · data URI %d개(새 이미지 0) · 2,900KB 미만 · 1.36.0 메모 점·삭제 숨김 포함' % (dkb, duri))
     else:
         bad('dist 용량/내용 이상: %.2fKB · dataURI %d' % (dkb, duri))
     if 'import-file' in index and 'js/logic.js' in index and 'js/app.js' in index:
@@ -357,12 +357,12 @@ LOGIC_JS = r"""() => {
 
 
 def logic_checks(page):
-    print('· 2. 로직 — 1.35.0 변경 0 (기존 setMood·setNote·clearLog·moodMonthStats 그대로)')
+    print('· 2. 로직 — 1.36.0 변경 0 (기존 setMood·setNote·clearLog·moodMonthStats 그대로)')
     page.goto(BASE + 'index.html', wait_until='networkidle')
     page.wait_for_timeout(700)
     r = page.evaluate(LOGIC_JS)
-    if r['version'] == '1.35.0' and r['schema'] == 2:
-        ok('실행 중 앱 버전 1.35.0 · schemaVersion 2')
+    if r['version'] == '1.36.0' and r['schema'] == 2:
+        ok('실행 중 앱 버전 1.36.0 · schemaVersion 2')
     else:
         bad('실행 버전/스키마 이상: %s / %s' % (r.get('version'), r.get('schema')))
     if len(r['stateKeys']) == 22 and 'logs' in r['stateKeys'] and 'moodCal' not in r['stateKeys']:
@@ -445,7 +445,7 @@ def ui_checks(ctx):
     t0 = page.evaluate(TAP_PROBE_JS)
     te0 = verify_tap(t0, 'cur')
     if not te0:
-        ok('달력 태그·data-act·aria·aria-current·안내 문구(「%s」): 1.35.0 기대와 일치' % HINT_TEXT)
+        ok('달력 태그·data-act·aria·aria-current·안내 문구(「%s」): 1.36.0 기대와 일치' % HINT_TEXT)
     else:
         bad('달력 마크업 이상: %s' % te0[:4])
     page.evaluate("() => { document.getElementById('month-mood-mini').scrollIntoView({block: 'start'}); }")
@@ -960,12 +960,12 @@ def dist_checks(browser):
     page.click('#month-mood-cal button[data-key="%s"]' % k5)
     page.wait_for_timeout(420)
     sh2 = page.evaluate(SHEET_JS)
-    if (ver == '1.35.0' and c14 and dot_shape_ok(c14) and c14['aria'] == '12월 14일 · 메모 있음 · 기록 보기'
+    if (ver == '1.36.0' and c14 and dot_shape_ok(c14) and c14['aria'] == '12월 14일 · 메모 있음 · 기록 보기'
             and c5 and not c5['dot'] and c5['aria'] == '12월 5일 · 기록 추가'
             and not me0 and not sh0['hasDel'] and sh0['acts'] == ['modal-close', 'diary-save']
             and sh1['hasDel'] and c5b and dot_shape_ok(c5b) and c5b['aria'] == '12월 5일 · 메모 있음 · 기록 보기'
             and sh2['hasDel'] and not errs and not [u for u in failed if 'favicon' not in u]):
-        ok('dist 단일 파일: 버전 1.35.0 · 12/14 메모 점·aria · 빈 날 시트 삭제 없음 · 메모만 저장 → 점 생김 · 다시 열면 삭제 있음 · 오류 0')
+        ok('dist 단일 파일: 버전 1.36.0 · 12/14 메모 점·aria · 빈 날 시트 삭제 없음 · 메모만 저장 → 점 생김 · 다시 열면 삭제 있음 · 오류 0')
     else:
         bad('dist 단일 파일 이상: ver %s / c14 %s / c5 %s / sh0 %s / sh1 %s / c5b %s / sh2 %s / err %s %s'
             % (ver, c14, c5, sh0.get('acts'), sh1.get('acts'), c5b, sh2.get('acts'), errs[:2], failed[:2]))
@@ -1008,4 +1008,4 @@ if __name__ == '__main__':
         for i in issues:
             print('  ✗ ' + i)
         sys.exit(1)
-    print('1.31.0(1.35.0 갱신) 메모 점·빈 날 삭제 숨김 검증 통과 (%d개)' % len(checks))
+    print('1.31.0(1.36.0 갱신) 메모 점·빈 날 삭제 숨김 검증 통과 (%d개)' % len(checks))

@@ -3,7 +3,7 @@
   1.18.0에 맞춰 버전·캐시·팩 단계 처리·Enter 가드 단언을 갱신했습니다(기능 내용은 1.15.0 그대로).
 
 확인 항목
-  · 정적: 버전 1.35.0 · sw 캐시 noah-daily-v1.35.0-1 · data(단계 상수 2개) ·
+  · 정적: 버전 1.36.0 · sw 캐시 noah-daily-v1.36.0-1 · data(단계 상수 2개) ·
     logic(stepText·copySteps·cleanSteps·stepStats·addTaskStep·updateTaskStep·removeTaskStep·taskSteps·toggleTaskStep) ·
     storage(sanitizeSteps·steps 정리·회차 steps) · app(taskStepsFieldHtml·modalSteps·task-steps-chip·task-steps-open·task-step-add·task-step-remove·step-toggle·task-steps-edit) ·
     css(1.15.0 블록) · docs/v1.15.0.md·docs/v1.15.0-references.md·README · dist 1.18.0/data URI 93/용량
@@ -171,17 +171,17 @@ def static_checks():
     dist_path = os.path.join(ROOT, 'dist', 'noah-daily.html')
     dist = open(dist_path, encoding='utf-8').read()
 
-    if "version: '1.35.0'" in data:
-        ok('앱 버전 1.35.0')
+    if "version: '1.36.0'" in data:
+        ok('앱 버전 1.36.0')
     else:
-        bad('data.js 버전이 1.35.0이 아님')
+        bad('data.js 버전이 1.36.0이 아님')
     if 'ND.TASK_STEPS_MAX = 10;' in data and 'ND.TASK_STEP_TEXT_MAX = 60;' in data:
         ok('data.js 단계 상수: ND.TASK_STEPS_MAX = 10 · ND.TASK_STEP_TEXT_MAX = 60')
     else:
         bad('data.js 단계 상수 누락')
     m = re.search(r"const VERSION = '([^']+)'", sw)
-    if m and m.group(1) == 'noah-daily-v1.35.0-1':
-        ok('서비스워커 캐시 noah-daily-v1.35.0-1')
+    if m and m.group(1) == 'noah-daily-v1.36.0-1':
+        ok('서비스워커 캐시 noah-daily-v1.36.0-1')
     else:
         bad('서비스워커 캐시 이상: %s' % (m.group(1) if m else '없음'))
     if './js/app.js' in sw and './js/sharecard.js' in sw and './css/style.css' in sw:
@@ -247,11 +247,11 @@ def static_checks():
         ok('README.md: 1.18.0·하위 체크리스트·docs 링크(변경 설명·레퍼런스) 반영')
     else:
         bad('README.md 1.18.0 반영 부족')
-    if ("version: '1.35.0'" in dist and 'toggleTaskStep' in dist and 'modalSteps' in dist and 'task-steps-chip' in dist
+    if ("version: '1.36.0'" in dist and 'toggleTaskStep' in dist and 'modalSteps' in dist and 'task-steps-chip' in dist
             and 'step-toggle' in dist and 'task-steps' in dist and 'sanitizeSteps' in dist):
         ok('dist 단일 파일 1.19.0: 하위 체크리스트 코드·스타일 포함')
     else:
-        bad('dist 에 1.35.0 하위 체크리스트가 없음')
+        bad('dist 에 1.36.0 하위 체크리스트가 없음')
     dkb = os.path.getsize(dist_path) / 1024
     duri = len(re.findall(r'data:image/(?:webp|png|jpeg);base64,', dist))
     if duri == 93 and 2596.0 < dkb < 3000:
@@ -1084,7 +1084,7 @@ def browser_checks():
         leg = page.evaluate("""() => { const s = ND.App.getState(); const t = s.tasks.find(x => x.title === '옛날 할 일');
           const r = Array.from(document.querySelectorAll('.task-list .task-row')).find(r => r.querySelector('.task-title').innerText === '옛날 할 일');
           return {steps: t.steps, chip: !!(r && r.querySelector('.task-steps-chip')), rows: s.tasks.length, ver: ND.APP.version}; }""")
-        if leg['steps'] == [] and leg['chip'] is False and leg['rows'] == 1 and leg['ver'] == '1.35.0':
+        if leg['steps'] == [] and leg['chip'] is False and leg['rows'] == 1 and leg['ver'] == '1.36.0':
             ok('구세이브(steps 없음) 새로고침: 빈 배열 마이그레이션 · 칩 없음 · 정상 렌더')
         else:
             bad('구세이브 화면 마이그레이션 이상: %s' % leg)
@@ -1285,10 +1285,10 @@ def dist_checks():
         nw = page.evaluate("""() => { const s = ND.App.getState(); const t = s.tasks.find(x => x.title === '단일 파일 새 할 일');
           const r = Array.from(document.querySelectorAll('.task-list .task-row')).find(x => x.querySelector('.task-title').innerText === '단일 파일 새 할 일');
           return {steps: t ? t.steps.map(x => x.text + ':' + x.done) : null, chip: r ? r.querySelector('.task-steps-chip').innerText.replace(/\\s+/g, '') : null}; }""")
-        if (info['ver'] == '1.35.0' and info['max'] == 10 and info['chip'] == '0/2' and after['count'] == '1/2' and after['steps'] == [True, False]
+        if (info['ver'] == '1.36.0' and info['max'] == 10 and info['chip'] == '0/2' and after['count'] == '1/2' and after['steps'] == [True, False]
                 and after['xp'] == info['xp'] and after['mod'] == '단계 체크' and nw['steps'] == ['단일 파일 새 단계:false'] and nw['chip'] == '0/1'
                 and not derr and not dfail):
-            ok('dist 단일 파일: 버전 1.35.0 · 칩 0/2 → 시트에서 단계 토글(1/2 · XP 그대로) → 새 할 일에 단계 추가 저장(0/1) · 오류 0 (assets 없이)')
+            ok('dist 단일 파일: 버전 1.36.0 · 칩 0/2 → 시트에서 단계 토글(1/2 · XP 그대로) → 새 할 일에 단계 추가 저장(0/1) · 오류 0 (assets 없이)')
         else:
             bad('dist 단일 파일 이상: %s / %s / %s / err %s %s' % (info, after, nw, derr[:2], dfail[:2]))
         b.close()

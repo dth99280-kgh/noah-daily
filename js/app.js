@@ -1131,11 +1131,22 @@
     }
     if (!d.total) {
       /* 1.34.0: 진짜 빈 달 카드에도 미니 달력(지난날·오늘은 눌러 기록 추가 · 미래 날 불가)과 가장 최근 지난날 빠른 버튼을 둡니다 */
+      /* 1.36.0: 이번 달 빈 카드 빠른 버튼을 최근 지난날 2개(어제·그제)로 넓힘 — 달 안의 지난날만, 오늘이 1일이면 오늘로 조정 · 과거 달은 말일 그대로 */
       var tKey = L.todayKey(), tDay = Number(tKey.slice(8, 10));
-      var qKey = isCur ? (tDay > 1 ? L.addDays(tKey, -1) : tKey) : info.sel + '-' + L.pad2(d.days);
+      var quicks = [];
+      if (isCur) {
+        if (tDay > 1) quicks.push({ key: L.addDays(tKey, -1), rel: '어제' });
+        if (tDay > 2) quicks.push({ key: L.addDays(tKey, -2), rel: '그제' });
+        if (!quicks.length) quicks.push({ key: tKey, rel: '' });
+      } else {
+        quicks.push({ key: info.sel + '-' + L.pad2(d.days), rel: '' });
+      }
       var emptyExtra = monthMoodCalendarHtml(info, d) +
-        '<button class="btn btn--soft btn--sm month-mood__quick" type="button" data-act="diary-open" data-key="' + qKey + '">' +
-        (d.month + 1) + '월 ' + Number(qKey.slice(8, 10)) + '일에 메모 남기기</button>';
+        '<div class="month-mood__quicks">' + quicks.map(function (q) {
+          var qDay = Number(q.key.slice(8, 10));
+          return '<button class="btn btn--soft btn--sm month-mood__quick" type="button" data-act="diary-open" data-key="' + q.key + '">' +
+            (q.rel ? q.rel + '(' + (d.month + 1) + '월 ' + qDay + '일)' : (d.month + 1) + '월 ' + qDay + '일') + '에 메모 남기기</button>';
+        }).join('') + '</div>';
       if (!isCur) {
         return html + '<div class="card card--pad month-mood is-empty month-mood--past" id="month-mood-empty">' +
           '<div class="month-mood__empty">' +
